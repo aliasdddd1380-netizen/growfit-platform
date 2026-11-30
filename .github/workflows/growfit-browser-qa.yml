@@ -24,15 +24,15 @@ jobs:
 
       - name: Confirm integrated source archive is present
         run: |
-          test -f .staging/GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip || {
-            echo "::error::Upload the integrated ZIP to .staging/GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip on this staging branch."
+          test -f GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip || {
+            echo "::error::Upload GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip to the repository root on this staging branch."
             exit 1
           }
 
       - name: Extract integrated project
         run: |
           mkdir -p .staging/extracted
-          unzip -q .staging/GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip -d .staging/extracted
+          unzip -q GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip -d .staging/extracted
           cp -a .staging/extracted/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/. .
           test -f source/build.py
           test -f backend/app.py

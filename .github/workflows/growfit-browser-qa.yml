@@ -4,12 +4,6 @@ on:
   push:
     branches:
       - qa/integrated-phase7.1-staging
-  pull_request:
-    branches:
-      - main
-    paths:
-      - '**'
-      - '.github/workflows/growfit-browser-qa.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,10 +17,26 @@ jobs:
   regression:
     name: Build + engine + backend + Chromium (66 scenarios)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - name: Checkout staging source
+      - name: Checkout staging branch
         uses: actions/checkout@v4
+
+      - name: Confirm integrated source archive is present
+        run: |
+          test -f .staging/GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip || {
+            echo "::error::Upload the integrated ZIP to .staging/GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip on this staging branch."
+            exit 1
+          }
+
+      - name: Extract integrated project
+        run: |
+          mkdir -p .staging/extracted
+          unzip -q .staging/GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip -d .staging/extracted
+          cp -a .staging/extracted/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/. .
+          test -f source/build.py
+          test -f backend/app.py
+          test -f tests/qa_engine/run.py
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -52,12 +62,14 @@ jobs:
         env:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8
-        run: python source/build.py
+        run: |
+          cd source
+          python build.py
 
       - name: Python compile check
         run: python -m compileall -q backend tools tests run_local.py source/build.py
 
-      - name: Exercise energy engine (162 assertions)
+      - name: Exercise energy engine
         run: node tests/exercise-energy-engine.js
 
       - name: Domain and integrated regression checks

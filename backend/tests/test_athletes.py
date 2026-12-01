@@ -67,7 +67,7 @@ def test_v3_migration_preserves_data(tmp_path):
         c.execute("INSERT INTO accounts(id,email,password_hash,role) VALUES('s','s@example.invalid','test','student')"); c.execute("INSERT INTO workspaces(owner_id,revision,payload) VALUES('s',1,'{}')"); c.commit()
     migrate(p); migrate(p)
     with connect(p) as c:
-        assert c.execute('PRAGMA user_version').fetchone()==(10,)
+        assert c.execute('PRAGMA user_version').fetchone()==(11,)
         assert c.execute('SELECT owner_id,revision,payload FROM workspaces').fetchall()==[('s',1,'{}')]
 
 def test_coach_assessment_requires_explicit_read_and_write_grants(client):

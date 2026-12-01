@@ -191,6 +191,14 @@ t=s
 assert t.count("const BUILD='full';")==1 and t.count('href="manifest-coach.json"')==1
 t=t.replace("const BUILD='full';","const BUILD='student';").replace('href="manifest-coach.json"','href="manifest-student.json"')
 W('dist/student.html',t)
+# ---------- coach-to-student training plan delivery ----------
+plan_js=R('src/plan-sharing.js')
+W('dist/plan-sharing.js',plan_js)
+for _page in ('coach','student'):
+    _html=R('dist/%s.html'%_page)
+    if 'plan-sharing.js' not in _html:
+        _html=_html.replace('</body>','<script src="/plan-sharing.js"></script></body>')
+        W('dist/%s.html'%_page,_html)
 # start page (intro) is the site's index.html; the student app moved to student.html
 W('dist/index.html',R('src/start.template.html'))
 if os.path.exists('dist/intro.html'): os.remove('dist/intro.html')

@@ -131,3 +131,17 @@ def test_browser_sessions_are_isolated_by_role_in_one_browser(tmp_path):
         assert c.get("/api/v1/auth/me", headers={"X-GrowFit-Role":"student"}).status_code == 401
         assert c.get("/coach.html").status_code == 200
         assert c.get("/student.html", follow_redirects=False).headers["location"] == "/login.html?role=student"
+
+
+def test_browser_login_routes_by_saved_role_even_if_ui_preselection_is_stale(tmp_path):
+    app = create_app(tmp_path/'role-routing.sqlite3')
+    with TestClient(app, base_url="http://testserver") as c:
+        assert reg(c, "student", "student-role@example.com").status_code == 201
+        response = c.post(
+            "/api/v1/auth/browser-login",
+            headers={"Origin":"http://testserver"},
+            json={"email":"student-role@example.com","password":"correct horse battery","role":"coach"}
+        )
+        assert response.status_code == 200
+        assert response.json()["role"] == "student"
+        assert "gf_student_session" in response.cookies

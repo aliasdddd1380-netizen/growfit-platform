@@ -1,6 +1,11 @@
 name: Materialize GrowFit Source
 
 on:
+  push:
+    branches:
+      - qa/integrated-phase7.1-staging
+    paths:
+      - .github/workflows/materialize-growfit-source.yml
   workflow_dispatch:
 
 permissions:

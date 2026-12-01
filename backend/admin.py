@@ -144,11 +144,11 @@ def router(path):
         if not fields: raise HTTPException(400, 'No changes supplied')
         if fields.get('role') not in (None,'coach','student'): raise HTTPException(422,'Invalid role')
         if fields.get('gender') not in (None,'male','female','unspecified'): raise HTTPException(422,'Invalid gender')
-        if 'email' in fields: fields['email'] = email_key(fields['email'])
+        if 'email' in fields:\n            if fields['email'] is None: raise HTTPException(422,'Email cannot be empty')\n            fields['email'] = email_key(fields['email'])
         if 'first_name' in fields: fields['first_name'] = clean_person_name(fields['first_name'])
         if 'last_name' in fields: fields['last_name'] = clean_person_name(fields['last_name'])
         if 'phone' in fields: fields['phone'] = iran_mobile(fields['phone'])
-        disabled = fields.pop('disabled', None)
+        disabled = fields.pop('disabled', None)\n        revoke_sessions = disabled is not None or 'email' in fields or 'role' in fields
         assignments = ','.join(k+'=?' for k in fields)
         with connect(path) as c:
             c.execute('BEGIN IMMEDIATE')

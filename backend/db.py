@@ -4,7 +4,7 @@ from pathlib import Path
 import sqlite3
 
 MIGRATIONS = Path(__file__).resolve().parent / 'migrations'
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 @contextmanager
 def connect(path):

@@ -180,10 +180,9 @@ def router(path):
             if not row:
                 raise HTTPException(401,'Authentication required')
             account_id, actual_role = row
-            if body.role and body.role != actual_role:
-                c.execute('DELETE FROM sessions WHERE token_hash=?',(digest(token),))
-                c.commit()
-                raise HTTPException(403,'Selected role does not match this account')
+            # The persisted database role is authoritative. A stale or incorrectly
+            # preselected role in the login UI must not block a valid account login.
+            # Route the user to the role actually stored on their account.
             cookie_name=f'gf_{actual_role}_session'
             old=request.cookies.get(cookie_name)
             if old:

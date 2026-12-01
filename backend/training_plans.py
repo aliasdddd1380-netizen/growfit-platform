@@ -1,0 +1,110 @@
+"""Coach-to-student training plan delivery over an explicitly active relationship."""
+import json, uuid
+from fastapi import APIRouter, HTTPException, Request, Query
+from pydantic import BaseModel, ConfigDict, Field
+from auth import current_user, limit
+from db import connect
+
+MAX_PLAN_BYTES = 1024 * 1024
+
+class PlanSend(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    student_id: str = Field(min_length=1, max_length=80)
+    title: str = Field(min_length=1, max_length=160)
+    plan: dict
+
+    def clean(self):
+        self.title = self.title.strip()
+        if not self.title:
+            raise ValueError('Plan title required')
+        raw = json.dumps(self.plan, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+        if len(raw.encode('utf-8')) > MAX_PLAN_BYTES:
+            raise ValueError('Plan too large')
+        if not self.plan:
+            raise ValueError('Empty plan')
+        return raw
+
+def router(path):
+    r = APIRouter(prefix='/api/v1/training-plans', tags=['training-plans'])
+
+    def actor(request):
+        u = current_user(path, request)
+        if request.headers.get('x-growfit-owner', u['id']) != u['id']:
+            raise HTTPException(403, 'Account changed')
+        return u
+
+    @r.get('/recipients')
+    def recipients(request: Request):
+        u = actor(request)
+        if u['role'] != 'coach':
+            raise HTTPException(403, 'Coach only')
+        with connect(path) as c:
+            rows = c.execute(
+                "SELECT a.id,a.first_name,a.last_name,a.email FROM coach_student_links l "
+                "JOIN accounts a ON a.id=l.student_id WHERE l.coach_id=? AND l.status='active' "
+                "AND a.role='student' AND a.disabled_at IS NULL ORDER BY a.first_name,a.last_name",
+                (u['id'],)
+            ).fetchall()
+        return [{'id':a,'name':(b+' '+d).strip(),'email':e} for a,b,d,e in rows]
+
+    @r.post('/send', status_code=201)
+    def send(body: PlanSend, request: Request):
+        u = actor(request)
+        if u['role'] != 'coach':
+            raise HTTPException(403, 'Coach only')
+        limit(path, 'plan-send:' + u['id'], 30)
+        try:
+            payload = body.clean()
+        except (ValueError, TypeError):
+            raise HTTPException(422, 'Invalid or oversized training plan')
+        with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
+            allowed = c.execute(
+                "SELECT 1 FROM coach_student_links l JOIN accounts s ON s.id=l.student_id "
+                "WHERE l.coach_id=? AND l.student_id=? AND l.status='active' "
+                "AND s.role='student' AND s.disabled_at IS NULL",
+                (u['id'], body.student_id)
+            ).fetchone()
+            if not allowed:
+                raise HTTPException(404, 'Active coach-student connection not found')
+            pid = str(uuid.uuid4())
+            c.execute('INSERT INTO shared_training_plans(id,coach_id,student_id,title,payload) VALUES(?,?,?,?,?)',
+                      (pid, u['id'], body.student_id, body.title.strip(), payload))
+            c.commit()
+        return {'id':pid,'status':'sent'}
+
+    @r.get('/received')
+    def received(request: Request, limit_n: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0)):
+        u = actor(request)
+        if u['role'] != 'student':
+            raise HTTPException(403, 'Student only')
+        with connect(path) as c:
+            rows = c.execute(
+                "SELECT p.id,p.title,p.payload,p.status,p.created_at,p.seen_at,a.first_name,a.last_name,a.email "
+                "FROM shared_training_plans p JOIN accounts a ON a.id=p.coach_id "
+                "JOIN coach_student_links l ON l.coach_id=p.coach_id AND l.student_id=p.student_id "
+                "WHERE p.student_id=? AND l.status='active' AND a.disabled_at IS NULL "
+                "ORDER BY p.created_at DESC,p.rowid DESC LIMIT ? OFFSET ?",
+                (u['id'],limit_n,offset)
+            ).fetchall()
+        return [{'id':a,'title':b,'plan':json.loads(c),'status':d,'created_at':e,'seen_at':f,
+                 'coach_name':(g+' '+h).strip(),'coach_email':i} for a,b,c,d,e,f,g,h,i in rows]
+
+    @r.post('/{plan_id}/seen')
+    def mark_seen(plan_id: str, request: Request):
+        u = actor(request)
+        if u['role'] != 'student':
+            raise HTTPException(403, 'Student only')
+        with connect(path) as c:
+            result = c.execute(
+                "UPDATE shared_training_plans SET status='seen',seen_at=CURRENT_TIMESTAMP "
+                "WHERE id=? AND student_id=? AND EXISTS (SELECT 1 FROM coach_student_links l "
+                "WHERE l.coach_id=shared_training_plans.coach_id AND l.student_id=shared_training_plans.student_id AND l.status='active')",
+                (plan_id,u['id'])
+            )
+            if not result.rowcount:
+                raise HTTPException(404,'Training plan not found')
+            c.commit()
+        return {'status':'seen'}
+
+    return r

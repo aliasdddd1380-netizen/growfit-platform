@@ -17,6 +17,8 @@ sport=sport.replace('</style>',R('src/theme-powerfit.css')+R('src/theme-liquid.c
 W('dist/sport.html',sport)
 # ---------- admin console ----------
 W('dist/admin.html',R('src/admin.template.html'))
+W('dist/admin.css',R('src/admin.css'))
+W('dist/admin.js',R('src/admin.js'))
 # ---------- app ----------
 s=R('src/base-coach.html')
 def rep(a,b,n=1):

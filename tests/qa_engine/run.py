@@ -164,8 +164,8 @@ def main() -> int:
                 def ready():
                     r = coach_ctx.request.get(base + "/api/v1/ready")
                     data = response_json(r)
-                    assert r.status == 200 and data.get("status") == "ready" and data.get("schema_version") == 11, data
-                record("02 database ready and schema v11", ready)
+                    assert r.status == 200 and data.get("status") == "ready" and data.get("schema_version") == 12, data
+                record("02 database ready and schema v12", ready)
 
                 # Scenario 3–6: public pages and protected routes.
                 def home():

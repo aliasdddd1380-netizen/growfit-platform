@@ -15,6 +15,10 @@ W('dist/form.html',form)
 sport=R('src/sport.template.html').replace('/*@THEME@*/',R('src/theme-base.css')).replace('/*@SPDATA@*/',R('src/sport-data.js')).replace('/*@SPENGINE@*/',R('src/sport-engine.js'))
 sport=sport.replace('</style>',R('src/theme-powerfit.css')+R('src/theme-liquid.css')+R('src/theme-lab.css')+R('src/next-app.css')+R('src/next-workspace.css')+R('src/next-studio.css')+'</style>',1)
 W('dist/sport.html',sport)
+# ---------- admin console ----------
+W('dist/admin.html',R('src/admin.template.html'))
+W('dist/admin.css',R('src/admin.css'))
+W('dist/admin.js',R('src/admin.js'))
 # ---------- app ----------
 s=R('src/base-coach.html')
 def rep(a,b,n=1):

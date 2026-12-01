@@ -1,0 +1,66 @@
+name: GrowFit Admin Panel QA
+
+on:
+  push:
+    branches:
+      - feature/admin-panel
+  pull_request:
+    branches:
+      - qa/integrated-phase7.1-staging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements-dev.txt playwright
+      - name: Install Chromium for browser tests
+        run: python -m playwright install --with-deps chromium
+      - name: Build GrowFit including Admin UI
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+        run: |
+          cd source
+          python build.py
+      - name: Compile Python
+        run: python -m compileall -q backend
+      - name: Exercise energy engine
+        run: node tests/exercise-energy-engine.js
+      - name: Domain and integrated regression checks
+        run: |
+          node tests/domain-smoke.js
+          node tests/integrated-qa-72.js
+          node tests/timer-bridge-runtime.js
+      - name: Schematic and exercise workspace regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test_file in tools/test_*.js; do
+            echo "::group::$test_file"
+            node "$test_file"
+            echo "::endgroup::"
+          done
+      - name: Admin API tests
+        run: python -m pytest -q backend/tests/test_admin.py
+      - name: Full backend regression
+        run: python -m pytest -q backend/tests
+      - name: Full GrowFit Chromium regression (66 scenarios; baseline comparison)
+        continue-on-error: true
+        run: python tests/qa_engine/run.py
+      - name: Admin console Chromium smoke test
+        run: python tests/admin-browser-smoke.py

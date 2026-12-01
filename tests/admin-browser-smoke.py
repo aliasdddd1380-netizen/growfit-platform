@@ -1,0 +1,55 @@
+import os,sys,time,socket,tempfile,subprocess
+from pathlib import Path
+from urllib.request import urlopen
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+ env=os.environ.copy()
+ env["GROWFIT_DB_PATH"]=str(Path(tmp)/"qa.sqlite")
+ env["PYTHONPATH"]=str(root/"backend")
+ env["GROWFIT_ADMIN_EMAIL"]="qa@example.test"
+ env["GROWFIT_ADMIN_PASSWORD"]=os.urandom(24).hex()
+ subprocess.run([sys.executable,str(root/"backend/admin_bootstrap.py")],cwd=root,env=env,check=True)
+ s=socket.socket();s.bind(("127.0.0.1",0));port=s.getsockname()[1];s.close()
+ proc=subprocess.Popen([sys.executable,"-m","uvicorn","app:app","--port",str(port)],cwd=root/"backend",env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ base="http://127.0.0.1:"+str(port)
+ try:
+  for _ in range(80):
+   try:
+    if urlopen(base+"/api/v1/health",timeout=1).status==200:break
+   except Exception:time.sleep(.25)
+  else:raise RuntimeError("server startup timeout")
+  with sync_playwright() as p:
+   browser=p.chromium.launch()
+   page=browser.new_page()
+   errors=[]
+   page.on("pageerror",lambda e:errors.append(str(e)+" | "+str(e.stack)))
+   page.on("request",lambda q:print("ADMIN_REQUEST_AUTH",bool(q.headers.get("authorization"))) if "/api/v1/admin/accounts" in q.url else None)
+   page.on("response",lambda q:print("ADMIN_RESPONSE",q.status,q.url) if "/api/v1/admin/accounts" in q.url else None)
+   page.goto(base+"/admin.html",wait_until="networkidle")
+   page.locator('#loginForm [name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
+   page.locator('#loginForm [name=password]').fill(env["GROWFIT_ADMIN_PASSWORD"])
+   page.locator("#loginForm button").click()
+   page.locator("#app").wait_for(state="visible")
+   page.locator('[data-view=accounts]').click()
+   page.locator("#add").click()
+   f=page.locator("#accountForm")
+   for k,v in {"first_name":"Arman","last_name":"QA","email":"qa-user@example.test","phone":"09121234567","password":os.urandom(16).hex()}.items():f.locator('[name='+k+']').fill(v)
+   f.locator('[name=role]').select_option("coach")
+   f.locator('[name=gender]').select_option("male")
+   page.locator("#save").click()
+   page.locator("#editor").wait_for(state="hidden")
+   page.locator("#toast").wait_for(state="visible")
+   found=page.evaluate("""async()=>{const t=sessionStorage.getItem('gf_admin_token');const r=await fetch('/api/v1/admin/accounts',{headers:{Authorization:'Bearer '+t}});return await r.json()}""")
+   assert found["total"]==1,{"accounts":found,"toast":page.locator("#toast").inner_text(),"form_error":page.locator("#formError").inner_text()}
+   account_id=found["items"][0]["id"]
+   disabled=page.evaluate("""async(id)=>{const t=sessionStorage.getItem('gf_admin_token');const r=await fetch('/api/v1/admin/accounts/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({disabled:true})});return r.status}""",account_id)
+   assert disabled==200
+   print("BROWSER_PAGE_ERRORS",errors)
+   assert not errors,errors
+   browser.close()
+ finally:
+  proc.terminate()
+  try:proc.wait(timeout=8)
+  except subprocess.TimeoutExpired:proc.kill()
+print("GrowFit admin browser smoke passed")

@@ -1,0 +1,215 @@
+"""Restricted GrowFit administration API. Admins are provisioned out-of-band only."""
+from __future__ import annotations
+import hashlib, json, secrets, sqlite3, time, uuid
+from fastapi import APIRouter, HTTPException, Request, Depends
+from pydantic import BaseModel, Field
+from auth import password_hash, verify, email_key, clean_person_name, iran_mobile, limit
+from db import connect
+
+TTL = 4 * 3600
+
+class AdminLogin(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+class AccountCreate(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=128)
+    role: str
+    first_name: str = Field(min_length=2, max_length=60)
+    last_name: str = Field(min_length=2, max_length=60)
+    phone: str = Field(min_length=10, max_length=16)
+    gender: str
+
+class AccountUpdate(BaseModel):
+    email: str | None = Field(default=None, min_length=3, max_length=254)
+    role: str | None = None
+    first_name: str | None = Field(default=None, min_length=2, max_length=60)
+    last_name: str | None = Field(default=None, min_length=2, max_length=60)
+    phone: str | None = Field(default=None, min_length=10, max_length=16)
+    gender: str | None = None
+    disabled: bool | None = None
+
+class PasswordReset(BaseModel):
+    password: str = Field(min_length=12, max_length=128)
+
+def digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+def router(path):
+    r = APIRouter(prefix='/api/v1/admin', tags=['admin'])
+
+    def actor(request: Request):
+        header = request.headers.get('authorization', '')
+        if not header.startswith('Bearer ') or len(header) > 160:
+            raise HTTPException(401, 'Admin authentication required')
+        token = header[7:]
+        with connect(path) as c:
+            row = c.execute(
+                'SELECT a.id,a.email FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_id '
+                'WHERE s.token_hash=? AND s.expires_at>? AND a.disabled_at IS NULL',
+                (digest(token), int(time.time()))
+            ).fetchone()
+        if not row:
+            raise HTTPException(401, 'Admin session expired')
+        return {'id': row[0], 'email': row[1]}
+
+    def audit(c, admin, action, target=None, details=None):
+        c.execute('INSERT INTO admin_audit_log(admin_id,action,target_account_id,details) VALUES(?,?,?,?)',
+                  (admin['id'], action, target, json.dumps(details or {}, ensure_ascii=False)))
+
+    @r.post('/login')
+    def login(body: AdminLogin, request: Request):
+        email = email_key(body.email)
+        peer = request.client.host if request.client else 'unknown'
+        limit(path, 'admin-login:' + peer, 10)
+        with connect(path) as c:
+            row = c.execute('SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?', (email,)).fetchone()
+            if not row or row[2] or not verify(body.password, row[1]):
+                raise HTTPException(401, 'Invalid admin credentials')
+            token = secrets.token_urlsafe(48)
+            c.execute('BEGIN IMMEDIATE')
+            c.execute('DELETE FROM admin_sessions WHERE expires_at<=?', (int(time.time()),))
+            c.execute('INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)',
+                      (digest(token), row[0], int(time.time()) + TTL))
+            c.execute('UPDATE admin_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?', (row[0],))
+            audit(c, {'id': row[0]}, 'admin.login')
+            c.commit()
+        return {'access_token': token, 'token_type': 'bearer', 'expires_in': TTL}
+
+    @r.get('/me')
+    def me(admin=Depends(actor)):
+        return admin
+
+    @r.post('/logout')
+    def logout(request: Request, admin=Depends(actor)):
+        token = request.headers['authorization'][7:]
+        with connect(path) as c:
+            c.execute('DELETE FROM admin_sessions WHERE token_hash=?', (digest(token),))
+            audit(c, admin, 'admin.logout')
+            c.commit()
+        return {'status': 'ok'}
+
+    @r.get('/overview')
+    def overview(admin=Depends(actor)):
+        with connect(path) as c:
+            total = c.execute('SELECT count(*) FROM accounts').fetchone()[0]
+            coaches = c.execute("SELECT count(*) FROM accounts WHERE role='coach'").fetchone()[0]
+            students = c.execute("SELECT count(*) FROM accounts WHERE role='student'").fetchone()[0]
+            active = c.execute('SELECT count(*) FROM accounts WHERE disabled_at IS NULL').fetchone()[0]
+            disabled = total - active
+        return {'total': total, 'coaches': coaches, 'students': students, 'active': active, 'disabled': disabled}
+
+    @r.get('/accounts')
+    def accounts(q: str = '', role: str = '', status: str = 'all', limit_n: int = 100, offset: int = 0, admin=Depends(actor)):
+        if role not in ('', 'coach', 'student') or status not in ('all', 'active', 'disabled'):
+            raise HTTPException(422, 'Invalid filter')
+        limit_n = max(1, min(limit_n, 200)); offset = max(0, offset)
+        sql = 'SELECT id,email,role,first_name,last_name,phone,gender,created_at,disabled_at FROM accounts WHERE 1=1'
+        args = []
+        if role:
+            sql += ' AND role=?'; args.append(role)
+        if status == 'active': sql += ' AND disabled_at IS NULL'
+        if status == 'disabled': sql += ' AND disabled_at IS NOT NULL'
+        if q.strip():
+            sql += ' AND (email LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR phone LIKE ?)'
+            v = '%' + q.strip()[:100] + '%'; args.extend([v,v,v,v])
+        with connect(path) as c:
+            total = c.execute('SELECT count(*) FROM (' + sql + ')', args).fetchone()[0]
+            rows = c.execute(sql + ' ORDER BY created_at DESC LIMIT ? OFFSET ?', args + [limit_n, offset]).fetchall()
+        keys = ('id','email','role','first_name','last_name','phone','gender','created_at','disabled_at')
+        return {'total': total, 'items': [dict(zip(keys, row)) for row in rows], 'limit': limit_n, 'offset': offset}
+
+    @r.post('/accounts', status_code=201)
+    def create_account(body: AccountCreate, admin=Depends(actor)):
+        if body.role not in ('coach','student') or body.gender not in ('male','female','unspecified'):
+            raise HTTPException(422, 'Invalid role or gender')
+        email = email_key(body.email); first = clean_person_name(body.first_name)
+        last = clean_person_name(body.last_name); phone = iran_mobile(body.phone)
+        uid = str(uuid.uuid4())
+        try:
+            with connect(path) as c:
+                c.execute('BEGIN IMMEDIATE')
+                c.execute('INSERT INTO accounts(id,email,password_hash,role,first_name,last_name,phone,gender) VALUES(?,?,?,?,?,?,?,?)',
+                          (uid,email,password_hash(body.password),body.role,first,last,phone,body.gender))
+                audit(c, admin, 'account.create', uid, {'email':email,'role':body.role})
+                c.commit()
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, 'Account unavailable')
+        return {'id':uid,'email':email,'role':body.role,'first_name':first,'last_name':last,'phone':phone,'gender':body.gender}
+
+    @r.patch('/accounts/{account_id}')
+    def update_account(account_id: str, body: AccountUpdate, admin=Depends(actor)):
+        fields = body.model_dump(exclude_unset=True)
+        if not fields: raise HTTPException(400, 'No changes supplied')
+        for key in ('email','role','first_name','last_name','phone','gender'):
+            if key in fields and fields[key] is None: raise HTTPException(422, key+' cannot be empty')
+        if fields.get('role') not in (None,'coach','student'): raise HTTPException(422,'Invalid role')
+        if fields.get('gender') not in (None,'male','female','unspecified'): raise HTTPException(422,'Invalid gender')
+        if 'email' in fields:
+            if fields['email'] is None: raise HTTPException(422,'Email cannot be empty')
+            fields['email'] = email_key(fields['email'])
+        if 'first_name' in fields: fields['first_name'] = clean_person_name(fields['first_name'])
+        if 'last_name' in fields: fields['last_name'] = clean_person_name(fields['last_name'])
+        if 'phone' in fields: fields['phone'] = iran_mobile(fields['phone'])
+        disabled = fields.pop('disabled', None)
+        revoke_sessions = disabled is not None or 'email' in fields or 'role' in fields
+        assignments = ','.join(k+'=?' for k in fields)
+        with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
+            if fields:
+                result = c.execute('UPDATE accounts SET '+assignments+' WHERE id=?', list(fields.values())+[account_id])
+                if not result.rowcount: raise HTTPException(404,'Account not found')
+            elif not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
+                raise HTTPException(404,'Account not found')
+            if disabled is not None:
+                c.execute('UPDATE accounts SET disabled_at=? WHERE id=?',
+                          ('CURRENT_TIMESTAMP' if disabled else None, account_id)) if False else None
+                if disabled: c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=?',(account_id,))
+                else: c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=?',(account_id,))
+                c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+            audit(c, admin, 'account.update', account_id, {'fields':sorted(list(fields.keys()) + (['disabled'] if disabled is not None else []))})
+            c.commit()
+        return {'status':'updated'}
+
+    @r.post('/accounts/{account_id}/reset-password')
+    def reset_password(account_id: str, body: PasswordReset, admin=Depends(actor)):
+        with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
+            if not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
+                raise HTTPException(404,'Account not found')
+            c.execute('UPDATE accounts SET password_hash=? WHERE id=?',(password_hash(body.password),account_id))
+            c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+            audit(c, admin, 'account.password_reset', account_id)
+            c.commit()
+        return {'status':'password_reset'}
+
+    @r.delete('/accounts/{account_id}')
+    def disable_account(account_id: str, admin=Depends(actor)):
+        # Safe default: remove access but preserve the account and its history for recovery.
+        with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
+            result = c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=? AND disabled_at IS NULL',(account_id,))
+            if not result.rowcount: raise HTTPException(404,'Active account not found')
+            c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+            audit(c, admin, 'account.disable', account_id, {'mode':'reversible'})
+            c.commit()
+        return {'status':'disabled','recoverable':True}
+
+    @r.post('/accounts/{account_id}/restore')
+    def restore_account(account_id: str, admin=Depends(actor)):
+        with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
+            result = c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=? AND disabled_at IS NOT NULL',(account_id,))
+            if not result.rowcount: raise HTTPException(404,'Disabled account not found')
+            audit(c, admin, 'account.restore', account_id)
+            c.commit()
+        return {'status':'restored'}
+
+    @r.get('/audit')
+    def audit_log(limit_n: int = 100, offset: int = 0, admin=Depends(actor)):
+        limit_n = max(1,min(limit_n,200)); offset=max(0,offset)
+        with connect(path) as c:
+            rows=c.execute('SELECT id,admin_id,action,target_account_id,details,created_at FROM admin_audit_log ORDER BY id DESC LIMIT ? OFFSET ?',(limit_n,offset)).fetchall()
+        return {'items':[dict(id=a,admin_id=b,action=d,target_account_id=e,details=json.loads(f),created_at=g) for a,b,d,e,f,g in rows]}
+    return r

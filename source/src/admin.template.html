@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>مدیریت GrowFit</title><link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<div id="login" class="login-shell">
+  <section class="login-card">
+    <div class="brand-mark">G</div><p class="eyebrow">GROWFIT CONTROL CENTER</p>
+    <h1>ورود مدیر سیستم</h1><p class="muted">دسترسی مدیریت فقط برای حساب ادمین تأییدشده فعال است.</p>
+    <form id="loginForm">
+      <label>ایمیل مدیر<input name="email" type="email" autocomplete="username" required></label>
+      <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">ورود امن</button><p id="loginError" class="error"></p>
+    </form>
+  </section>
+</div>
+<div id="app" class="layout" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark small">G</span><div><b>GROWFIT</b><small>ADMIN CONSOLE</small></div></div>
+    <nav>
+      <button class="nav active" data-view="overview">نمای کلی</button>
+      <button class="nav" data-view="accounts">مدیریت حساب‌ها</button>
+      <button class="nav" data-view="audit">گزارش فعالیت‌ها</button>
+    </nav>
+    <button id="logout" class="logout">خروج از مدیریت</button>
+  </aside>
+  <main class="main">
+    <header><div><p class="eyebrow">CONTROL CENTER</p><h1 id="heading">نمای کلی</h1></div><span class="secure">● اتصال امن مدیریت</span></header>
+    <section id="overview" class="view">
+      <div class="stats">
+        <article><small>کل حساب‌ها</small><strong id="total">—</strong></article>
+        <article><small>مربیان</small><strong id="coaches">—</strong></article>
+        <article><small>ورزشکاران</small><strong id="students">—</strong></article>
+        <article><small>غیرفعال</small><strong id="disabled">—</strong></article>
+      </div>
+      <article class="panel"><h2>مدیریت مرکزی کاربران</h2><p class="muted">حساب‌ها، نقش‌ها و وضعیت دسترسی از دیتابیس مشترک GrowFit خوانده می‌شوند. تغییرات پس از ذخیره برای سایر پنل‌ها نیز اعمال می‌شود.</p><button class="primary" data-goto="accounts">رفتن به مدیریت حساب‌ها</button></article>
+    </section>
+    <section id="accounts" class="view" hidden>
+      <div class="toolbar">
+        <input id="search" placeholder="جست‌وجوی نام، ایمیل یا موبایل">
+        <select id="role"><option value="">همه نقش‌ها</option><option value="coach">مربی</option><option value="student">ورزشکار</option></select>
+        <select id="status"><option value="all">همه وضعیت‌ها</option><option value="active">فعال</option><option value="disabled">غیرفعال</option></select>
+        <button id="add" class="primary">+ افزودن حساب</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>موبایل</th><th>وضعیت</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead><tbody id="rows"><tr><td colspan="7">در حال دریافت اطلاعات...</td></tr></tbody></table></div>
+      <p id="count" class="muted"></p>
+      <div class="pager"><button id="prevPage" class="secondary" disabled>قبلی</button><span id="pageInfo">صفحه ۱</span><button id="nextPage" class="secondary" disabled>بعدی</button></div>
+    </section>
+    <section id="audit" class="view" hidden><article class="panel"><h2>آخرین عملیات مدیریتی</h2><div id="auditRows">در حال بارگذاری...</div></article></section>
+  </main>
+</div>
+<dialog id="editor">
+<form id="accountForm" method="dialog">
+  <div class="dialog-head"><div><p class="eyebrow">ACCOUNT MANAGEMENT</p><h2 id="formTitle">افزودن حساب</h2></div><button type="button" class="icon-btn" id="close">×</button></div>
+  <input type="hidden" name="id">
+  <div class="form-grid">
+    <label>نام<input name="first_name" minlength="2" required></label>
+    <label>نام خانوادگی<input name="last_name" minlength="2" required></label>
+    <label class="wide">ایمیل<input name="email" type="email" required></label>
+    <label>شماره موبایل<input name="phone" inputmode="tel" placeholder="0912..." required></label>
+    <label>نقش<select name="role"><option value="coach">مربی</option><option value="student">ورزشکار</option></select></label>
+    <label>جنسیت<select name="gender"><option value="male">مرد</option><option value="female">زن</option><option value="unspecified">نامشخص</option></select></label>
+    <label id="passwordField" class="wide">رمز اولیه (حداقل ۱۲ کاراکتر)<input name="password" type="password" minlength="12" autocomplete="new-password"></label>
+  </div>
+  <p id="formError" class="error"></p><div class="actions"><button type="button" class="secondary" id="cancel">انصراف</button><button class="primary" id="save">ذخیره تغییرات</button></div>
+</form>
+</dialog>
+<dialog id="resetDialog"><form id="resetForm" method="dialog"><h2>بازنشانی رمز عبور</h2><input type="hidden" name="id"><label>رمز جدید<input name="password" type="password" minlength="12" required></label><div class="actions"><button type="button" class="secondary" id="resetCancel">انصراف</button><button class="primary">ثبت رمز جدید</button></div><p id="resetError" class="error"></p></form></dialog>
+<div id="toast" role="status"></div>
+<script src="/admin.js" defer></script>
+</body></html>

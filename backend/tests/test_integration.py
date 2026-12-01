@@ -168,3 +168,12 @@ def test_student_legacy_import_rejects_coach_client_records(client):
                        json={'expected_revision': 0})
     assert done.status_code == 200
     assert client.get('/api/v1/workspace').json()['data']['clients'] == []
+
+
+def test_training_plan_ui_assets_are_served_for_both_roles(client):
+    coach=account(client,'coach','plan-ui-coach@example.com')
+    student=account(client,'student','plan-ui-student@example.com')
+    assert 'plan-sharing.js' in client.get('/coach.html').text
+    assert 'plan-sharing.js' in client.get('/student.html').text
+    asset=client.get('/plan-sharing.js')
+    assert asset.status_code==200 and 'training-plans' in asset.text

@@ -62,3 +62,32 @@ https://YOUR-GROWFIT-DOMAIN/admin.html
 - مجموعه تست مرورگر GrowFit
 
 نکته: اجرای موفق تست‌ها به‌تنهایی به معنی انتشار عمومی نیست. ابتدا نسخه را در محیط آزمایشی اجرا کنید، لینک /admin.html را بررسی کنید و پس از تأیید سلامت دیتابیس و پیکربندی امنیتی، آن را منتشر کنید.
+
+## اجرای آزمایشی با یک لینک
+
+برای باز کردن نسخه آزمایشی همین شاخه در GitHub Codespaces:
+
+https://github.com/codespaces/new?repo=aliasdddd1380-netizen/growfit-platform&ref=feature%2Fadmin-panel
+
+پس از آماده‌شدن Codespace، پورت 8010 به‌صورت خودکار باز می‌شود. برای پنل ادمین، به انتهای آدرس Preview مسیر /admin.html را اضافه کنید.
+
+در ترمینال Codespaces برای ساخت حساب اولیه، این دستورات را با ایمیل و رمز دلخواه خودت اجرا کن:
+
+PowerShell:
+```powershell
+$env:GROWFIT_ADMIN_EMAIL="your-email@example.com"
+$env:GROWFIT_ADMIN_PASSWORD="replace-with-a-long-random-password"
+python backend/admin_bootstrap.py
+Remove-Item Env:GROWFIT_ADMIN_PASSWORD
+Remove-Item Env:GROWFIT_ADMIN_EMAIL
+```
+
+Bash:
+```bash
+export GROWFIT_ADMIN_EMAIL="your-email@example.com"
+export GROWFIT_ADMIN_PASSWORD="replace-with-a-long-random-password"
+python backend/admin_bootstrap.py
+unset GROWFIT_ADMIN_PASSWORD GROWFIT_ADMIN_EMAIL
+```
+
+در Codespaces مسیر پیش‌فرض دیتابیس همان backend/data/growfit.sqlite3 است و با مسیر پیش‌فرض سرور یکسان است. برای داده‌های واقعی، از این Codespace آزمایشی استفاده نکن؛ ابتدا بک‌اند را روی محیط پایدار و دیتابیس پشتیبان‌گیری‌شده مستقر کن.

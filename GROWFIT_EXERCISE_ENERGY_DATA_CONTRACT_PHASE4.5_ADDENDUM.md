@@ -1,0 +1,3 @@
+# الحاقیه قرارداد فاز ۴.۵
+
+نسخه هسته 0.8.0. قرارداد ذخیره فازهای قبلی معتبر است. Adapter اکنون در `canonicalInput.activities[]` علاوه بر فیلدهای قبلی `activityMode`, `legacySystemId`, `legacyKind` را حفظ می‌کند؛ مقدار مفقود نامعلوم می‌ماند. انتخاب مدل با `activity.compendiumCode`, `compendiumCodeSource`, `compendiumMatchVerified` و شروط فاز ۴.۴ انجام می‌شود. کدهای جدید: Adult 02020، 02022، 02024، 02032؛ Older 0202260. مدل‌های Compendium و Lytle نسخه 1.1.0. در صورت تشخیص plyometric یا ناسازگاری ایزومتریک/وزن بدن با کد، خروجی kcal برابر null و دلیل رد در rejectionReasons ثبت می‌شود. مدل‌های پژوهشی قابل اجرا نیستند. Gross/Net تخمین بلوک مقاومتی‌اند؛ نه کالری مستقل هر ست. UI و تغذیه هنوز متصل نیستند.

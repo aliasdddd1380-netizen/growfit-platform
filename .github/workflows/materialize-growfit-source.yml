@@ -54,3 +54,15 @@ jobs:
             git commit -m "Materialize integrated GrowFit source from HOTFIX2 bundle"
             git push origin HEAD:qa/integrated-phase7.1-staging
           fi
+
+      - name: Create isolated engine branches
+        run: |
+          set -euo pipefail
+          for branch in feature/engine-calorie feature/engine-schematic feature/engine-analytics feature/engine-prescription; do
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+              echo "Keeping existing branch $branch"
+            else
+              git push origin HEAD:"refs/heads/$branch"
+              echo "Created $branch from the integrated staging source"
+            fi
+          done

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-review-queue.schema.v1.json",
+  "title": "GrowFit Exercise Review Queue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "sourceVersion",
+    "status",
+    "totalItems",
+    "pendingItems",
+    "items"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string"
+    },
+    "sourceVersion": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft_not_runtime_active",
+        "reviewed_not_runtime_active",
+        "runtime_active"
+      ]
+    },
+    "totalItems": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pendingItems": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "priorityRules": {
+      "type": "object"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "exerciseId",
+          "legacyIndex",
+          "nameFa",
+          "priority",
+          "reviewStatus"
+        ],
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "pattern": "^ex_[0-9a-f]{32}$"
+          },
+          "legacyIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nameFa": {
+            "type": "string"
+          },
+          "legacyPrimaryCategory": {
+            "type": "string"
+          },
+          "legacySecondaryCategory": {
+            "type": "string"
+          },
+          "legacyLibraryTag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveLibraryTag": {
+            "type": "string"
+          },
+          "primaryCandidateMuscleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secondaryCandidateMuscleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exerciseScopeCandidateIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1"
+            ]
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "reviewed",
+              "verified",
+              "rejected"
+            ]
+          },
+          "reviewFlags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceModule": {
+            "type": "string"
+          },
+          "sourceRecordSha256": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

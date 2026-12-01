@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-variants.schema.v1.json",
+  "title": "GrowFit Exercise Variants Catalog v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "variantVersion",
+    "status",
+    "totalVariants",
+    "variants"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "variantVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft_not_runtime_active",
+        "reviewed_not_runtime_active",
+        "runtime_active"
+      ]
+    },
+    "totalVariants": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sourceCatalogVersion": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "$ref": "exercise-variant.schema.v1.json"
+      }
+    }
+  }
+}

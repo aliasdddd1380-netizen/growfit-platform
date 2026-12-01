@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-muscle-relation.schema.v1.1.json",
+  "title": "GrowFit Exercise Muscle Relation v1.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exerciseId",
+    "muscleId",
+    "relationshipType",
+    "verification"
+  ],
+  "properties": {
+    "exerciseId": {
+      "type": "string",
+      "pattern": "^ex_[0-9a-f]{32}$"
+    },
+    "muscleId": {
+      "type": "string",
+      "pattern": "^muscle_group\\."
+    },
+    "relationshipType": {
+      "type": "string",
+      "enum": [
+        "activation",
+        "stretch_target"
+      ]
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary",
+        "stabilizer"
+      ],
+      "description": "Required only for activation relations; omitted for stretch_target."
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "bilateral",
+        "left",
+        "right",
+        "alternating",
+        "not_applicable"
+      ],
+      "default": "bilateral"
+    },
+    "regionIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "reviewed",
+            "verified",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "relationshipType": {
+            "const": "activation"
+          }
+        },
+        "required": [
+          "relationshipType"
+        ]
+      },
+      "then": {
+        "required": [
+          "role"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "relationshipType": {
+            "const": "stretch_target"
+          }
+        },
+        "required": [
+          "relationshipType"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "role"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "verification"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "required": [
+              "status",
+              "evidence",
+              "reviewer",
+              "reviewedAt",
+              "reviewVersion"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

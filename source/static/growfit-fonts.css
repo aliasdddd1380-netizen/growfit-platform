@@ -1,0 +1,5 @@
+/* Local Persian UI font. No external font host is required. */
+@font-face{font-family:"GrowFit Persian";src:url("/gf-persian-regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"GrowFit Persian";src:url("/gf-persian-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+:root{--gf-font:"GrowFit Persian",Tahoma,Arial,sans-serif}
+html,body,button,input,select,textarea{font-family:var(--gf-font)!important}

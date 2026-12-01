@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0.0",
+  "mappingVersion": "1.0.0-draft",
+  "status": "draft_not_runtime_active",
+  "source": "GrowFit 4.6.4 legacy MUSCLES array and LIB records",
+  "globalRules": [
+    "Never overwrite legacy m/s values during initial rollout.",
+    "No legacy category is promoted to verified anatomy solely by its old label.",
+    "All candidate mappings remain pending until each exercise relation is reviewed.",
+    "The legacy category پشت must never be auto-mapped to one or more back groups.",
+    "کل بدن is an exercise-scope classification, not a muscle and not automatically a session type.",
+    "Historical plans must remain readable even after the new catalog is introduced."
+  ],
+  "categories": [
+    {
+      "legacyValue": "سینه",
+      "candidateTargetIds": [
+        "muscle_group.chest"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "دسته قدیمی روشن است؛ ارتباط هر حرکت با عضله اصلی/کمکی همچنان باید بازبینی شود."
+    },
+    {
+      "legacyValue": "پشت",
+      "candidateTargetIds": [
+        "muscle_group.lats",
+        "muscle_group.middle_back",
+        "muscle_group.traps",
+        "muscle_group.lower_back"
+      ],
+      "mappingStrategy": "manual_review_per_exercise",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "مبهم است؛ هر حرکت باید جداگانه بررسی شود. نگاشت خودکار ممنوع است."
+    },
+    {
+      "legacyValue": "شانه",
+      "candidateTargetIds": [
+        "muscle_group.shoulders",
+        "muscle_group.traps"
+      ],
+      "mappingStrategy": "manual_review_per_exercise",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "برخی حرکات قدیمی مانند شراگ ممکن است در دسته شانه ثبت شده باشند اما گروه هدف آن‌ها ذوزنقه‌ای باشد."
+    },
+    {
+      "legacyValue": "جلوبازو",
+      "candidateTargetIds": [
+        "muscle_group.biceps"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته روشن است؛ نقش و عضلات کمکی هر حرکت باید جداگانه بررسی شود."
+    },
+    {
+      "legacyValue": "پشت‌بازو",
+      "candidateTargetIds": [
+        "muscle_group.triceps"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته روشن است؛ نقش و عضلات کمکی هر حرکت باید جداگانه بررسی شود."
+    },
+    {
+      "legacyValue": "ساعد",
+      "candidateTargetIds": [
+        "muscle_group.forearms"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته روشن است؛ نقش و عضلات کمکی هر حرکت باید جداگانه بررسی شود."
+    },
+    {
+      "legacyValue": "چهارسر",
+      "candidateTargetIds": [
+        "muscle_group.quads"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته روشن است؛ نقش و عضلات کمکی هر حرکت باید جداگانه بررسی شود."
+    },
+    {
+      "legacyValue": "همسترینگ",
+      "candidateTargetIds": [
+        "muscle_group.hamstrings"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته روشن است؛ نقش و عضلات کمکی هر حرکت باید جداگانه بررسی شود."
+    },
+    {
+      "legacyValue": "سرینی",
+      "candidateTargetIds": [
+        "muscle_group.glutes"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته روشن است؛ ارتباط هر حرکت و نقش دقیق عضلات باید بررسی شود."
+    },
+    {
+      "legacyValue": "ساق",
+      "candidateTargetIds": [
+        "muscle_group.calves"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "به‌طور اولیه با ساق خلفی متناظر است؛ حرکات جلوی ساق باید جداگانه به Shins نگاشت شوند."
+    },
+    {
+      "legacyValue": "شکم",
+      "candidateTargetIds": [
+        "muscle_group.abs",
+        "muscle_group.obliques"
+      ],
+      "mappingStrategy": "manual_review_per_exercise",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "دسته قدیمی ممکن است راست شکمی، مایل‌های شکمی یا ترکیبی از آن‌ها را هدف بگیرد."
+    },
+    {
+      "legacyValue": "کمر",
+      "candidateTargetIds": [
+        "muscle_group.lower_back"
+      ],
+      "mappingStrategy": "manual_review_per_exercise",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "معنای رکوردهای قدیمی باید بررسی شود؛ هیچ ارتباطی بدون بررسی تأیید نمی‌شود."
+    },
+    {
+      "legacyValue": "نزدیک‌کننده",
+      "candidateTargetIds": [
+        "muscle_group.groin"
+      ],
+      "mappingStrategy": "candidate_direct_but_pending",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "نام دسته با گروه نزدیک‌کننده‌های ران متناظر است؛ روابط حرکات بازبینی می‌شوند."
+    },
+    {
+      "legacyValue": "کل بدن",
+      "candidateTargetIds": [],
+      "mappingStrategy": "reclassify_as_exercise_scope",
+      "autoAssign": false,
+      "preserveLegacyValue": true,
+      "status": "pending_review",
+      "noteFa": "این مقدار عضله نیست. به برچسب exercise_scope.full_body منتقل می‌شود، اما هر حرکت باید جداگانه بررسی شود و به‌معنی Full Body بودن کل جلسه نیست."
+    }
+  ]
+}

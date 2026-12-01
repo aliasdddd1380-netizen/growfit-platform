@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-variant.schema.v1.json",
+  "title": "GrowFit Exercise Variant v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "variantId",
+    "exerciseId",
+    "variantKey",
+    "names",
+    "dimensions",
+    "instructions",
+    "verification"
+  ],
+  "properties": {
+    "variantId": {
+      "type": "string",
+      "pattern": "^exv_[0-9a-f]{32}$",
+      "description": "Stable immutable variant ID."
+    },
+    "exerciseId": {
+      "type": "string",
+      "pattern": "^ex_[0-9a-f]{32}$"
+    },
+    "variantKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Stable machine key unique within one exercise."
+    },
+    "names": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fa"
+      ],
+      "properties": {
+        "fa": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "valueId",
+          "names"
+        ],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "execution_style",
+              "grip",
+              "stance",
+              "support_method",
+              "range_of_motion",
+              "assistance",
+              "equipment_setup",
+              "tempo",
+              "other"
+            ]
+          },
+          "valueId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "names": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fa"
+            ],
+            "properties": {
+              "fa": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "description": "One variant may combine multiple dimensions, e.g. execution_style=kipping plus grip=pronated."
+    },
+    "instructions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fa"
+      ],
+      "properties": {
+        "fa": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phaseId",
+          "order",
+          "names"
+        ],
+        "properties": {
+          "phaseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "names": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fa"
+            ],
+            "properties": {
+              "fa": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string"
+              }
+            }
+          },
+          "notesFa": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "evidence",
+        "notesFa"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "reviewed",
+            "verified",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "evidenceType",
+              "reference",
+              "supports"
+            ],
+            "properties": {
+              "evidenceType": {
+                "type": "string",
+                "enum": [
+                  "direct_study",
+                  "systematic_review",
+                  "indirect_study",
+                  "biomechanical_inference",
+                  "guideline",
+                  "textbook",
+                  "expert_review",
+                  "other",
+                  "unclassified"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "description": "DOI, URL, bibliographic citation, or controlled internal source reference."
+              },
+              "supports": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "relationship",
+                    "role",
+                    "variant",
+                    "phase",
+                    "region_mapping"
+                  ]
+                }
+              },
+              "notesFa": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "reviewed",
+                  "verified"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewer",
+              "reviewedAt",
+              "reviewVersion"
+            ],
+            "properties": {
+              "reviewer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reviewedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reviewVersion": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),ctx=vm.createContext({A:{}});vm.runInContext(fs.readFileSync(path.join(root,'source/src/exercise-energy-engine.js'),'utf8'),ctx);const E=ctx.A.exerciseEnergy;
+let n=0;function test(name,f){try{f();n++;}catch(e){console.error(name);throw e;}}
+const athlete={age:35,weight:70},timed=sec=>({d:true,energyTiming:{durationSeconds:sec,sourceType:'estimated',recordingMethod:'user_estimated',status:'recorded'}});
+function fixture(sys='cst',k='card',choice='locomotion:12020',sec=1200){const planDay={ex:[{id:'x',name:'Exercise',sys,k,sets:1}]},b=E.panelBlocks(planDay)[0];const setting={choice,verified:true,source:'coach_selected',signature:b.signature,durationSeconds:sec};planDay.energyPreview={[b.key]:setting};const log={fin:true,date:'2026-11-29',sets:{x:[timed(sec)]},energyTracking:{enabled:true,exercises:{},panelAthlete:E.panelAthlete(athlete),panelPlanSignature:JSON.stringify(E.panelBlocks(planDay).map(b=>b.signature)),panelChoices:{[b.key]:{...setting,source:'athlete_selected'}}}};return {athlete:{...athlete},planDay,log,slotMetadata:{x:[{set:0,step:0,rest:0}]}};}
+const reject=x=>{const r=E.estimatePanelEnergy(x);assert.notEqual(r.status,'estimated');assert.equal(r.netKcal,null);};
+test('planned estimate kept separate',()=>{const x=fixture(),r=E.previewPanelEnergy(x);assert.equal(r.scope,'planned');assert.equal(r.netKcal,159.3);assert.equal(r.rows[0].sourceType,'coach_prescribed');assert.equal(r.rows[0].method,'planned_compendium_2024_preview');});
+test('actual uses recorded not prescribed duration',()=>{const x=fixture();x.log.sets.x[0]=timed(600);const r=E.estimatePanelEnergy(x);assert.equal(r.scope,'actual');assert.equal(r.status,'estimated');assert.equal(r.netKcal,79.6);});
+test('plan not mutated',()=>{const x=fixture(),s=JSON.stringify(x);E.previewPanelEnergy(x);E.estimatePanelEnergy(x);assert.equal(JSON.stringify(x),s);});
+test('disabled',()=>{const x=fixture();x.log.energyTracking.enabled=false;assert.equal(E.estimatePanelEnergy(x).status,'disabled');});
+test('unfinished',()=>{const x=fixture();x.log.fin=false;assert.equal(E.estimatePanelEnergy(x).status,'in_progress');});
+test('missing actual choice not borrowed',()=>{const x=fixture();x.log.energyTracking.panelChoices={};reject(x);});
+test('missing actual timing',()=>{const x=fixture();delete x.log.sets.x[0].energyTiming;reject(x);});
+test('missing snapshot',()=>{const x=fixture();delete x.log.energyTracking.panelAthlete;reject(x);});
+test('changed plan',()=>{const x=fixture();x.planDay.ex[0].name='Changed';reject(x);assert.equal(E.previewPanelEnergy(x).netKcal,null);});
+test('historical weight not current',()=>{const x=fixture();x.athlete.weight=100;assert.equal(E.estimatePanelEnergy(x).netKcal,159.3);});
+test('older adult table only',()=>{const x=fixture();x.log.energyTracking.panelAthlete.ageYears=60;reject(x);});
+test('not inferred from exercise name',()=>{const x=fixture();x.planDay.energyPreview={};assert.equal(E.previewPanelEnergy(x).netKcal,null);});
+test('cycling model',()=>{const r=E.estimatePanelEnergy(fixture('cst','card','cycling:01200',600));assert.equal(r.status,'estimated');assert.match(r.rows[0].modelId,/cycling/);});
+test('aerobic model',()=>{const b=E.panelBlocks({ex:[{id:'x',sys:'cst'}]})[0],o=E.panelChoices(35,b).find(o=>o.route==='aerobic');const r=E.estimatePanelEnergy(fixture('cst','card',o.key,600));assert.equal(r.status,'estimated');assert.match(r.rows[0].modelId,/aerobic/);});
+test('sport model',()=>{const r=E.estimatePanelEnergy(fixture('fssg','game','sport:15610',1800));assert.equal(r.status,'estimated');assert.equal(r.netKcal,220.5);});
+test('WOD whole block',()=>{const r=E.estimatePanelEnergy(fixture('wamrap','wod','mixed:02040',1200));assert.equal(r.status,'estimated');assert.equal(r.netKcal,159.3);});
+test('resistance work and rest',()=>{const x=fixture('st','str','resistance:02050',120);x.planDay.ex[0].sets=2;const b=E.panelBlocks(x.planDay)[0];x.log.energyTracking.panelPlanSignature=JSON.stringify([b.signature]);x.log.energyTracking.panelChoices.resistance.signature=b.signature;x.log.sets.x=[timed(30),timed(30)];x.log.energyTracking.exercises.x={averageRestSeconds:60,averageRestSourceType:'estimated',averageRestRecordingMethod:'user_estimated',recoveryType:'passive_rest'};x.slotMetadata.x=[{set:0,step:0,rest:60,restExpected:true},{set:1,step:0,rest:60,restExpected:true}];const r=E.estimatePanelEnergy(x);assert.equal(r.status,'estimated',JSON.stringify(r));assert.equal(r.netKcal,12.3);});
+test('mixed with unsupported interval partial',()=>{const x=fixture();x.planDay.ex.push({id:'y',sys:'hiit',k:'int',name:'HIIT'});x.log.energyTracking.panelPlanSignature=JSON.stringify(E.panelBlocks(x.planDay).map(b=>b.signature));x.log.sets.y=[timed(30)];const r=E.estimatePanelEnergy(x);assert.equal(r.status,'partial');assert.equal(r.estimatedBlocks,1);assert.equal(r.totalBlocks,2);assert.equal(r.netKcal,159.3);});
+test('plyometric restricted',()=>{const b=E.panelBlocks({ex:[{id:'p',sys:'fplyo',k:'plyo'}]})[0];assert.equal(E.panelChoices(35,b).length,0);});
+test('weight missing planned',()=>{const x=fixture();delete x.athlete.weight;assert.equal(E.previewPanelEnergy(x).netKcal,null);});
+test('both builds and report include integration',()=>{for(const f of ['coach.html','student.html']){const h=fs.readFileSync(path.join(root,'source/dist',f),'utf8');for(const pattern of ['energyPanelCoach(c,day)','energyPanelStudent(L,day)','energyPanelReport(c)','logs:energyPanelExportLogs(s)','energyPanelSnapshot(L,S().plan.weeks[UI.w][UI.d])'])assert.ok(h.includes(pattern),f+': '+pattern);}});
+test('prescribed duration rejected',()=>{const x=fixture();x.log.sets.x[0].energyTiming.sourceType='coach_prescribed';reject(x);});
+test('missing provenance rejected',()=>{const x=fixture();delete x.log.sets.x[0].energyTiming.sourceType;reject(x);});
+test('mixed weights and bodyweight not forced into one MET',()=>{const b=E.panelBlocks({ex:[{id:'w',sys:'st',k:'str',g:'mixed'},{id:'b',sys:'bw',k:'bw',g:'mixed'}]})[0];assert.equal(E.panelChoices(35,b).length,0);});
+test('no multiple-exercise code for one resistance move',()=>{const b=E.panelBlocks({ex:[{id:'w',sys:'st',k:'str'}]})[0];assert.equal(E.panelChoices(35,b).some(o=>o.code==='02054'),false);});
+console.log(`Phase 5.1 panel integration: ${n}/${n} tests passed`);

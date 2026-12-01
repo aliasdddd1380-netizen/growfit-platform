@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ورود | GrowFit</title>
+<style>
+:root{
+  --bg:#0b0d0b; --panel:#141814; --panel2:#1a2019; --line:#2a3228;
+  --text:#f3f5ef; --muted:#9ba397; --lime:#D4FC79; --lime-dim:rgba(198,244,50,.14);
+  --danger:#ff8f8f; --radius:20px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:
+    radial-gradient(900px 420px at 100% -10%, rgba(198,244,50,.16), transparent 55%),
+    radial-gradient(700px 380px at -10% 110%, rgba(198,244,50,.08), transparent 50%),
+    var(--bg);
+  color:var(--text); font-family:"GrowFit Persian",Tahoma,sans-serif;
+  min-height:100vh; display:flex; flex-direction:column;
+}
+a{color:inherit; text-decoration:none}
+button,input{font:inherit}
+.shell{width:min(440px, calc(100% - 32px)); margin:0 auto; flex:1; display:flex; flex-direction:column; padding:20px 0 28px}
+.top{display:flex; align-items:center; justify-content:space-between; margin-bottom:28px}
+.brand{display:flex; align-items:center; gap:10px; font-weight:900; font-size:20px; letter-spacing:-.3px}
+.mark{width:38px; height:38px; border-radius:12px; background:var(--lime); color:#12160d; display:grid; place-items:center; font-size:20px; font-weight:900}
+.brand span{color:var(--lime)}
+.back{color:var(--muted); font-size:13px; padding:8px 10px; border-radius:10px}
+.back:hover{background:var(--panel)}
+.hero{text-align:center; margin-bottom:22px}
+.hero .badge{display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:var(--lime-dim); color:var(--lime); font-size:12px; font-weight:700; margin-bottom:14px}
+.hero h1{margin:0 0 8px; font-size:clamp(26px,6vw,32px); font-weight:900; letter-spacing:-.5px}
+.hero p{margin:0; color:var(--muted); font-size:14px; line-height:1.9}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.roles{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px}
+.role{
+  border:1px solid var(--line); background:var(--panel2); border-radius:16px; padding:14px 12px;
+  cursor:pointer; text-align:center; transition:.18s; color:var(--muted);
+}
+.role strong{display:block; font-size:14px; margin-bottom:4px; color:var(--text)}
+.role small{font-size:11px; line-height:1.6}
+.role.active{border-color:rgba(198,244,50,.55); background:linear-gradient(180deg, rgba(198,244,50,.12), transparent 70%); color:var(--lime)}
+.role.active strong{color:var(--lime)}
+.field{margin-bottom:12px}
+.field label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:600}
+.field input,.field select{
+  width:100%; border:1px solid var(--line); background:#0f130f; color:var(--text);
+  border-radius:14px; padding:13px 14px; outline:none; min-height:48px;
+}
+.field input:focus,.field select:focus{border-color:rgba(198,244,50,.5); box-shadow:0 0 0 3px rgba(198,244,50,.12)}
+.row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:4px 0 14px; font-size:12px; color:var(--muted)}
+.row label{display:flex; align-items:center; gap:6px; cursor:pointer}
+.cta{
+  width:100%; border:0; border-radius:14px; padding:14px 16px; font-weight:800; font-size:15px;
+  background:var(--lime); color:#12160d; cursor:pointer; min-height:52px;
+  box-shadow:0 10px 28px rgba(198,244,50,.22);
+}
+.cta:active{transform:scale(.98)}
+.msg{display:none; margin-top:12px; padding:11px 12px; border-radius:12px; background:#2a1c14; border:1px solid #5c3d28; color:#ffd2a8; font-size:12px; line-height:1.7}
+.msg.show{display:block}
+.msg.ok{background:#172016; border-color:#355028; color:#d7f5a8}
+.hint{margin-top:14px; text-align:center; color:var(--muted); font-size:12px; line-height:1.8}
+.links{display:grid; gap:8px; margin-top:16px}
+.links a{
+  display:flex; justify-content:space-between; align-items:center; padding:12px 14px;
+  border-radius:14px; border:1px solid var(--line); background:#101510; font-size:13px; color:var(--text);
+}
+.links a span:last-child{color:var(--lime); font-weight:700}
+.foot{margin-top:auto; padding-top:22px; text-align:center; color:#6d7568; font-size:11px}
+@media (min-width:880px){
+  body{display:grid; grid-template-columns:1.05fr .95fr; align-items:stretch}
+  .art{
+    display:flex; align-items:flex-end; padding:40px; position:relative; overflow:hidden;
+    background:
+      linear-gradient(0deg, rgba(11,13,11,.92), rgba(11,13,11,.35)),
+      radial-gradient(ellipse at 30% 20%, #46582b, #101310 70%);
+  }
+  .art-card{background:rgba(16,18,14,.72); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.1); border-radius:22px; padding:22px; max-width:420px}
+  .art-card h2{margin:0 0 8px; font-size:28px}
+  .art-card p{margin:0; color:#c8d0c0; line-height:1.9; font-size:14px}
+  .shell{max-width:480px; padding:40px 24px; justify-content:center}
+}
+@media (max-width:879px){.art{display:none}}
+.gf-register-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.gf-register-grid .field{min-width:0}.gf-register-grid input,.gf-register-grid select{min-width:0}.gf-register-grid [dir="ltr"]{text-align:left}
+@media(max-width:420px){.gf-register-grid{grid-template-columns:1fr}}
+[hidden]{display:none!important} button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+</style>
+</head>
+<body>
+<aside class="art" aria-hidden="true">
+  <div class="art-card">
+    <div class="badge" style="display:inline-flex;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(198,244,50,.14);color:#D4FC79;font-size:12px;font-weight:700;margin-bottom:12px">GrowFit Coach & Athlete</div>
+    <h2>یک ورود. یک نقش. ادامه مسیر.</h2>
+    <p>مثل اپ‌های حرفه‌ای: نقش را یک‌بار انتخاب می‌کنی و مستقیم وارد پنل می‌شوی — بدون صفحهٔ ورود تکراری.</p>
+  </div>
+</aside>
+
+<div class="shell">
+  <div class="top">
+    <a class="brand" href="index.html"><span class="mark">G</span>GROW<span>FIT</span></a>
+    <a class="back" href="index.html">خانه</a>
+  </div>
+
+  <div class="hero">
+    <div class="badge">ورود یک‌مرحله‌ای</div>
+    <h1>به GrowFit خوش آمدی</h1>
+    <p>نقش خودت را انتخاب کن و وارد همان پنل شو.</p>
+  </div>
+
+  <div class="card">
+    <div class="roles" role="group" aria-label="انتخاب نقش">
+      <button type="button" class="role active" data-role="coach" id="roleCoach">
+        <strong>مربی</strong>
+        <small>مدیریت شاگرد، برنامه و تمرین زنده</small>
+      </button>
+      <button type="button" class="role" data-role="student" id="roleStudent">
+        <strong>شاگرد</strong>
+        <small>برنامه، پیشرفت و تغذیه</small>
+      </button>
+    </div>
+
+    <form id="loginForm" autocomplete="on">
+      <div class="field" id="pinField">
+        <label for="password" id="pinLabel">رمز مربی</label>
+        <input id="password" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
+      </div>
+      <div class="field" id="confirmField" hidden>
+        <label for="confirmPin">تکرار رمز مربی</label>
+        <input id="confirmPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+      </div>
+      <div class="row"><label><input type="checkbox" id="remember" checked> نقش من را به خاطر بسپار</label><a href="#" id="forgotLink">راهنمای رمز</a></div>
+      <button class="cta" type="submit" id="submitBtn">ورود به پنل مربی</button>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+
+    <p class="hint">حساب آنلاین هنوز فعال نیست. رمز مربی روی همین دستگاه بررسی می‌شود؛ شاگرد در نسخه محلی رمز جداگانه ندارد.</p>
+
+    <div class="links">
+      <a href="form.html"><span>ثبت‌نام شاگرد جدید</span><span>←</span></a>
+      <a href="sport.html"><span>تست انتخاب رشته</span><span>←</span></a>
+    </div>
+  </div>
+
+  <div class="foot">© ۲۰۲۶ GrowFit · <a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی و شرایط استفاده</a></div>
+</div>
+
+<script>
+if(!globalThis.GF_SERVER_LOGIN)(function(){
+function hp(s){let h1=0xdeadbeef,h2=0x41c6ce57;const t='fp|'+s+'|k9x';for(let r=0;r<2000;r++){for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909)}return(h2>>>0).toString(16)+(h1>>>0).toString(16)}
+const $=id=>document.getElementById(id), roles=[...document.querySelectorAll('.role')];
+const digits=s=>s.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+function readDB(){for(const key of ['growfit_full_v2','fitplan_v1']){const d=JSON.parse(localStorage.getItem(key)||'null');if(d&&d.student)return d}return null}
+let role='coach';
+function show(s){$('msg').textContent=s;$('msg').className='msg show'}
+function setRole(r){role=r;let d;try{d=readDB()}catch(e){show('اطلاعات محلی قابل خواندن نیست.')}const c=r==='coach', first=c&&!(d&&d.pin);roles.forEach(b=>{b.classList.toggle('active',b.dataset.role===r);b.setAttribute('aria-pressed',String(b.dataset.role===r))});$('pinField').hidden=!c;$('confirmField').hidden=!first;$('password').required=c;$('confirmPin').required=first;$('password').value='';$('confirmPin').value='';$('pinLabel').textContent=first?'ساخت رمز مربی (۴ تا ۸ رقم)':'رمز مربی (۴ تا ۸ رقم)';$('password').autocomplete=first?'new-password':'current-password';$('submitBtn').textContent=c?'ورود به پنل مربی':'ورود به پنل شاگرد';$('forgotLink').hidden=!c;$('msg').className='msg'}
+roles.forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.role)));
+let initial='coach';try{initial=localStorage.getItem('growfit_last_role')==='student'?'student':'coach'}catch(e){}const requested=new URLSearchParams(location.search).get('role');setRole(requested==='student'||requested==='coach'?requested:initial);
+$('forgotLink').onclick=e=>{e.preventDefault();show('رمز محلی قابل بازیابی آنلاین نیست. برای حفظ اطلاعات، داده‌های مرورگر را پاک نکنید.')};
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();try{
+ sessionStorage.removeItem('gf_pin');sessionStorage.removeItem('growfit_coach_unlocked');sessionStorage.removeItem('gf_entry_r3');
+ if(role==='coach'){
+ const d=readDB(), p=digits($('password').value), q=digits($('confirmPin').value);
+ const attempts=JSON.parse(sessionStorage.getItem('gf_entry_attempts')||'{"fails":0,"until":0}');
+ if(Date.now()<attempts.until)return show('۳۰ ثانیه بعد دوباره تلاش کنید.');
+ if(!/^[0-9]{4,8}$/.test(p))return show('رمز باید ۴ تا ۸ رقم باشد.');
+ if(d&&d.pin){if(hp(p)!==d.pin){attempts.fails++;if(attempts.fails>=5){attempts.fails=0;attempts.until=Date.now()+30000}sessionStorage.setItem('gf_entry_attempts',JSON.stringify(attempts));return show('رمز اشتباه است.')}}
+ else {if(d&&d.student.plan)return show('این داده در حالت شاگرد است.');if(p!==q)return show('تکرار رمز یکسان نیست.');}
+ sessionStorage.removeItem('gf_entry_attempts');sessionStorage.setItem('gf_entry_r3',JSON.stringify({pin:p,confirm:d&&d.pin?null:q,at:Date.now()}));
+ }
+ if($('remember').checked)localStorage.setItem('growfit_last_role',role);else localStorage.removeItem('growfit_last_role');
+ $('password').value='';$('confirmPin').value='';location.href=role==='coach'?'coach.html':'student.html';
+ }catch(err){try{sessionStorage.removeItem('gf_entry_r3')}catch(e){}show('دسترسی به حافظه مرورگر ممکن نیست. برنامه را از سرور محلی باز کنید.')}});
+})();
+</script><script src="server-entry.js"></script></body></html>

@@ -1,0 +1,57 @@
+/* Responsive workspace layouts. Preserve natural DOM order and form semantics. */
+:root{color-scheme:dark;--nx-gap:clamp(12px,1.5vw,22px)}:root.next-light{color-scheme:light}
+#nx-scroll{position:fixed;inset:0 0 auto;height:3px;z-index:60;background:var(--or);transform:scaleX(0);transform-origin:right;pointer-events:none}#nx-scroll[hidden]{display:none}
+#app>.nx-workspace{max-width:1250px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--nx-gap);align-items:start}#app>.nx-workspace>*{min-width:0;max-width:100%;margin-block:0;scroll-margin-top:110px}
+.nx-workspace-head{position:relative;isolation:isolate;overflow:hidden;min-height:150px;padding:clamp(18px,3vw,36px);border-radius:28px;background:linear-gradient(115deg,var(--s1),var(--s3));border:1px solid var(--line);color:var(--tx)}.nx-workspace-head::after{content:'';position:absolute;z-index:-1;inset-inline-end:-40px;top:-80px;width:240px;height:240px;border-radius:50%;border:1px solid var(--or);box-shadow:0 0 0 24px color-mix(in srgb,var(--or) 8%,transparent),0 0 0 48px color-mix(in srgb,var(--or) 5%,transparent);opacity:.45;pointer-events:none}.nx-workspace-head small{display:block;direction:ltr;text-align:right;font:600 11px/1.5 system-ui;letter-spacing:.15em;color:var(--or)}.nx-workspace-head h2{font-size:clamp(24px,3.2vw,40px);line-height:1.4;margin:10px 0 5px}.nx-workspace-head p{color:var(--mut);margin:0;max-width:75%}
+.nx-section-nav{display:flex;gap:8px;overflow-x:auto;padding:4px;scrollbar-width:thin}.nx-section-nav button{flex:none;max-width:240px;white-space:normal;border:1px solid var(--line);background:var(--s1);color:var(--tx);font:inherit;font-size:12px;padding:10px 14px;border-radius:99px;min-height:44px;cursor:pointer}.nx-section-nav button:hover{border-color:var(--or);color:var(--or)}
+.nx-workspace>.card,.nx-workspace>.dcard,.nx-workspace>.rc{padding:clamp(15px,2vw,24px);border-radius:22px}.nx-workspace>.card>h3,.nx-workspace>.card>h2{font-size:clamp(17px,1.7vw,21px);margin-bottom:14px}.nx-workspace>.card:focus{outline:2px solid var(--ice);outline-offset:3px}.nx-workspace .f label{color:var(--tx);font-weight:600}.nx-workspace .empty{padding:30px 16px;border:1px dashed var(--line);border-radius:20px;color:var(--mut)}.nx-workspace .chart{max-width:100%;height:auto}.nx-workspace .kv{gap:12px;overflow-wrap:anywhere}.nx-workspace .kv>*{min-width:0}.nx-workspace .sprow .sw{flex:none}
+@media(min-width:1200px){#app>.nx-layout-split,#app>.nx-layout-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}#app>.nx-layout-split>:not(.card):not(.dcard):not(.rc),#app>.nx-layout-catalog>:not(.sprow),#app>.nx-workspace>.nx-wide{grid-column:1/-1}#app>.nx-layout-split>.card:has(textarea),#app>.nx-layout-split>.card:has(.qrbox){grid-column:1/-1}}
+/* Layout safeguards for long values, narrow mobile screens, sheets and fixed navigation. */
+#app,#app .pad,#app .card,#app .rowb,#app .g2,#app .g3,#app .wrap{min-width:0}#app .g2{grid-template-columns:repeat(2,minmax(0,1fr))}#app .g3{grid-template-columns:repeat(3,minmax(0,1fr))}#app .rowb>*{min-width:0}#app .rowb b,#app .rowb p,#app .rowb span,#app .card p{overflow-wrap:anywhere}#app img,#app video,#app canvas{max-width:100%}#app .scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}#app .strip{max-width:100%;overscroll-behavior-inline:contain}#app .strip button{flex-shrink:0;min-height:44px}#app .sheet{z-index:70}#app .sheet>div{max-height:85vh;max-height:85dvh;overscroll-behavior:contain}#app .btn,#app .ic,#app .tb{min-height:44px}#app input:not([type=checkbox]):not([type=radio]):not([type=range]),#app select,#app textarea{min-width:0}#app .opt,#app .rw{overflow-wrap:anywhere}
+#side .usr[role=button]{cursor:pointer}#tbar .sr input{min-width:0}#side nav button{min-height:44px}#next-dock button span{max-width:100%;white-space:normal;line-height:1.2}body.sh #app>.top,body.sh #app>.strip{max-width:1250px}
+@media(max-width:1023px){body.sh #timerpill{bottom:calc(88px + env(safe-area-inset-bottom))}body.sh #app>.nx-workspace{padding-inline:12px}#app .sheet>div{max-height:85dvh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}#app .nx-workspace-head{min-height:132px}#app .nx-workspace-head p{max-width:90%}}
+@media(max-width:430px){#app .nx-workspace .g3{grid-template-columns:repeat(2,minmax(0,1fr))}#app .nx-workspace .rowb{flex-wrap:wrap}#app .nx-workspace .acts{flex-wrap:wrap}#app .nx-workspace .t3{grid-template-columns:repeat(2,minmax(0,1fr))}#app .nx-workspace .t3>*:last-child{grid-column:1/-1}#app .nx-workspace .card .btn{white-space:normal}#app .nx-workspace-head p{font-size:13px}#app .nx-workspace .card{padding:14px}#app .nx-workspace .kv{flex-wrap:wrap}}
+@media(max-width:360px){#app .nx-workspace .g2,#app .nx-workspace .g3{grid-template-columns:minmax(0,1fr)}#app .nx-workspace .nx-section-nav button{max-width:180px}}
+/* Public assessment pages retain their existing validation and step flow. */
+.nx-public main{width:min(100%,820px);max-width:820px;padding-inline:clamp(12px,3vw,28px)}.nx-public header{margin:16px 0 20px;padding:24px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(120deg,var(--s1),var(--s3))}.nx-public header h1{font-size:clamp(20px,3vw,32px)}.nx-public .card{padding:clamp(14px,2.5vw,28px);border-radius:24px}.nx-public .nav{background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line)}.nx-public .nav>div{max-width:820px}.nx-public .btn,.nx-public .opt span{min-height:44px}.nx-public .prog{gap:5px}.nx-public .prog i{height:7px}.nx-public .g2,.nx-public .g3,.nx-public .row2{min-width:0}.nx-public .card>*{min-width:0}.nx-public .card{overflow-wrap:anywhere}.nx-public .opt{min-width:0}.nx-public .opt span{overflow-wrap:anywhere}.nx-public .scale{grid-template-columns:repeat(5,minmax(0,1fr))}.nx-public input,.nx-public select,.nx-public textarea{min-width:0;max-width:100%}.nx-public .hero{border-radius:26px}
+@media(max-width:380px){.nx-public header{padding:14px;gap:8px}.nx-public .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-public .g2{grid-template-columns:minmax(0,1fr)}.nx-public .scale{gap:4px}.nx-public .card{padding:14px}}
+@media(prefers-reduced-motion:no-preference){.nx-workspace>.nx-arrived{animation:nx-arrive 350ms cubic-bezier(.2,.8,.2,1) both}.nx-section-nav button,.nx-workspace>.card{transition:border-color 180ms ease,background-color 180ms ease}.nx-workspace>.card:focus-within{border-color:var(--ice)}@keyframes nx-arrive{from{opacity:.72;transform:translateY(9px)}to{opacity:1;transform:none}}}
+@media print{#nx-scroll,.nx-section-nav{display:none!important}}
+/* Explicit light-theme corrections for inherited dark-only surfaces. */
+.next-light{--glass:var(--s1);--amb:#8a4d07;--ok:#276749;--err:#a52727;--lime-t:#e1ecd3;--lime-b:#b5cb9b}.next-light details.mic,.next-light details.mic.sub,.next-light .mg1.ot,.next-light .wcups i,.next-light .d-ban,.next-light .macros div{background:var(--s2);color:var(--tx)}.next-light .mi b,.next-light .dcard h3,.next-light .d-ban h3,.next-light .tile b,.next-light .qa,.next-light .d-sub,.next-light .opt,.next-light .rc{color:var(--tx)}.next-light .wcups i.on{background:var(--ice)}.next-light .mg1.me{background:#e1ecd3;border-color:#b5cb9b}.next-light .btn.pri,.next-light .tb.on{color:var(--ink)}.next-light .chart text{fill:var(--mut)}.next-light #side .lg,.next-light #side .usr{color:var(--tx)}
+/* Reduce visual crowding without changing data entry behavior. */
+#app[data-nx-route=plan]>.nx-workspace,#app[data-nx-route=ath-train]>.nx-workspace,#app[data-nx-route=session]>.nx-workspace{max-width:1050px}#app[data-nx-route=plan] .wk,#app[data-nx-route=ath-train] .wk{border-radius:18px}#app[data-nx-route=plan] .strip,#app[data-nx-route=ath-train] .strip{background:var(--s1);border-radius:16px}#app[data-nx-route=diet] .mic,#app[data-nx-route=ath-diet] .mic{border-radius:16px}#app[data-nx-route=live] .wrap>.btn{flex:1 1 110px}#app[data-nx-route=sports] .sprow{border-inline-start:3px solid var(--line)}#app[data-nx-route=settings] .card:has(.danger){border-color:var(--err)}
+/* Foreground contrast on accent controls in both palettes. */
+#app .btn.pri,#app .tb.on,.nx-public .btn.pri{color:var(--ink)}
+#app .nx-feature .btn.pri,#app .nx-feature .d-cta{color:#fff}
+
+
+/* Final responsive safeguards from the Phase 04 device audit. */
+#app>.nx-workspace,#app>.nx-workspace>*{min-width:0}
+#app .nx-workspace .studio-actionbar{min-width:0}
+#app .nx-workspace .studio-actionbar>.btn{min-width:0;overflow-wrap:anywhere}
+#app .nx-workspace .nx-section-nav{max-width:100%;overscroll-behavior-inline:contain}
+#app .nx-workspace .nx-section-nav button{flex:0 0 auto}
+#app .nx-workspace .studio-library-grid{min-width:0}
+#app .nx-workspace .studio-library-item{min-width:0;overflow-wrap:anywhere}
+#app .nx-workspace .studio-library-item>*{min-width:0}
+#app .nx-workspace .studio-editor input,#app .nx-workspace .studio-editor select,#app .nx-workspace .studio-editor textarea{width:100%;min-width:0;max-width:100%;font-size:16px}
+#app .nx-workspace .sheet{padding-inline:0;overflow:auto;overscroll-behavior:contain}
+#app .nx-workspace .sheet>div{width:min(100%,760px);max-width:100%;max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+@media(max-width:760px){
+ #app .nx-workspace table{display:block;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+ #app .nx-workspace table th,#app .nx-workspace table td{white-space:nowrap}
+ #app .nx-workspace .scroll{width:100%;overflow-x:auto}
+}
+@media(max-width:430px){
+ #app .nx-workspace .g5{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #app .nx-workspace .rowb>*{max-width:100%}
+ #app .nx-workspace .btn,#app .nx-workspace .tb{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ #app .nx-workspace .studio-library-filter{grid-template-columns:minmax(0,1fr)}
+ #app .nx-workspace .studio-actionbar>.btn{flex:1 1 100%}
+}
+@media(max-width:360px){
+ #app .nx-workspace .g5{grid-template-columns:minmax(0,1fr)!important}
+ #app .nx-workspace .nx-section-nav button{max-width:160px}
+ #app .nx-workspace .studio-panel{border-radius:16px}
+}

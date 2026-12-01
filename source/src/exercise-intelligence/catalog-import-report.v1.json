@@ -1,0 +1,80 @@
+{
+  "reportVersion": "1.0.0",
+  "sourceVersion": "4.6.4",
+  "generatedFrom": [
+    "source/src/base-coach.html",
+    "source/src/train-x.js"
+  ],
+  "baseCoachRecordCount": 234,
+  "trainXRecordCount": 81,
+  "totalRecordCount": 315,
+  "uniqueNameCount": 314,
+  "duplicateNameGroups": [
+    {
+      "nameFa": "شنا",
+      "duplicateGroupId": "duplicate_name.c25eab9c9754",
+      "legacyIndices": [
+        4,
+        309
+      ]
+    }
+  ],
+  "primaryCategoryCounts": {
+    "سینه": 18,
+    "پشت": 19,
+    "همسترینگ": 12,
+    "شانه": 19,
+    "جلوبازو": 6,
+    "پشت‌بازو": 9,
+    "چهارسر": 48,
+    "سرینی": 14,
+    "ساق": 8,
+    "شکم": 30,
+    "کمر": 4,
+    "نزدیک‌کننده": 7,
+    "کل بدن": 118,
+    "ساعد": 3
+  },
+  "secondaryCategoryCounts": {
+    "پشت‌بازو": 20,
+    "شانه": 16,
+    "(بدون عضله کمکی)": 160,
+    "جلوبازو": 13,
+    "سرینی": 50,
+    "پشت": 6,
+    "ساعد": 2,
+    "همسترینگ": 9,
+    "شکم": 6,
+    "کل بدن": 10,
+    "سینه": 6,
+    "کمر": 8,
+    "نزدیک‌کننده": 3,
+    "چهارسر": 4,
+    "ساق": 2
+  },
+  "legacyLibraryTagCounts": {
+    "(پیش‌فرض b)": 81,
+    "f": 18,
+    "t": 40,
+    "c": 35,
+    "fb": 30,
+    "fs": 30,
+    "x": 63,
+    "a": 18
+  },
+  "recordsWithLegacyDescription": 150,
+  "recordsWithoutLegacySecondaryCategory": 160,
+  "recordsWithFullBodyLegacyLabelInEitherCategory": 128,
+  "recordsWithBackLegacyLabelInEitherCategory": 25,
+  "verifiedExerciseRecords": 0,
+  "verifiedExerciseMuscleRelations": 0,
+  "activeExerciseMuscleRelations": 0,
+  "status": "draft_not_runtime_active",
+  "notesFa": [
+    "۳۱۵ رکورد از مسیر Build واقعی GrowFit استخراج شدند: ۲۳۴ رکورد از base-coach.html و ۸۱ رکورد از train-x.js.",
+    "یک نام تکراری وجود دارد: «شنا»؛ دو رکورد به‌دلیل زمینه/دسته‌بندی متفاوت جدا نگه داشته شده‌اند و ادغام نشده‌اند.",
+    "۱۲۸ رکورد در یکی از دو فیلد قدیمی عضله اصلی/کمکی مقدار «کل بدن» دارند؛ این مقدار فقط نامزد exerciseScope است و خودکار فعال نشده است.",
+    "تمام روابط عضله خالی مانده‌اند تا بازبینی حرکت‌به‌حرکت انجام شود.",
+    "برچسب‌های فنی کتابخانه قدیمی بدون تفسیر معنایی در legacyLibraryTag حفظ شده‌اند."
+  ]
+}

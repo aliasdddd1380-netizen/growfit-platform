@@ -1,0 +1,534 @@
+{
+  "product": "GrowFit QA Engine",
+  "created_at": "2026-11-30 12:23:25",
+  "base_url": "temporary loopback server; temporary database only",
+  "browser": {
+    "engine": "Chromium",
+    "version": "144.0.7559.96"
+  },
+  "artifacts_directory": "artifacts/20261130-122313",
+  "trace_files": [
+    "artifacts/20261130-122313/coach-trace.zip",
+    "artifacts/20261130-122313/student-trace.zip",
+    "artifacts/20261130-122313/other-trace.zip"
+  ],
+  "summary": {
+    "total": 66,
+    "passed": 47,
+    "failed": 0,
+    "blocked": 19,
+    "status": "INCOMPLETE"
+  },
+  "scenarios": [
+    {
+      "name": "01 API health",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 31
+    },
+    {
+      "name": "02 database ready and schema v10",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 5
+    },
+    {
+      "name": "03 public home loads",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/\nCall log:\n  - navigating to \"http://127.0.0.1:34531/\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 172, in home\n    r = page.goto(base + \"/\", wait_until=\"domcontentloaded\")\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/\nCall log:\n  - navigating to \"http://127.0.0.1:34531/\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/03-public-home-loads-1.png"
+      ],
+      "duration_ms": 172
+    },
+    {
+      "name": "04 server login UI and role picker",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 177, in login_page\n    page.goto(base + \"/login.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/04-server-login-ui-and-role-picker-1.png"
+      ],
+      "duration_ms": 103
+    },
+    {
+      "name": "05 coach panel requires authentication",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 185, in protected_coach\n    pg = monitor_page(ctx.new_page()); pg.goto(base + \"/coach.html\", wait_until=\"domcontentloaded\")\n                                       ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/05-coach-panel-requires-authentication-1.png",
+        "artifacts/20261130-122313/05-coach-panel-requires-authentication-2.png"
+      ],
+      "duration_ms": 244
+    },
+    {
+      "name": "06 student panel requires authentication",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/student.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/student.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 192, in protected_student\n    pg = monitor_page(ctx.new_page()); pg.goto(base + \"/student.html\", wait_until=\"domcontentloaded\")\n                                       ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/student.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/student.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/06-student-panel-requires-authentication-1.png",
+        "artifacts/20261130-122313/06-student-panel-requires-authentication-2.png",
+        "artifacts/20261130-122313/06-student-panel-requires-authentication-3.png"
+      ],
+      "duration_ms": 288
+    },
+    {
+      "name": "07 coach registration through browser UI",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html?role=coach\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html?role=coach\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 221, in register_coach_ui\n    coach_page = ui_register(coach_ctx, \"coach\", \"coach.qa@example.test\")\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 200, in ui_register\n    pg.goto(base + f\"/login.html?role={role}\", wait_until=\"domcontentloaded\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html?role=coach\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html?role=coach\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/07-coach-registration-through-browser-ui-1.png",
+        "artifacts/20261130-122313/07-coach-registration-through-browser-ui-2.png",
+        "artifacts/20261130-122313/07-coach-registration-through-browser-ui-3.png"
+      ],
+      "duration_ms": 271
+    },
+    {
+      "name": "08 student registration through browser UI",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html?role=student\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html?role=student\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 227, in register_student_ui\n    student_page = ui_register(student_ctx, \"student\", \"student.qa@example.test\")\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 200, in ui_register\n    pg.goto(base + f\"/login.html?role={role}\", wait_until=\"domcontentloaded\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html?role=student\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html?role=student\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/08-student-registration-through-browser-ui-1.png",
+        "artifacts/20261130-122313/08-student-registration-through-browser-ui-2.png",
+        "artifacts/20261130-122313/08-student-registration-through-browser-ui-3.png"
+      ],
+      "duration_ms": 263
+    },
+    {
+      "name": "09 wrong password is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 110
+    },
+    {
+      "name": "10 duplicate email is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 95
+    },
+    {
+      "name": "11 weak password is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "12 malformed email is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 5
+    },
+    {
+      "name": "13 cross-origin browser login is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 11
+    },
+    {
+      "name": "14 session cookie is HttpOnly and SameSite Strict",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 5
+    },
+    {
+      "name": "15 authenticated identity is correct",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "16 coach-only endpoint accepts coach",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "17 student is denied coach-only endpoint",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "18 correct role can open its own panel",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 310, in protected_role_pages\n    coach_page.goto(base + \"/coach.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/18-correct-role-can-open-its-own-panel-1.png",
+        "artifacts/20261130-122313/18-correct-role-can-open-its-own-panel-2.png",
+        "artifacts/20261130-122313/18-correct-role-can-open-its-own-panel-3.png"
+      ],
+      "duration_ms": 167
+    },
+    {
+      "name": "19 student cannot open coach panel",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 316, in role_mismatch\n    student_page.goto(base + \"/coach.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/19-student-cannot-open-coach-panel-1.png",
+        "artifacts/20261130-122313/19-student-cannot-open-coach-panel-2.png",
+        "artifacts/20261130-122313/19-student-cannot-open-coach-panel-3.png"
+      ],
+      "duration_ms": 187
+    },
+    {
+      "name": "20 private athlete API requires authentication",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 14
+    },
+    {
+      "name": "21 student can create own profile",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 7
+    },
+    {
+      "name": "22 stale profile revision is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "23 blank athlete name is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "24 student assessment creates with BMI",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 7
+    },
+    {
+      "name": "25 future-dated assessment is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 2
+    },
+    {
+      "name": "26 assessment without measurements is rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 2
+    },
+    {
+      "name": "27 student can delete own assessment",
+      "status": "PASS",
+      "detail": "own assessment deleted; recreated below for coach workflow",
+      "duration_ms": 6
+    },
+    {
+      "name": "28 assessment history can be repopulated",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 10
+    },
+    {
+      "name": "29 coach can invite a student",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 8
+    },
+    {
+      "name": "30 student can see pending invitation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "31 student can accept coach invitation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 5
+    },
+    {
+      "name": "32 assessment-write grant requires read grant",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "33 coach has no implicit profile access",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "34 student can grant profile scope",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 6
+    },
+    {
+      "name": "35 profile grant does not grant assessment access",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 8
+    },
+    {
+      "name": "36 student can grant assessment read and write",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 6
+    },
+    {
+      "name": "37 coach can read assessments after explicit grant",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "38 coach can create assessment with explicit consent",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 8
+    },
+    {
+      "name": "39 student can see assessment author attribution",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "40 unrelated coach cannot read another student's data",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "41 private messaging is disabled without student consent",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 8
+    },
+    {
+      "name": "42 student can explicitly grant messaging permission",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 6
+    },
+    {
+      "name": "43 consented conversation appears for both roles",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 8
+    },
+    {
+      "name": "44 coach can send a private message",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 7
+    },
+    {
+      "name": "45 student receives unread-message notification count",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 4
+    },
+    {
+      "name": "46 student can mark messages as read",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 10
+    },
+    {
+      "name": "47 student can reply and coach sees unread count",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 11
+    },
+    {
+      "name": "48 blank and oversized messages are rejected",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 5
+    },
+    {
+      "name": "49 unrelated coach cannot access private conversation",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    },
+    {
+      "name": "50 coach can open the private chat in browser UI",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/athletes.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/athletes.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 505, in coach_chat_ui_opens\n    coach_page.goto(base + \"/athletes.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/athletes.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/athletes.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/50-coach-can-open-the-private-chat-in-browser-ui-1.png",
+        "artifacts/20261130-122313/50-coach-can-open-the-private-chat-in-browser-ui-2.png",
+        "artifacts/20261130-122313/50-coach-can-open-the-private-chat-in-browser-ui-3.png"
+      ],
+      "duration_ms": 148
+    },
+    {
+      "name": "51 student can send a message through browser UI",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/athletes.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/athletes.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 517, in student_chat_ui_sends\n    student_page.goto(base + \"/athletes.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/athletes.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/athletes.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/51-student-can-send-a-message-through-browser-ui-1.png",
+        "artifacts/20261130-122313/51-student-can-send-a-message-through-browser-ui-2.png",
+        "artifacts/20261130-122313/51-student-can-send-a-message-through-browser-ui-3.png"
+      ],
+      "duration_ms": 169
+    },
+    {
+      "name": "52 revoking message consent immediately blocks the chat",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 15
+    },
+    {
+      "name": "53 re-consent restores retained message history",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 10
+    },
+    {
+      "name": "54 responsive private chat sweep (320–1920px)",
+      "status": "BLOCKED",
+      "detail": "ERR_BLOCKED_BY_ADMINISTRATOR: private chat page was not reachable in this browser environment",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 549, in responsive_chat_sweep\n    raise RuntimeError(\"ERR_BLOCKED_BY_ADMINISTRATOR: private chat page was not reachable in this browser environment\")\nRuntimeError: ERR_BLOCKED_BY_ADMINISTRATOR: private chat page was not reachable in this browser environment\n",
+      "screenshots": [
+        "artifacts/20261130-122313/54-responsive-private-chat-sweep-320-1920px-1.png",
+        "artifacts/20261130-122313/54-responsive-private-chat-sweep-320-1920px-2.png",
+        "artifacts/20261130-122313/54-responsive-private-chat-sweep-320-1920px-3.png"
+      ],
+      "duration_ms": 125
+    },
+    {
+      "name": "55 revoke immediately removes coach and chat access",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 13
+    },
+    {
+      "name": "56 logout invalidates the browser session",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 8
+    },
+    {
+      "name": "57 responsive login sweep (320–1920px)",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 579, in responsive_login_sweep\n    pg = monitor_page(other_student_ctx.new_page()); pg.goto(base + \"/login.html\", wait_until=\"domcontentloaded\")\n                                                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/login.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/login.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/57-responsive-login-sweep-320-1920px-1.png",
+        "artifacts/20261130-122313/57-responsive-login-sweep-320-1920px-2.png",
+        "artifacts/20261130-122313/57-responsive-login-sweep-320-1920px-3.png"
+      ],
+      "duration_ms": 182
+    },
+    {
+      "name": "58 responsive coach dashboard sweep (320–1920px)",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 595, in responsive_dashboard_sweep\n    coach_page.goto(base + \"/coach.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/58-responsive-coach-dashboard-sweep-320-1920px-1.png",
+        "artifacts/20261130-122313/58-responsive-coach-dashboard-sweep-320-1920px-2.png",
+        "artifacts/20261130-122313/58-responsive-coach-dashboard-sweep-320-1920px-3.png"
+      ],
+      "duration_ms": 182
+    },
+    {
+      "name": "59 student dashboard renders without uncaught JS errors",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/student.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/student.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 616, in student_dashboard_render\n    pg.goto(base + \"/student.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/student.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/student.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/59-student-dashboard-renders-without-uncaught-js-errors-1.png",
+        "artifacts/20261130-122313/59-student-dashboard-renders-without-uncaught-js-errors-2.png",
+        "artifacts/20261130-122313/59-student-dashboard-renders-without-uncaught-js-errors-3.png"
+      ],
+      "duration_ms": 267
+    },
+    {
+      "name": "60 responsive student dashboard sweep (320–1920px)",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/student.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/student.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 628, in responsive_student_sweep\n    pg.goto(base + \"/student.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/student.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/student.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/60-responsive-student-dashboard-sweep-320-1920px-1.png",
+        "artifacts/20261130-122313/60-responsive-student-dashboard-sweep-320-1920px-2.png",
+        "artifacts/20261130-122313/60-responsive-student-dashboard-sweep-320-1920px-3.png"
+      ],
+      "duration_ms": 316
+    },
+    {
+      "name": "61 Persian font is served locally and loads offline",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 652, in local_persian_font\n    pg.goto(base + \"/coach.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/61-persian-font-is-served-locally-and-loads-offline-1.png",
+        "artifacts/20261130-122313/61-persian-font-is-served-locally-and-loads-offline-2.png",
+        "artifacts/20261130-122313/61-persian-font-is-served-locally-and-loads-offline-3.png"
+      ],
+      "duration_ms": 293
+    },
+    {
+      "name": "62 Iranian-appropriate sports gallery images load",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/index.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/index.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 664, in sports_gallery_assets\n    pg.goto(base + \"/index.html\", wait_until=\"domcontentloaded\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/index.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/index.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/62-iranian-appropriate-sports-gallery-images-load-1.png",
+        "artifacts/20261130-122313/62-iranian-appropriate-sports-gallery-images-load-2.png",
+        "artifacts/20261130-122313/62-iranian-appropriate-sports-gallery-images-load-3.png"
+      ],
+      "duration_ms": 236
+    },
+    {
+      "name": "63 privacy notice and user data controls are available",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/privacy.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/privacy.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 675, in privacy_notice\n    pg = monitor_page(coach_ctx.new_page()); pg.goto(base + \"/privacy.html\", wait_until=\"domcontentloaded\")\n                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/privacy.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/privacy.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/63-privacy-notice-and-user-data-controls-are-available-1.png",
+        "artifacts/20261130-122313/63-privacy-notice-and-user-data-controls-are-available-2.png",
+        "artifacts/20261130-122313/63-privacy-notice-and-user-data-controls-are-available-3.png"
+      ],
+      "duration_ms": 203
+    },
+    {
+      "name": "64 coach and student tabs keep independent sessions",
+      "status": "BLOCKED",
+      "detail": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n",
+      "trace": "Traceback (most recent call last):\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 92, in record\n    detail = fn()\n  File \"/mnt/data/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/tests/qa_engine/run.py\", line 695, in multi_tab_role_isolation\n    coach_tab.goto(base+\"/coach.html\",wait_until=\"domcontentloaded\");student_tab.goto(base+\"/student.html\",wait_until=\"domcontentloaded\")\n    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py\", line 9050, in goto\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.goto(\n        ^^^^^^^^^^^^^^^^^^^^\n            url=url, timeout=timeout, waitUntil=wait_until, referer=referer\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        )\n        ^\n    )\n    ^\n  File \"/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\nplaywright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34531/coach.html\nCall log:\n  - navigating to \"http://127.0.0.1:34531/coach.html\", waiting until \"domcontentloaded\"\n\n",
+      "screenshots": [
+        "artifacts/20261130-122313/64-coach-and-student-tabs-keep-independent-sessions-1.png",
+        "artifacts/20261130-122313/64-coach-and-student-tabs-keep-independent-sessions-2.png",
+        "artifacts/20261130-122313/64-coach-and-student-tabs-keep-independent-sessions-3.png"
+      ],
+      "duration_ms": 714
+    },
+    {
+      "name": "65 gender-aware dashboards use local role images",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 57
+    },
+    {
+      "name": "66 registration requires name, mobile and gender",
+      "status": "PASS",
+      "detail": "",
+      "duration_ms": 3
+    }
+  ],
+  "viewport_sweep": [],
+  "browser_page_errors": [],
+  "browser_console_errors": [],
+  "failed_requests": [],
+  "cancelled_requests": []
+}

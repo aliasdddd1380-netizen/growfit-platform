@@ -1,0 +1,295 @@
+{
+  "total": 72,
+  "passed": 72,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "01 coach plan contains embedded schematic mount",
+      "status": "PASS"
+    },
+    {
+      "name": "02 coach loads schematic stylesheet",
+      "status": "PASS"
+    },
+    {
+      "name": "03 coach loads muscle-map data bundles",
+      "status": "PASS"
+    },
+    {
+      "name": "04 coach loads workspace controller",
+      "status": "PASS"
+    },
+    {
+      "name": "05 schematic assets are lazy-loaded by controller",
+      "status": "PASS"
+    },
+    {
+      "name": "06 catalog contains 315 exercise records",
+      "status": "PASS"
+    },
+    {
+      "name": "07 muscle registry contains 22 groups",
+      "status": "PASS"
+    },
+    {
+      "name": "08 relation data remains explicitly draft",
+      "status": "PASS"
+    },
+    {
+      "name": "09 coach picker supports any/all match modes",
+      "status": "PASS"
+    },
+    {
+      "name": "10 stable schematic exercise ID is persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "11 selected variant ID is persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "12 selected filter groups are stored separately",
+      "status": "PASS"
+    },
+    {
+      "name": "13 legacy m/s fields are copied from exact library entry",
+      "status": "PASS"
+    },
+    {
+      "name": "14 no automatic old Back category conversion",
+      "status": "PASS"
+    },
+    {
+      "name": "15 superset members can use independent muscle selection",
+      "status": "PASS"
+    },
+    {
+      "name": "16 triset/giant-set target selection policy is defined",
+      "status": "PASS"
+    },
+    {
+      "name": "17 giant-set extension cap is eight",
+      "status": "PASS"
+    },
+    {
+      "name": "18 pre/post-exhaustion classification requires coach review",
+      "status": "PASS"
+    },
+    {
+      "name": "19 student page does not mount coach schematic picker",
+      "status": "PASS"
+    },
+    {
+      "name": "20 student page does not load coach workspace controller",
+      "status": "PASS"
+    },
+    {
+      "name": "21 student page exposes read-only schematic trigger",
+      "status": "PASS"
+    },
+    {
+      "name": "22 athlete schematic is explicitly read-only",
+      "status": "PASS"
+    },
+    {
+      "name": "23 athlete schematic is rendered as a modal preview",
+      "status": "PASS"
+    },
+    {
+      "name": "24 student page loads v9 per-set timer",
+      "status": "PASS"
+    },
+    {
+      "name": "25 timer start is restricted to student role",
+      "status": "PASS"
+    },
+    {
+      "name": "26 timer exposes a start-set action",
+      "status": "PASS"
+    },
+    {
+      "name": "27 timer exposes an end-set action",
+      "status": "PASS"
+    },
+    {
+      "name": "28 manual duration fallback exists",
+      "status": "PASS"
+    },
+    {
+      "name": "29 active-set floating banner exists",
+      "status": "PASS"
+    },
+    {
+      "name": "30 active stopwatch blocks workout completion",
+      "status": "PASS"
+    },
+    {
+      "name": "31 execution mode is snapshotted on each set",
+      "status": "PASS"
+    },
+    {
+      "name": "32 WOD movement mode can be configured separately",
+      "status": "PASS"
+    },
+    {
+      "name": "33 seven execution mode options are defined",
+      "status": "PASS"
+    },
+    {
+      "name": "34 simultaneous active set timers are blocked",
+      "status": "PASS"
+    },
+    {
+      "name": "35 manual set duration is bounded to 1..7200 seconds",
+      "status": "PASS"
+    },
+    {
+      "name": "36 student timer keeps old completion field d for compatibility",
+      "status": "PASS"
+    },
+    {
+      "name": "37 energy engine remains version 0.15.0",
+      "status": "PASS"
+    },
+    {
+      "name": "38 strength system classifies as resistance",
+      "status": "PASS"
+    },
+    {
+      "name": "39 steady cardio classifies as cardio",
+      "status": "PASS"
+    },
+    {
+      "name": "40 HIIT classifies as interval",
+      "status": "PASS"
+    },
+    {
+      "name": "41 small-sided game classifies as sport",
+      "status": "PASS"
+    },
+    {
+      "name": "42 WOD classifies as mixed",
+      "status": "PASS"
+    },
+    {
+      "name": "43 pounds convert to kilograms",
+      "status": "PASS"
+    },
+    {
+      "name": "44 meters convert to centimeters",
+      "status": "PASS"
+    },
+    {
+      "name": "45 timeline aggregates work and rest segments",
+      "status": "PASS"
+    },
+    {
+      "name": "46 overlapping segment timestamps are rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "47 negative duration is rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "48 missing body weight is reported",
+      "status": "PASS"
+    },
+    {
+      "name": "49 TDEE including training blocks exercise addition",
+      "status": "PASS"
+    },
+    {
+      "name": "50 unknown TDEE basis blocks addition",
+      "status": "PASS"
+    },
+    {
+      "name": "51 valid explicit manual net approval is permitted",
+      "status": "PASS"
+    },
+    {
+      "name": "52 missing athlete confirmation blocks net addition",
+      "status": "PASS"
+    },
+    {
+      "name": "53 planned energy cannot change daily nutrition budget",
+      "status": "PASS"
+    },
+    {
+      "name": "54 incomplete block coverage cannot change budget",
+      "status": "PASS"
+    },
+    {
+      "name": "55 stopwatch writes energyTiming measured source",
+      "status": "PASS"
+    },
+    {
+      "name": "56 manual timer writes energyTiming estimated source",
+      "status": "PASS"
+    },
+    {
+      "name": "57 measured rest is copied into engine restOverrides",
+      "status": "PASS"
+    },
+    {
+      "name": "58 rest override keeps measured source type",
+      "status": "PASS"
+    },
+    {
+      "name": "59 timer does not silently enable energy tracking",
+      "status": "PASS"
+    },
+    {
+      "name": "60 coach energy mode remains a separate movement metadata field",
+      "status": "PASS"
+    },
+    {
+      "name": "61 service worker cache includes timer asset",
+      "status": "PASS"
+    },
+    {
+      "name": "62 service worker cache includes schematic workspace",
+      "status": "PASS"
+    },
+    {
+      "name": "63 backend serves timer asset",
+      "status": "PASS"
+    },
+    {
+      "name": "64 backend serves CSS with text/css MIME type",
+      "status": "PASS"
+    },
+    {
+      "name": "65 regular build invokes integrated feature builder",
+      "status": "PASS"
+    },
+    {
+      "name": "66 integrated builder refuses mismatched coach insertion anchor",
+      "status": "PASS"
+    },
+    {
+      "name": "67 schematic preserves legacy exercise categories",
+      "status": "PASS"
+    },
+    {
+      "name": "68 heat-map bundle labels its source as internal draft",
+      "status": "PASS"
+    },
+    {
+      "name": "69 heat-map effective-set weights are primary=1 secondary=.5 stabilizer=.25",
+      "status": "PASS"
+    },
+    {
+      "name": "70 energy engine file is preserved from Phase 7.1 base",
+      "status": "PASS"
+    },
+    {
+      "name": "71 nutrition manual-approval guard remains in student app",
+      "status": "PASS"
+    },
+    {
+      "name": "72 coach energy accounting and nutrition approval remain present",
+      "status": "PASS"
+    }
+  ]
+}

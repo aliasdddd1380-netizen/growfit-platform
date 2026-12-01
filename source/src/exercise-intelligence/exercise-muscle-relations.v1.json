@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0.0",
+  "relationVersion": "1.0.0-draft",
+  "status": "draft_not_runtime_active",
+  "totalRelations": 0,
+  "rules": [
+    "No relations are imported automatically from legacy m/s categories.",
+    "Each exercise-muscle relation requires independent review and evidence.",
+    "Allowed activation roles are primary, secondary, and stabilizer.",
+    "Core is a composite UI group and Ankles is a joint region; neither is a muscle relation target.",
+    "Stretch targets must not be mislabeled as activation roles; relation schema extension is required before such entries are approved."
+  ],
+  "relations": []
+}

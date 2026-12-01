@@ -1,0 +1,35 @@
+/* ===== GrowFit v8 final layer: "Liquid" at very low opacity =====
+   PowerFit Lime stays flat and matte; this layer only adds a faint liquid-glass feel:
+   a barely-there ambient glow, ~86% opaque surfaces with a soft sheen and a 1px highlight edge, and a light blur
+   on the few floating pieces (bottom bar, sidebar, sheets, toast, timer, search results).
+   Cards themselves are NOT blurred (keeps long lists fast on low-end phones). Delete this file from build.py to go fully flat. */
+:root{--lq-a:.86;--lq-edge:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.035)}
+body{background:radial-gradient(58vmax 38vmax at 100% 0%,rgba(198,244,50,.05),transparent 62%),radial-gradient(50vmax 38vmax at 0% 100%,rgba(255,255,255,.03),transparent 64%),var(--bg);background-attachment:fixed}
+.card,.dcard,.tile,.wk,.ringcard,.rc,.dt,.d-sub,.d-ban,.qa,.rw,.opt,.sg,.sprow{
+ background-color:rgba(26,32,25,var(--lq-a));
+ background-image:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,0) 44%);
+ box-shadow:var(--lq-edge)}
+.d-hero{box-shadow:var(--lq-edge)}
+.fx,.macros div,.tipbox,.btn,.tb,.ic,input,select,textarea{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.btn.pri,.d-cta,.tb.on,.banner,.d-ban .go2,.rpe button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 20px rgba(198,244,50,.14)}
+.ck.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+/* floating pieces: light blur */
+.bn,#side,.sheet>div,#timerpill,.nav{
+ background-color:rgba(20,24,20,.84);
+ background-image:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,0) 50%);
+ -webkit-backdrop-filter:blur(14px) saturate(125%);backdrop-filter:blur(14px) saturate(125%);
+ box-shadow:var(--lq-edge)}
+#tbar .sr input,#tbar .res,#tbar .bp{background-color:rgba(26,32,25,.88);-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%);box-shadow:var(--lq-edge)}
+#toast{background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sheet{background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.bn .fab{box-shadow:0 0 0 6px var(--bg),inset 0 1px 0 rgba(255,255,255,.45)}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+ .bn,#side,.sheet>div,#timerpill,.nav,#tbar .sr input,#tbar .res,#tbar .bp{background-color:#141814}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ :root{--lq-a:1}
+ body{background:var(--bg)}
+ .bn,#side,.sheet>div,#timerpill,.nav,#tbar .sr input,#tbar .res,#tbar .bp,#toast,.sheet{-webkit-backdrop-filter:none;backdrop-filter:none}
+ .bn,#side,.sheet>div,#timerpill,.nav{background-color:#141814}
+}
+@media print{*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body{background:#fff}}

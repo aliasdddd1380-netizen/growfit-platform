@@ -1,0 +1,167 @@
+{
+  "status": "draft_not_runtime_active",
+  "reviewed": 315,
+  "withRelations": 283,
+  "withoutRelations": [
+    {
+      "exerciseId": "ex_471b844f03d84938bdd1f164fcae064c",
+      "legacyIndex": 50,
+      "nameFa": "کاردیو تداومی"
+    },
+    {
+      "exerciseId": "ex_d034fef1110d48a4a4f55583bb0c7890",
+      "legacyIndex": 63,
+      "nameFa": "بازی کوچک ۳ در ۳"
+    },
+    {
+      "exerciseId": "ex_33c1fa6768284146b78b7db1e076019e",
+      "legacyIndex": 64,
+      "nameFa": "بازی کوچک ۴ در ۴"
+    },
+    {
+      "exerciseId": "ex_93be7531646b4adeafb4d7dd61eabf4b",
+      "legacyIndex": 65,
+      "nameFa": "بازی کوچک ۵ در ۵"
+    },
+    {
+      "exerciseId": "ex_432ab2d3b999471fad1bd10ac894359c",
+      "legacyIndex": 66,
+      "nameFa": "تمرین پاس و حرکت"
+    },
+    {
+      "exerciseId": "ex_0f0a01950a0443ec8c2789089162b65b",
+      "legacyIndex": 67,
+      "nameFa": "پرس و فشار روی توپ"
+    },
+    {
+      "exerciseId": "ex_8af9edce7f754056b94ec0a044a89074",
+      "legacyIndex": 174,
+      "nameFa": "پاس مثلثی"
+    },
+    {
+      "exerciseId": "ex_658413ed18bd4b7c9d221f2156bf5c54",
+      "legacyIndex": 175,
+      "nameFa": "پاس دیواره (وان‌تو)"
+    },
+    {
+      "exerciseId": "ex_cdebb8a5a12d4c12a195f8c831da5104",
+      "legacyIndex": 177,
+      "nameFa": "کنترل اول با سینه و ران"
+    },
+    {
+      "exerciseId": "ex_d714ec42f4534a59a928c8fb9802ff86",
+      "legacyIndex": 181,
+      "nameFa": "بازی ۱ به ۱ تدافعی"
+    },
+    {
+      "exerciseId": "ex_8db88f2d73cd4e5493224056f22705d5",
+      "legacyIndex": 182,
+      "nameFa": "بازی ۲ به ۱ (برتری عددی)"
+    },
+    {
+      "exerciseId": "ex_33041562b1ab41959f907a3f450a7869",
+      "legacyIndex": 183,
+      "nameFa": "رندو ۴ به ۱"
+    },
+    {
+      "exerciseId": "ex_504c7cbef26144b89d9299e583b8b4bb",
+      "legacyIndex": 184,
+      "nameFa": "رندو ۵ به ۲"
+    },
+    {
+      "exerciseId": "ex_76c57d8701ec499e8add53bf54b09be8",
+      "legacyIndex": 185,
+      "nameFa": "بازی موقعیتی ۷ به ۷"
+    },
+    {
+      "exerciseId": "ex_1297b668542b45d68093e39b101f0937",
+      "legacyIndex": 186,
+      "nameFa": "بازی دو لمسی"
+    },
+    {
+      "exerciseId": "ex_fc7d1fb849c84e26a774ff34350a4709",
+      "legacyIndex": 187,
+      "nameFa": "پرس گروهی سه‌نفره"
+    },
+    {
+      "exerciseId": "ex_ecdbf67ac5174f878c45334450c99396",
+      "legacyIndex": 188,
+      "nameFa": "ضدحمله ۳ به ۲"
+    },
+    {
+      "exerciseId": "ex_855998f7085b46d588afff3ebaf92131",
+      "legacyIndex": 189,
+      "nameFa": "واکنش دروازه‌بان"
+    },
+    {
+      "exerciseId": "ex_8373b84592484f919036a35625003ad4",
+      "legacyIndex": 203,
+      "nameFa": "گرم‌کردن FIFA 11+"
+    },
+    {
+      "exerciseId": "ex_ab078da00e7d466c8e470c39d389cb5a",
+      "legacyIndex": 208,
+      "nameFa": "وان‌تو در فضای تنگ"
+    },
+    {
+      "exerciseId": "ex_c8e052131931444f8ec3e26e8ca18c33",
+      "legacyIndex": 209,
+      "nameFa": "بازی ۲ به ۲ نیم‌زمین"
+    },
+    {
+      "exerciseId": "ex_5fce05188c854f799c0157517f56b7c6",
+      "legacyIndex": 210,
+      "nameFa": "بازی ۳ به ۲"
+    },
+    {
+      "exerciseId": "ex_f097007ff2404f39b9a04f50cb76e968",
+      "legacyIndex": 211,
+      "nameFa": "بازی ۴ به ۳ با دروازه‌بان"
+    },
+    {
+      "exerciseId": "ex_d6d8b9b39dd7401eb0376ddd11b2a046",
+      "legacyIndex": 212,
+      "nameFa": "لوزی فوتسال"
+    },
+    {
+      "exerciseId": "ex_e9027a3365624874b8a5dc36080c0dfa",
+      "legacyIndex": 213,
+      "nameFa": "گردش توپ ۳-۱"
+    },
+    {
+      "exerciseId": "ex_d495b8b39bd14b9990c083d6a0678471",
+      "legacyIndex": 214,
+      "nameFa": "پرس و برگشت"
+    },
+    {
+      "exerciseId": "ex_1588989843814e27a7c4b19ab1807d22",
+      "legacyIndex": 215,
+      "nameFa": "دفاع ناحیه‌ای ۲-۲"
+    },
+    {
+      "exerciseId": "ex_ec8e84173ca943b39c6c31ec0e6a2435",
+      "legacyIndex": 216,
+      "nameFa": "دفاع نفر به نفر"
+    },
+    {
+      "exerciseId": "ex_f0eaf6cfd5004959b9c40f364b708b25",
+      "legacyIndex": 218,
+      "nameFa": "ضربه ایستگاهی (آزاد)"
+    },
+    {
+      "exerciseId": "ex_3d43bd8f5b19402e99b111e84ab9bdcc",
+      "legacyIndex": 219,
+      "nameFa": "کرنر طرح‌دار"
+    },
+    {
+      "exerciseId": "ex_bd2a4828ef62413eb2850ffffae3efd0",
+      "legacyIndex": 220,
+      "nameFa": "تعویض سریع"
+    },
+    {
+      "exerciseId": "ex_72595ecd59764f2686e3767ea63bfaee",
+      "legacyIndex": 233,
+      "nameFa": "گرم‌کردن پویای ۵ دقیقه‌ای"
+    }
+  ]
+}

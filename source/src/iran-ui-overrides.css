@@ -1,0 +1,39 @@
+/* GrowFit Iran design system — applied after all legacy themes */
+:root{--bg:#0b1210;--s1:#121d18;--s2:#18251e;--s3:#213129;--line:rgba(201,225,205,.13);--tx:#f2f7f2;--mut:#a6b4aa;--or:#a9e56b;--or2:#c4ef8d;--ice:#91cbb7;--grad:linear-gradient(135deg,#a9e56b,#6fc79a);--glass:rgba(18,29,24,.92);--glow:none;--font:"GrowFit Persian",Tahoma,Arial,sans-serif}
+html,body{background-color:var(--bg);font-family:var(--font)!important}
+body{background-image:radial-gradient(850px 520px at 100% -8%,rgba(91,150,112,.13),transparent 62%),radial-gradient(700px 480px at -10% 40%,rgba(79,126,98,.10),transparent 60%),linear-gradient(180deg,#0b1210,#0d1511)!important}
+#app{max-width:560px;margin-inline:auto}
+.card,.tile,.wk,.ringcard,.opt,.sg,.dcard{background:linear-gradient(155deg,rgba(25,42,33,.96),rgba(16,27,22,.98));border-color:var(--line);box-shadow:0 10px 26px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.025)}
+.card.tap:hover,.tile:hover{border-color:rgba(169,229,107,.48)}
+input,select,textarea{background:#101b15!important;border-color:#354a3d!important;color:var(--tx)!important}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline-color:var(--or)!important}
+.btn.pri,.d-cta,.banner,.bn .fab,.tb.on,.ck.on{background:var(--grad)!important;color:#102016!important;box-shadow:0 7px 18px rgba(111,199,154,.18)!important}
+.chip,.lvl,.wk .wi{background:rgba(169,229,107,.12)!important;color:#d7f1c5!important}
+.d-hero{background:linear-gradient(90deg,rgba(7,15,11,.96) 0%,rgba(7,15,11,.78) 48%,rgba(7,15,11,.28) 100%),url('/space-outdoor-running.webp') center/cover no-repeat!important;border:1px solid rgba(225,242,226,.15)!important;box-shadow:0 18px 42px rgba(0,0,0,.24)!important}
+.d-hero .tx{max-width:72%}.d-hero h2{color:#fff}.d-hero p,.d-hero small{color:#e0ebe2!important}.d-hero .d-cta{background:#b9ef73!important;color:#102016!important}.d-art{display:none!important}
+.dh h3{font-size:16px}.dcard{border-radius:22px}.dlink{background:#14231b;border-color:rgba(169,229,107,.28);color:#e9f3e9}.dlink:hover{background:#20372a}
+.bn{background:rgba(14,24,19,.96)!important;border-color:rgba(201,225,205,.15)!important;box-shadow:0 -8px 28px rgba(0,0,0,.24)!important;backdrop-filter:blur(18px)}
+#toast{background:#e9f4e8!important;color:#14231b!important}
+@media(min-width:900px){
+ #app{max-width:1180px;width:calc(100% - 56px);padding:0 0 126px}
+ .dsh{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:14px 0 18px}
+ .dsh>.d-hero,.dsh>.hero,.dsh>.wide,.dsh>[data-wide="true"]{grid-column:1/-1}
+ .d-hero{min-height:250px;padding:30px 34px}
+ .d-hero .tx{max-width:58%}
+ .top{padding:22px 0 12px}
+ .pad{padding-inline:0}
+ .bn{width:min(1180px,calc(100% - 56px));left:50%;transform:translateX(-50%);border-radius:22px 22px 0 0}
+}
+@media(min-width:600px) and (max-width:899px){#app{max-width:760px}.dsh{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dsh>.d-hero,.dsh>.hero,.dsh>.wide{grid-column:1/-1}}
+@media(max-width:599px){#app{max-width:560px;width:100%}.d-hero{min-height:190px;padding:18px}.d-hero .tx{max-width:88%}.d-hero h2{font-size:25px}.dsh{gap:12px}.card,.dcard{border-radius:18px}}
+
+/* Gender-aware, locally hosted dashboard imagery. The server sets data-gf-role/data-gf-gender. */
+html[data-gf-role="student"][data-gf-gender="male"]{--gf-dashboard-photo:url('/dashboard-men.webp')}
+html[data-gf-role="student"][data-gf-gender="female"]{--gf-dashboard-photo:url('/dashboard-women.webp')}
+html[data-gf-role="coach"][data-gf-gender="male"]{--gf-coach-photo:url('/coach-men.webp')}
+html[data-gf-role="coach"][data-gf-gender="female"]{--gf-coach-photo:url('/coach-women.webp')}
+.d-hero{background:linear-gradient(90deg,rgba(7,15,11,.94) 0%,rgba(7,15,11,.72) 54%,rgba(7,15,11,.18) 100%),var(--gf-dashboard-photo,url('/space-outdoor-running.webp')) center/cover no-repeat!important}
+.nx-feature{background:linear-gradient(90deg,rgba(7,15,11,.93) 0%,rgba(7,15,11,.70) 58%,rgba(7,15,11,.18) 100%),var(--gf-coach-photo,linear-gradient(135deg,#d4fc79,#a4cb6e)) center/cover no-repeat!important;color:#fff!important;border:1px solid rgba(225,242,226,.15)!important;box-shadow:0 18px 42px rgba(0,0,0,.24)!important}
+.nx-feature h2,.nx-feature p,.nx-feature small{color:#fff!important}.nx-feature p{max-width:380px}.nx-feature .d-cta,.nx-feature .btn{background:#b9ef73!important;color:#102016!important;border-color:transparent!important}.nx-feature .nx-orbit{opacity:.13}
+.nx-athlete .d-hero h2,.nx-athlete .d-hero .acc,.nx-athlete .d-hero p,.nx-athlete .d-hero small,.nx-athlete .d-hero .eyebrow{color:#fff!important}
+.nx-athlete .d-hero .d-cta{background:#b9ef73!important;color:#102016!important}

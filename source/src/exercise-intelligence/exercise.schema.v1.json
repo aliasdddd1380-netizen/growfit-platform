@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise.v1.json",
+  "title": "GrowFit Exercise Catalog Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exerciseId",
+    "names",
+    "verification"
+  ],
+  "properties": {
+    "exerciseId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Immutable stable ID. Generate once during controlled import; never regenerate from name or array order."
+    },
+    "names": {
+      "type": "object",
+      "required": [
+        "fa"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fa": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fa": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "en": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exerciseType": {
+      "type": "string",
+      "enum": [
+        "resistance",
+        "cardio",
+        "interval",
+        "sport_specific",
+        "mobility",
+        "rehabilitation",
+        "plyometric",
+        "agility",
+        "other"
+      ]
+    },
+    "movementPatterns": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "unspecified"
+      ]
+    },
+    "instructions": {
+      "type": "object",
+      "properties": {
+        "fa": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "safetyNotes": {
+      "type": "object",
+      "properties": {
+        "fa": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "exerciseScope": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "upper_body",
+          "lower_body",
+          "full_body",
+          "core_focused",
+          "single_joint",
+          "multi_joint"
+        ]
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceVersion": {
+          "type": "string"
+        },
+        "legacyName": {
+          "type": "string"
+        },
+        "legacyPrimaryCategory": {
+          "type": "string"
+        },
+        "legacySecondaryCategory": {
+          "type": "string"
+        },
+        "legacyIndex": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "reviewed",
+            "verified",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

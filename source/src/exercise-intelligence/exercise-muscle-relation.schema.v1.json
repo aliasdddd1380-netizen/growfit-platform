@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-muscle-relation.v1.json",
+  "title": "GrowFit Exercise Muscle Relation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exerciseId",
+    "muscleId",
+    "role",
+    "verification"
+  ],
+  "properties": {
+    "exerciseId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable Exercise Catalog ID; never use localized exercise name as identifier."
+    },
+    "muscleId": {
+      "type": "string",
+      "pattern": "^muscle_group\\."
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary",
+        "stabilizer"
+      ]
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "bilateral",
+        "left",
+        "right",
+        "alternating",
+        "not_applicable"
+      ],
+      "default": "bilateral"
+    },
+    "regionIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "reviewed",
+            "verified",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "required": [
+              "status",
+              "evidence",
+              "reviewer",
+              "reviewedAt"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

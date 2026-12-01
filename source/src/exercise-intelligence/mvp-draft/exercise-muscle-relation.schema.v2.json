@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-muscle-relation.schema.v2.json",
+  "title": "GrowFit Exercise Muscle Relation v2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exerciseId",
+    "muscleId",
+    "relationshipType",
+    "variantScope",
+    "verification"
+  ],
+  "properties": {
+    "exerciseId": {
+      "type": "string",
+      "pattern": "^ex_[0-9a-f]{32}$"
+    },
+    "muscleId": {
+      "type": "string",
+      "pattern": "^muscle_group\\.[a-z0-9_]+$"
+    },
+    "relationshipType": {
+      "type": "string",
+      "enum": [
+        "activation",
+        "stretch_target"
+      ]
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary",
+        "stabilizer"
+      ]
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "bilateral",
+        "left",
+        "right",
+        "alternating",
+        "not_applicable"
+      ],
+      "default": "bilateral"
+    },
+    "regionIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "variantScope": {
+      "type": "string",
+      "enum": [
+        "exercise_default",
+        "all_variants",
+        "specific_variant",
+        "unresolved"
+      ],
+      "description": "exercise_default: only the canonical exercise definition; all_variants: all variants in the pinned variant catalog version; specific_variant: one variant; unresolved: editorial placeholder, never runtime eligible."
+    },
+    "variantId": {
+      "type": "string",
+      "pattern": "^exv_[0-9a-f]{32}$"
+    },
+    "phaseId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Phase ID defined inside the referenced variant. If omitted, the relation applies to the whole variant."
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "confidence",
+        "evidence",
+        "notesFa"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "reviewed",
+            "verified",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "not_assessed",
+            "low",
+            "moderate",
+            "high"
+          ],
+          "description": "Confidence that this exact relationship applies to the selected exercise/variant/phase; not activation intensity."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "evidenceType",
+              "reference",
+              "supports"
+            ],
+            "properties": {
+              "evidenceType": {
+                "type": "string",
+                "enum": [
+                  "direct_study",
+                  "systematic_review",
+                  "indirect_study",
+                  "biomechanical_inference",
+                  "guideline",
+                  "textbook",
+                  "expert_review",
+                  "other",
+                  "unclassified"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "description": "DOI, URL, bibliographic citation, or controlled internal source reference."
+              },
+              "supports": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "relationship",
+                    "role",
+                    "variant",
+                    "phase",
+                    "region_mapping"
+                  ]
+                }
+              },
+              "notesFa": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "reviewed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewer",
+              "reviewedAt",
+              "reviewVersion"
+            ],
+            "properties": {
+              "reviewer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reviewedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reviewVersion": {
+                "type": "string",
+                "minLength": 1
+              },
+              "confidence": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewer",
+              "reviewedAt",
+              "reviewVersion"
+            ],
+            "properties": {
+              "reviewer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reviewedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reviewVersion": {
+                "type": "string",
+                "minLength": 1
+              },
+              "confidence": {
+                "enum": [
+                  "moderate",
+                  "high"
+                ]
+              },
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "evidenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidenceType",
+        "reference",
+        "supports"
+      ],
+      "properties": {
+        "evidenceType": {
+          "type": "string",
+          "enum": [
+            "direct_study",
+            "systematic_review",
+            "indirect_study",
+            "biomechanical_inference",
+            "guideline",
+            "textbook",
+            "expert_review",
+            "other",
+            "unclassified"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "description": "DOI, URL, bibliographic citation, or controlled internal source reference."
+        },
+        "supports": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "relationship",
+              "role",
+              "variant",
+              "phase",
+              "region_mapping"
+            ]
+          }
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "relationshipType": {
+            "const": "activation"
+          }
+        },
+        "required": [
+          "relationshipType"
+        ]
+      },
+      "then": {
+        "required": [
+          "role"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "relationshipType": {
+            "const": "stretch_target"
+          }
+        },
+        "required": [
+          "relationshipType"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "role"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "variantScope": {
+            "const": "specific_variant"
+          }
+        },
+        "required": [
+          "variantScope"
+        ]
+      },
+      "then": {
+        "required": [
+          "variantId"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "variantScope": {
+            "enum": [
+              "exercise_default",
+              "all_variants",
+              "unresolved"
+            ]
+          }
+        },
+        "required": [
+          "variantScope"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "variantId"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "phaseId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "variantScope": {
+            "const": "specific_variant"
+          }
+        },
+        "required": [
+          "variantId",
+          "variantScope"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "variantScope": {
+            "const": "unresolved"
+          }
+        },
+        "required": [
+          "variantScope"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "draft",
+                  "pending"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

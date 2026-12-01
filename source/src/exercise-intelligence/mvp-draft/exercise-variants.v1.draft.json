@@ -1,0 +1,278 @@
+{
+  "schemaVersion": "1.0.0",
+  "variantVersion": "1.1.0-scientific-mvp-draft",
+  "status": "draft_not_runtime_active",
+  "totalVariants": 9,
+  "sourceCatalogVersion": "1.0.0-draft",
+  "rules": [
+    "همه واریانت‌ها پیش‌نویس و غیرفعال هستند.",
+    "فقط تفاوت‌های مهم اجرایی نگهداری می‌شوند.",
+    "سه نوع گرفتن لت پول‌داون حفظ شده؛ فقط دست متوسط برای پیش‌نمایش پایه انتخاب تحریریه است.",
+    "واریانت‌های جدید فرض طراحی هستند، نه تأیید علمی یا تأیید صریح کاربر."
+  ],
+  "variants": [
+    {
+      "variantId": "exv_e05c98e2fa0fbf8231c2b84776d46cfe",
+      "exerciseId": "ex_e3a407205e3d482a84bd1fa672341ac5",
+      "variantKey": "front_wide_pronated",
+      "names": {
+        "fa": "لت پول‌داون از جلو — دست باز، کف دست رو به جلو",
+        "en": "Front lat pulldown — wide pronated grip"
+      },
+      "dimensions": [
+        {
+          "dimension": "grip",
+          "valueId": "wide_pronated",
+          "names": {
+            "fa": "دست باز، کف دست رو به جلو",
+            "en": "Wide pronated grip"
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "میله از جلوی بدن به سمت بالای سینه کشیده می‌شود. دست‌ها بازتر از عرض شانه و کف دست‌ها رو به جلو هستند؛ تنه کنترل‌شده باقی می‌ماند."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "reviewVersion": null,
+        "notesFa": "نوع اجرا بر اساس تصمیم کاربر ثبت شده است؛ این ثبت به معنی تأیید علمی تفاوت فعالیت عضلات نیست. تا بازبینی روابط عضلانی غیرفعال می‌ماند."
+      }
+    },
+    {
+      "variantId": "exv_8bff960078472a39b4f20681517a7e70",
+      "exerciseId": "ex_e3a407205e3d482a84bd1fa672341ac5",
+      "variantKey": "front_medium_pronated",
+      "names": {
+        "fa": "لت پول‌داون از جلو — دست متوسط، کف دست رو به جلو",
+        "en": "Front lat pulldown — medium pronated grip"
+      },
+      "dimensions": [
+        {
+          "dimension": "grip",
+          "valueId": "medium_pronated",
+          "names": {
+            "fa": "دست متوسط، کف دست رو به جلو",
+            "en": "Medium pronated grip"
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "میله از جلوی بدن به سمت بالای سینه کشیده می‌شود. فاصله دست‌ها حدود عرض شانه و کف دست‌ها رو به جلو هستند؛ تنه کنترل‌شده باقی می‌ماند."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "reviewVersion": null,
+        "notesFa": "نوع اجرا بر اساس تصمیم کاربر ثبت شده است؛ این ثبت به معنی تأیید علمی تفاوت فعالیت عضلات نیست. تا بازبینی روابط عضلانی غیرفعال می‌ماند."
+      }
+    },
+    {
+      "variantId": "exv_06afefd2f83885755bc48f0d2551699c",
+      "exerciseId": "ex_e3a407205e3d482a84bd1fa672341ac5",
+      "variantKey": "front_close_neutral",
+      "names": {
+        "fa": "لت پول‌داون از جلو — دست نزدیک، کف دست‌ها روبه‌هم",
+        "en": "Front lat pulldown — close neutral grip"
+      },
+      "dimensions": [
+        {
+          "dimension": "grip",
+          "valueId": "close_neutral",
+          "names": {
+            "fa": "دست نزدیک، کف دست‌ها روبه‌هم",
+            "en": "Close neutral grip"
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "با دسته نزدیک و خنثی، دستگیره از جلوی بدن به سمت بالای سینه کشیده می‌شود؛ کف دست‌ها رو به یکدیگر هستند و تنه کنترل‌شده باقی می‌ماند."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "reviewVersion": null,
+        "notesFa": "نوع اجرا بر اساس تصمیم کاربر ثبت شده است؛ این ثبت به معنی تأیید علمی تفاوت فعالیت عضلات نیست. تا بازبینی روابط عضلانی غیرفعال می‌ماند."
+      }
+    },
+    {
+      "variantId": "exv_fe828134774df0130b4296f9d725752c",
+      "exerciseId": "ex_f13cae86ae9540f4b36be0327d3d781d",
+      "variantKey": "strict_pronated_pull_up",
+      "names": {
+        "fa": "بارفیکس استاندارد — Strict با گرفتن رو به جلو",
+        "en": "Strict pronated pull-up"
+      },
+      "dimensions": [
+        {
+          "dimension": "execution_style",
+          "valueId": "strict",
+          "names": {
+            "fa": "اجرای Strict، بدون کیپ و تاب‌دادن",
+            "en": "Strict, no kip or swing"
+          }
+        },
+        {
+          "dimension": "grip",
+          "valueId": "pronated",
+          "names": {
+            "fa": "گرفتن رو به جلو، کف دست‌ها دور از صورت",
+            "en": "Pronated grip"
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "از حالت آویزان، با گرفتن رو به جلو و بدون تاب‌دادن یا استفاده از کیپ، بدن را با کنترل به سمت میله بالا بکشید. دامنه دقیق انتهایی حرکت در این تصمیم تعیین نشده است."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "reviewVersion": null,
+        "notesFa": "نوع اجرای این Variant با تأیید کاربر ثبت شده است؛ تأیید اجرای حرکت به معنی تأیید علمی روابط عضلانی نیست. روابط عضلانی و نگاشت آناتومیک همچنان نیازمند بازبینی مستقل‌اند."
+      }
+    },
+    {
+      "variantId": "exv_fa2f2c3920103b194f01b9c45b885f0c",
+      "exerciseId": "ex_ee9e71aefcc64c21b45b8b00d872df80",
+      "variantKey": "standard_kipping",
+      "names": {
+        "fa": "بارفیکس کیپینگ (Kipping Pull-up) — اجرای پایه پیشنهادی"
+      },
+      "dimensions": [
+        {
+          "dimension": "execution_style",
+          "valueId": "standard_kipping",
+          "names": {
+            "fa": "بارفیکس کیپینگ متداول با الگوی hollow/arch؛ نه butterfly."
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "بارفیکس کیپینگ متداول با الگوی hollow/arch؛ نه butterfly."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "notesFa": "فرض تحریریه برای نسخه آزمایشی؛ نه تأیید کاربر برای این واریانت خاص و نه تأیید علمی."
+      }
+    },
+    {
+      "variantId": "exv_092d0d44628f279e829d98d32beea2c1",
+      "exerciseId": "ex_337149dd4a05407c88e18001aff7a405",
+      "variantKey": "strict_chest_to_bar",
+      "names": {
+        "fa": "چست‌تو‌بار (Chest-to-Bar) — اجرای پایه پیشنهادی"
+      },
+      "dimensions": [
+        {
+          "dimension": "execution_style",
+          "valueId": "strict_chest_to_bar",
+          "names": {
+            "fa": "چست‌تو‌بار Strict بدون کیپ؛ فقط الگوی پایه کشش عمودی."
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "چست‌تو‌بار Strict بدون کیپ؛ فقط الگوی پایه کشش عمودی."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "notesFa": "فرض تحریریه برای نسخه آزمایشی؛ نه تأیید کاربر برای این واریانت خاص و نه تأیید علمی."
+      }
+    },
+    {
+      "variantId": "exv_9da3b955b28133b20c8ac8e586a15d5f",
+      "exerciseId": "ex_e1f9249fda034196a236adf9797d3d32",
+      "variantKey": "kipping_ring",
+      "names": {
+        "fa": "ماسل‌آپ حلقه (Ring Muscle-up) — اجرای پایه پیشنهادی"
+      },
+      "dimensions": [
+        {
+          "dimension": "execution_style",
+          "valueId": "kipping_ring",
+          "names": {
+            "fa": "ماسل‌آپ حلقه با کیپ، انتقال از کشش به فشار؛ الگوی کلی بالاتنه."
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "ماسل‌آپ حلقه با کیپ، انتقال از کشش به فشار؛ الگوی کلی بالاتنه."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "notesFa": "فرض تحریریه برای نسخه آزمایشی؛ نه تأیید کاربر برای این واریانت خاص و نه تأیید علمی."
+      }
+    },
+    {
+      "variantId": "exv_724bdadf03c9a7b0b0ad50e10963763b",
+      "exerciseId": "ex_ea95a02c903944f08016b35be32745f8",
+      "variantKey": "kipping_bar",
+      "names": {
+        "fa": "ماسل‌آپ میله (Bar Muscle-up) — اجرای پایه پیشنهادی"
+      },
+      "dimensions": [
+        {
+          "dimension": "execution_style",
+          "valueId": "kipping_bar",
+          "names": {
+            "fa": "ماسل‌آپ میله با کیپ، انتقال از کشش به فشار؛ الگوی کلی بالاتنه."
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "ماسل‌آپ میله با کیپ، انتقال از کشش به فشار؛ الگوی کلی بالاتنه."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "notesFa": "فرض تحریریه برای نسخه آزمایشی؛ نه تأیید کاربر برای این واریانت خاص و نه تأیید علمی."
+      }
+    },
+    {
+      "variantId": "exv_ff41431bb04f8ea5af98e198e70f0a79",
+      "exerciseId": "ex_2332b6d3788c4ee6841b09a1c12d0cd0",
+      "variantKey": "hand_dominant",
+      "names": {
+        "fa": "طناب بالارفتن (Rope Climb) — اجرای پایه پیشنهادی"
+      },
+      "dimensions": [
+        {
+          "dimension": "support_method",
+          "valueId": "hand_dominant",
+          "names": {
+            "fa": "بالارفتن از طناب با اتکای اصلی به دست‌ها؛ بدون فرض قفل خاص پا."
+          }
+        }
+      ],
+      "instructions": {
+        "fa": "بالارفتن از طناب با اتکای اصلی به دست‌ها؛ بدون فرض قفل خاص پا."
+      },
+      "verification": {
+        "status": "draft",
+        "evidence": [],
+        "reviewer": null,
+        "reviewedAt": null,
+        "notesFa": "فرض تحریریه برای نسخه آزمایشی؛ نه تأیید کاربر برای این واریانت خاص و نه تأیید علمی."
+      }
+    }
+  ]
+}

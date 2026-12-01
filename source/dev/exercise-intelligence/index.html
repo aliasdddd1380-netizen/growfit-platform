@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GrowFit | پیش‌نمایش موتور شماتیک بدن</title>
+  <link rel="stylesheet" href="../../src/exercise-intelligence/muscle-map.css">
+  <style>
+    :root{color-scheme:dark;--gf-map-text:#edf3f9;--gf-map-panel:#111b2a;--gf-map-border:#293b52;--gf-map-accent:#24c6a5}
+    *{box-sizing:border-box}body{margin:0;background:#09111e;color:#edf3f9;font-family:Tahoma,Arial,sans-serif;line-height:1.6}
+    .page{max-width:1440px;margin:auto;padding:24px}
+    .hero{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:20px}
+    .eyebrow{font-size:11px;color:#6ee7c5;letter-spacing:.04em}.hero h1{font-size:25px;margin:4px 0 8px}.hero p{margin:0;color:#9eb0c6;font-size:13px;max-width:760px}
+    .version{border:1px solid #30445c;border-radius:12px;padding:9px 12px;color:#b9c9dc;font-size:11px;white-space:nowrap}
+    .notice{border:1px solid #7b5c2c;background:#2c2418;color:#f6dfb3;border-radius:13px;padding:11px 14px;font-size:12px;margin-bottom:16px}
+    .gf-map-workbench{direction:rtl}
+    .gf-map-stage,.gf-map-sidebar{box-shadow:0 14px 35px rgba(0,0,0,.16)}
+    .gf-map-toolbar strong{font-size:14px}
+    .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+    .summary article{border:1px solid #2b3c52;border-radius:11px;padding:9px;background:#142136;min-width:0}
+    .summary b{display:block;font-size:12px;margin-bottom:4px}.summary span{font-size:11px;color:#9eb0c6;overflow-wrap:anywhere}
+    .summary .p{border-right:3px solid #ef4444}.summary .s{border-right:3px solid #38bdf8}.summary .z{border-right:3px solid #a78bfa}
+    @media(max-width:700px){.page{padding:12px}.hero{display:block}.version{display:inline-block;margin-top:12px}.summary{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">GROWFIT · EXERCISE INTELLIGENCE</div>
+        <h1>موتور شماتیک بدن</h1>
+        <p>پیش‌نمایش توسعه‌ای هسته نقشه، انتخاب چندگروهی، نقش‌های عضلانی و مدیریت نواحی مشترک. این صفحه هنوز به برنامه‌ساز یا اطلاعات ورزشکاران متصل نیست.</p>
+      </div>
+      <div class="version">Phase 2 · Prototype Preview</div>
+    </header>
+    <div class="notice">این Artwork از نمونه ارسالی گرفته شده و طبق مستند همان نمونه هنوز بازبینی مستقل آناتومی و تأیید مجوز تجاری ندارد. استفاده فعلی صرفاً برای توسعه و ارزیابی داخلی است؛ انتشار تولیدی منوط به تأیید منشأ و مجوز تصویر است.</div>
+
+    <section class="gf-map-workbench">
+      <div class="gf-map-stage">
+        <div class="gf-map-toolbar"><strong>نقشه تعاملی عضلات</strong><button type="button" class="gf-map-clear" id="clear">پاک کردن انتخاب‌ها</button></div>
+        <div class="gf-map-roles" id="roles">
+          <button type="button" data-role="primary" aria-pressed="true">عضله اصلی</button>
+          <button type="button" data-role="secondary" aria-pressed="false">عضله کمکی</button>
+          <button type="button" data-role="stabilizer" aria-pressed="false">تثبیت‌کننده</button>
+        </div>
+        <div class="gf-map-views" id="views">
+          <button type="button" data-view="both" aria-pressed="true">جلو و پشت</button>
+          <button type="button" data-view="front" aria-pressed="false">نمای جلو</button>
+          <button type="button" data-view="back" aria-pressed="false">نمای پشت</button>
+        </div>
+        <div class="gf-map-legend">
+          <span><i class="gf-map-dot" style="background:#ef4444"></i>اصلی</span>
+          <span><i class="gf-map-dot" style="background:#38bdf8"></i>کمکی</span>
+          <span><i class="gf-map-dot" style="background:#a78bfa"></i>تثبیت‌کننده (خط‌چین)</span>
+          <span><i class="gf-map-dot" style="background:#fbbf24"></i>بازرسی ناحیه</span>
+        </div>
+        <div id="map"></div>
+        <p class="gf-map-info" id="info" aria-live="polite">برای انتخاب عضله، روی نقشه یا فهرست گروه‌ها کلیک کن.</p>
+      </div>
+      <aside class="gf-map-sidebar">
+        <h3>گروه‌های آناتومیک</h3>
+        <p style="color:#9eb0c6;font-size:11px;margin:0 0 10px">ابتدا نقش را انتخاب کن، سپس یک یا چند گروه را از فهرست یا نقشه انتخاب کن. نواحی مشترک قبل از انتخاب از تو می‌پرسند کدام گروه مدنظر است.</p>
+        <div class="gf-map-group-list" id="groups"></div>
+        <div class="gf-map-candidates" id="candidates" hidden></div>
+        <div class="summary" id="summary">
+          <article class="p"><b>اصلی</b><span>—</span></article>
+          <article class="s"><b>کمکی</b><span>—</span></article>
+          <article class="z"><b>تثبیت‌کننده</b><span>—</span></article>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <script src="prototype-assets-data.js"></script>
+  <script src="prototype-registry-data.js"></script>
+  <script src="../../src/exercise-intelligence/muscle-map-core.js"></script>
+  <script src="../../src/exercise-intelligence/muscle-map-picker.js"></script>
+  <script>
+    (function(){
+      const info=document.getElementById('info');
+      try{
+        const registry=window.GROWFIT_MUSCLE_REGISTRY;
+        const assets=window.MUSCLE_MAP_ASSETS;
+        const summary=document.getElementById('summary');
+        const renderSummary=state=>{
+          const roles=[['primary','p'],['secondary','s'],['stabilizer','z']];
+          summary.innerHTML=roles.map(([role,cls])=>{
+            const names=state[role].map(key=>registry.groups.find(g=>g.mapGroupKey===key)?.name.fa||key);
+            return `<article class="${cls}"><b>${role==='primary'?'اصلی':role==='secondary'?'کمکی':'تثبیت‌کننده'}</b><span>${names.length?names.join('، '):'—'}</span></article>`;
+          }).join('');
+        };
+        const picker=GrowFitMuscleMapPicker.mount({
+          container:document.getElementById('map'),
+          groupList:document.getElementById('groups'),
+          roleControls:[...document.querySelectorAll('[data-role]')],
+          viewControls:[...document.querySelectorAll('[data-view]')],
+          candidatePicker:document.getElementById('candidates'),
+          info,
+          registry,
+          data:assets.data,
+          svgs:assets.svgs,
+          onChange:state=>renderSummary(state),
+          onInspect:(id,region)=>{ if(region?.kind==='joint_region') info.textContent='این ناحیه مفصلی است و به‌عنوان عضله اصلی، کمکی یا تثبیت‌کننده ثبت نمی‌شود.'; }
+        });
+        document.getElementById('clear').addEventListener('click',picker.clear);
+        window.GROWFIT_MAP_PREVIEW=picker;
+      }catch(error){info.textContent=error.message;console.error(error)}
+    })();
+  </script>
+</body>
+</html>

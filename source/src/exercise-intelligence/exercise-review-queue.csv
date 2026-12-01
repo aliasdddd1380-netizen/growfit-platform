@@ -1,0 +1,316 @@
+﻿exerciseId,legacyIndex,nameFa,legacyPrimaryCategory,legacySecondaryCategory,legacyLibraryTag,effectiveLibraryTag,priority,reviewStatus,primaryCandidateMuscleIds,secondaryCandidateMuscleIds,exerciseScopeCandidateIds,reviewFlags,sourceModule
+ex_79f37b5308154e638da8d685f0a10da4,0,پرس سینه هالتر,سینه,پشت‌بازو,,b,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_b63c04257fdb4242b682cc785fddf835,1,پرس سینه دمبل,سینه,پشت‌بازو,,b,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_d7bd70771b0e4b76b9408f478c744312,2,پرس بالا سینه دمبل,سینه,شانه,,b,P0,pending,muscle_group.chest,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,base-coach.html
+ex_672ebdd66a6742c18ec2ec9af2cb1e04,3,فلای دمبل,سینه,,,b,P1,pending,muscle_group.chest,,,,base-coach.html
+ex_ebad8bc4a02346ee8721c7679013bde0,4,شنا,سینه,پشت‌بازو,,b,P0,pending,muscle_group.chest,muscle_group.triceps,,duplicate_legacy_name,base-coach.html
+ex_7bede23b29274dc9a996d4eb173d8703,5,دیپ پارالل,سینه,پشت‌بازو,,b,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_e3a407205e3d482a84bd1fa672341ac5,6,لت پول‌داون,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_f13cae86ae9540f4b36be0327d3d781d,7,بارفیکس,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_90fd3315c1d14fc194fca332cd3a3a94,8,پارویی هالتر,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_15d423f131034bc1a9d8fcb6e075a8ee,9,پارویی دمبل تک‌دست,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_41e25304e36b472db52299ab85ba78c2,10,پارویی سیم‌کش نشسته,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_e68ac2d34a284be0996fab4346eadc9c,11,ددلیفت,همسترینگ,سرینی,,b,P1,pending,muscle_group.hamstrings,muscle_group.glutes,,,base-coach.html
+ex_7c9bd52e5b5c4d24ae52007e9007a10a,12,ددلیفت رومانیایی,همسترینگ,سرینی,,b,P1,pending,muscle_group.hamstrings,muscle_group.glutes,,,base-coach.html
+ex_163881a1b0a94974b24caf9609e73358,13,پرس سرشانه دمبل,شانه,پشت‌بازو,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,base-coach.html
+ex_007dc1da02cc43e69fb74dba0d27be83,14,نشر جانب,شانه,,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,,,shoulder_vs_traps_review,base-coach.html
+ex_35fec321b35d49d3a7bb85b494b46867,15,نشر خم,شانه,پشت,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_1686874677134012a202696a25938487,16,فیس‌پول,شانه,پشت,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_05aee8f1062e45f9a364a730a21d4be2,17,جلوبازو هالتر,جلوبازو,,,b,P1,pending,muscle_group.biceps,,,,base-coach.html
+ex_07d789da085940cb84dcb716557d6988,18,جلوبازو چکشی,جلوبازو,ساعد,,b,P1,pending,muscle_group.biceps,muscle_group.forearms,,,base-coach.html
+ex_b2b0958bbe1547958d9a80acbd013b77,19,پشت‌بازو سیم‌کش,پشت‌بازو,,,b,P1,pending,muscle_group.triceps,,,,base-coach.html
+ex_e763fe77f6eb4144940b1000645c9da8,20,پشت‌بازو خوابیده,پشت‌بازو,,,b,P1,pending,muscle_group.triceps,,,,base-coach.html
+ex_331a74a3ad884dc9a650b1a9efd8c4a1,21,اسکوات هالتر,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_4f8b82cbdfd84e8dacabb1598bff8dfe,22,اسکوات جلو,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_7081c8c0e98b48ee9ccec4955d6dc175,23,اسکوات بلغاری,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_6a35f91e36c843d0a01a5de05441aa34,24,لانج,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_7b4040d37800470599b0ba9c359c1b80,25,پرس پا,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_db8cf85036a84d75a4e454f5bba6f008,26,جلوپا دستگاه,چهارسر,,,b,P1,pending,muscle_group.quads,,,,base-coach.html
+ex_a49dbc1681ad4f7787b4ddb897cac4e3,27,پشت‌پا دستگاه,همسترینگ,,,b,P1,pending,muscle_group.hamstrings,,,,base-coach.html
+ex_fcf1949f89844db4a0e5293f1cab0797,28,نوردیک کرل,همسترینگ,,,b,P1,pending,muscle_group.hamstrings,,,,base-coach.html
+ex_52fa885819e94e4b8f6758e54a6b700f,29,هیپ‌تراست,سرینی,همسترینگ,,b,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_20a716c141494cd0b4f6d7626c7de51d,30,پل سرینی,سرینی,همسترینگ,,b,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_81e4fc7387054c7eaac11f4214b91862,31,ساق ایستاده,ساق,,,b,P0,pending,muscle_group.calves,,,calves_vs_shins_review,base-coach.html
+ex_e381b8281ce64c4f8dbba2d4af76d905,32,ساق نشسته,ساق,,,b,P0,pending,muscle_group.calves,,,calves_vs_shins_review,base-coach.html
+ex_3c08076d798d4e3ca59bdf1bbebed483,33,پلانک,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_dce4767104894ae8a6382e999200a729,34,کرانچ سیم‌کش,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_ed35ba79cbc04fdc95a43ae927b3b511,35,بالا آوردن پا آویزان,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_d56741c54e7b42ba86bfbd4cd2cb0784,36,ددباگ,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_8f70967cfc354cb49a16e726ee59a9e8,37,هایپراکستنشن,کمر,سرینی,,b,P0,pending,muscle_group.lower_back,muscle_group.glutes,,lower_back_semantics_review,base-coach.html
+ex_a223a0f2d21540b49505ac46c64ffbfb,38,کلمشل,سرینی,,,b,P1,pending,muscle_group.glutes,,,,base-coach.html
+ex_f745a373289a413588f629e1f56c9dd4,39,راه رفتن جانبی با کش,سرینی,,,b,P1,pending,muscle_group.glutes,,,,base-coach.html
+ex_49bc00f87a7c42fd8c3896db82169733,40,ادداکتور دستگاه,نزدیک‌کننده,,,b,P1,pending,muscle_group.groin,,,,base-coach.html
+ex_2e7ed743ef694ae09feb2f0584da8e1e,41,کپنهیگن پلانک,نزدیک‌کننده,شکم,,b,P0,pending,muscle_group.groin,muscle_group.abs;muscle_group.obliques,,abs_vs_obliques_review,base-coach.html
+ex_ac2b1ae6771a4c38aba19693a6176848,42,TRX رو,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_527a5634505c4457bf1d0dc2b9bfa34f,43,TRX شنا,سینه,پشت‌بازو,,b,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_aaf0defe41db400f889fb7722ae577b1,44,TRX اسکوات تک‌پا,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_ed51a30c037645b08e389c0531af9a76,45,TRX فال‌اوت,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_ddf63d499f22410aa105fad9229d6ccf,46,جامپ اسکوات,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_21c6ae5b4c0b459fb8c03b5aa7f8db57,47,پرش جعبه,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_7875866975a3485c9ca38c5e00eeeba7,48,چابکی با مخروط,کل بدن,,,b,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_424949837df940608cbdc4d4de350bca,49,شاتل‌ران,کل بدن,,,b,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_471b844f03d84938bdd1f164fcae064c,50,کاردیو تداومی,کل بدن,,,b,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_af93942c896e44b38293a5d4678a62c1,51,اسپرینت ۱۰ متر,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_562e67ed697c40f1b53cb093feb0380e,52,اسپرینت ۲۰ متر,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_f404b924f3ff47189d0d5cd8f47bd7ae,53,اسپرینت ۳۰ متر,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_920f0b63565647a0b273c46ddede7fdd,54,اسپرینت ۴۰ متر,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_49011fab972e4d8fb849a3396857bac5,55,شاتل‌ران ۲۰ متر,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_6ef75ce21b9448f388a031e18372580b,56,نردبان چابکی,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_e94346f4db954780aa59dce95a2c5c33,57,تغییر جهت ۴۵ درجه,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_1e651c82bcc24b08b4c4774b1646d779,58,مخروط ۵-۱۰-۵,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_9d3dae59c8b5455fbf0468a245dce33e,59,پرش عمقی,چهارسر,سرینی,f,f,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_e69db1b610444d4882911650b72f9c7d,60,پرش طول ثابت,چهارسر,سرینی,f,f,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_34460e109d3541ae824b86be5d6b9e59,61,لانج پرشی,چهارسر,سرینی,f,f,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_a0134a4337cd41428ef4677cc2990077,62,پرش تک‌پا,چهارسر,سرینی,f,f,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_d034fef1110d48a4a4f55583bb0c7890,63,بازی کوچک ۳ در ۳,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_33c1fa6768284146b78b7db1e076019e,64,بازی کوچک ۴ در ۴,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_93be7531646b4adeafb4d7dd61eabf4b,65,بازی کوچک ۵ در ۵,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_432ab2d3b999471fad1bd10ac894359c,66,تمرین پاس و حرکت,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_0f0a01950a0443ec8c2789089162b65b,67,پرس و فشار روی توپ,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_c1d36c1b5c744728bf817a4f7b0fcb0b,68,ضربه به دروازه,کل بدن,,f,f,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_c86e33e0b52d4f2692bada46ee904cc4,69,TRX سه‌سر,پشت‌بازو,,t,t,P1,pending,muscle_group.triceps,,,,base-coach.html
+ex_5711e200bcfc419889a39978279e587d,70,TRX جلوبازو,جلوبازو,,t,t,P1,pending,muscle_group.biceps,,,,base-coach.html
+ex_1863aa2ae52a419b8abc6a91526e80c8,71,TRX پل سرینی,سرینی,همسترینگ,t,t,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_f50b6c13e75f4b4a9dd3ac966b898742,72,TRX ددلیفت تک‌پا,همسترینگ,سرینی,t,t,P1,pending,muscle_group.hamstrings,muscle_group.glutes,,,base-coach.html
+ex_a1df5fd72dce45b69e542d9b3b00735c,73,TRX لانج,چهارسر,سرینی,t,t,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_e7f35bd7762f41769f850cd908aa9a5c,74,TRX پلانک,شکم,,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_183dcf0febcd49a68482258d4d16c605,75,TRX کوهنورد,شکم,کل بدن,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_5da456043eac4a4b8fde1e7318636385,76,TRX پایک,شکم,شانه,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review;abs_vs_obliques_review,base-coach.html
+ex_b634d0d20ef844258e6ca9145ab2011b,77,TRX فلای سینه,سینه,شانه,t,t,P0,pending,muscle_group.chest,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,base-coach.html
+ex_d84dd99ec82b4ebbbc0b1b4164219d95,78,TRX نشر جانب,شانه,,t,t,P0,pending,muscle_group.shoulders;muscle_group.traps,,,shoulder_vs_traps_review,base-coach.html
+ex_650afb83b6b54b6da123dfd478929e9b,79,برپی,کل بدن,,c,c,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_f40de994d1cd472999f87f9906061fa7,80,طناب‌زنی,کل بدن,,c,c,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_5a2ba893ed8046eaa721594350fe8901,81,کوهنورد,شکم,کل بدن,c,c,P0,pending,muscle_group.abs;muscle_group.obliques,,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_49d9caca859b42fdb231ea9109b37d83,82,پرش ستاره‌ای,کل بدن,,c,c,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_51eeaf0ea05b4bfb89ba7e4a385303b9,83,اسکوات هوایی,چهارسر,سرینی,c,c,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_6d22978ad99542b4a859a08ee4235a9b,84,پرس سینه شیب منفی هالتر,سینه,پشت‌بازو,,b,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_241b82939cdd411cb59c5104f1c296b2,85,کراس‌اور سیم‌کش,سینه,,,b,P1,pending,muscle_group.chest,,,,base-coach.html
+ex_e0ab0c81d3bc4ca89bf851dd0edad1cc,86,پک‌دک (فلای دستگاه),سینه,,,b,P1,pending,muscle_group.chest,,,,base-coach.html
+ex_c0ad7c7a651a42d798cf65d08f3a0dd5,87,پرس سینه دستگاه,سینه,پشت‌بازو,,b,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_39ec3408c65b437d90d87ea9e2f4ef7f,88,پولاور دمبل,پشت,سینه,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.chest,,ambiguous_back_category,base-coach.html
+ex_e7bcad0891ca4fbe89b92d97da8884df,89,تی‌بار رو,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_a2d4e861fcb64cf2978be5a9ca6a110c,90,لت پول‌داون دست جمع,پشت,جلوبازو,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_404ba222cb2a4f24be1b54513f9e8d8e,91,پول‌داون بازوی صاف,پشت,,,b,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,,,ambiguous_back_category,base-coach.html
+ex_fccb7f211eba4330be29f2668317e91e,92,شراگ دمبل,شانه,پشت,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_9be4ccc981464fd3bf94dadc6f3e0cae,93,پرس آرنولد,شانه,پشت‌بازو,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,base-coach.html
+ex_d60020f9d1e8425ba9fae60025000ffa,94,پرس سرشانه هالتر ایستاده,شانه,پشت‌بازو,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,base-coach.html
+ex_dcbc15366b1040a8b9f22a26641f75cf,95,نشر جانب سیم‌کش,شانه,,,b,P0,pending,muscle_group.shoulders;muscle_group.traps,,,shoulder_vs_traps_review,base-coach.html
+ex_3598e0623169482ba27cff488d461def,96,جلوبازو لاری (پریچر),جلوبازو,,,b,P1,pending,muscle_group.biceps,,,,base-coach.html
+ex_7afb96f02fea493faf18ad43a2144776,97,جلوبازو سیم‌کش,جلوبازو,,,b,P1,pending,muscle_group.biceps,,,,base-coach.html
+ex_c0ea8b85cf6942a4b633426e1922b68f,98,جلوبازو دمبل متناوب,جلوبازو,ساعد,,b,P1,pending,muscle_group.biceps,muscle_group.forearms,,,base-coach.html
+ex_cbe5e9e1f49b444e9db8c42bf2bf2101,99,پشت‌بازو دمبل پشت سر,پشت‌بازو,,,b,P1,pending,muscle_group.triceps,,,,base-coach.html
+ex_9eee07d2fa69490498c32a4dc5b639a4,100,دیپ نیمکت,پشت‌بازو,سینه,,b,P1,pending,muscle_group.triceps,muscle_group.chest,,,base-coach.html
+ex_5dc57af9ac57477b9ac105608369fcb5,101,مچ‌بند هالتر,ساعد,,,b,P1,pending,muscle_group.forearms,,,,base-coach.html
+ex_efdbb880af554b909291f5beedf94ffc,102,اسکوات هاک,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_8dfa4139d53449459f3951609aba6ed3,103,اسکوات گابلت,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_106580511c9148e088bb63f847b48a29,104,استپ‌آپ دمبل,چهارسر,سرینی,,b,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_e708ad78f3be4b5aa6a14a45cdd9a8db,105,گودمورنینگ,همسترینگ,کمر,,b,P0,pending,muscle_group.hamstrings,muscle_group.lower_back,,lower_back_semantics_review,base-coach.html
+ex_d634cac4e2944589a582c5ce93ee8ca0,106,ددلیفت سومو,سرینی,همسترینگ,,b,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_bf0a63a99d734431a06cc95f510923a1,107,ددلیفت تک‌پا دمبل,همسترینگ,سرینی,,b,P1,pending,muscle_group.hamstrings,muscle_group.glutes,,,base-coach.html
+ex_a9438b1f3fdf4c73aab4eb12e669979a,108,ابداکشن ران دستگاه,سرینی,,,b,P1,pending,muscle_group.glutes,,,,base-coach.html
+ex_761bef48d9424729b2e9859cd7283d0d,109,ساق پا الاغی (دانکی),ساق,,,b,P0,pending,muscle_group.calves,,,calves_vs_shins_review,base-coach.html
+ex_d6f64a4c4c62465c98401377413291c7,110,کرانچ شکم,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_01ce6795ca3840b19312a74cf15e50d8,111,رولر شکم,شکم,کمر,,b,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.lower_back,,abs_vs_obliques_review;lower_back_semantics_review,base-coach.html
+ex_5e765cafcd1f433aa0ee2857a26dad66,112,چرخش روسی,شکم,,,b,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_581cefbecb37430182b6fc50d0dc64c2,113,سوپرمن,کمر,سرینی,,b,P0,pending,muscle_group.lower_back,muscle_group.glutes,,lower_back_semantics_review,base-coach.html
+ex_308181df4a5f44349a0741b5d4913f04,114,کتل‌بل سوئینگ,سرینی,همسترینگ,c,c,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_fe0b1089c45c4d67b2fbdb7d797cd539,115,گابلت اسکوات با کتل‌بل,چهارسر,سرینی,c,c,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_a49e3e4623f04f358896807f99de22d7,116,تراستر,چهارسر,شانه,c,c,P0,pending,muscle_group.quads,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,base-coach.html
+ex_68b6fdc735814e4db64868f03cfa9abc,117,پرس بالای سر کتل‌بل,شانه,پشت‌بازو,c,c,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,base-coach.html
+ex_5c67da7250914fd2b77f34859bd0e35d,118,ترکیش گت‌آپ,کل بدن,,c,c,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_ecf43970d7db4c539165de2162e1e6e1,119,فارمر واک,ساعد,کل بدن,c,c,P0,pending,muscle_group.forearms,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_a1510cfcc7444e7e942a2c56d2210390,120,طناب جنگی (باتل‌روپ),کل بدن,,c,c,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_3cb29206c2404f6bb5a5ab443e06b07f,121,اسلم‌بال,کل بدن,شکم,c,c,P0,pending,,muscle_group.abs;muscle_group.obliques,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_2b10f06f85a641cd8c12d5ef359a0210,122,پرتاب توپ طبی به دیوار,چهارسر,شانه,c,c,P0,pending,muscle_group.quads,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,base-coach.html
+ex_6e0f84db2f9c46cbaf11c07c3946d4bc,123,اسکیتر (پرش جانبی),سرینی,نزدیک‌کننده,c,c,P1,pending,muscle_group.glutes,muscle_group.groin,,,base-coach.html
+ex_65f6e7d843354ca2804ef21063095092,124,زانو بلند در جا,کل بدن,چهارسر,c,c,P0,pending,,muscle_group.quads,full_body,full_body_scope_candidate_only,base-coach.html
+ex_25514376488b487cb5d2ec61395caaf2,125,پلانک جک,شکم,کل بدن,c,c,P0,pending,muscle_group.abs;muscle_group.obliques,,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_219673d8ccde4c46834b1c77aa22f08c,126,خرس‌خزیدن,کل بدن,شانه,c,c,P0,pending,,muscle_group.shoulders;muscle_group.traps,full_body,full_body_scope_candidate_only;shoulder_vs_traps_review,base-coach.html
+ex_74e2a80f0d8c470280537df4107da2b2,127,اینچ‌ورم,کل بدن,شکم,c,c,P0,pending,,muscle_group.abs;muscle_group.obliques,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_b89088174deb4e5ba867487ec27987fc,128,شنا الماسی,پشت‌بازو,سینه,c,c,P1,pending,muscle_group.triceps,muscle_group.chest,,,base-coach.html
+ex_f1c974ce69f044949be9d671859e7ef6,129,شنا انفجاری,سینه,پشت‌بازو,c,c,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_8b6b0baddf3341c598748c19f6a9fc8f,130,اسکوات دیوار (وال‌سیت),چهارسر,سرینی,c,c,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_e12e6b26c596475aacb48142855cd72b,131,پلانک جانبی,شکم,کمر,c,c,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.lower_back,,abs_vs_obliques_review;lower_back_semantics_review,base-coach.html
+ex_99084a4c1d764cbbb2006f4a64344f43,132,هالو هولد,شکم,,c,c,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_c62ee492afd249c9ae5767bede9976ab,133,دوچرخه شکم,شکم,,c,c,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_43d63a95c0994a8a9a873048acbce652,134,پل سرینی تک‌پا,سرینی,همسترینگ,c,c,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_f998d66a35ee4e0f99e5d377cb8ee048,135,لانج جانبی,نزدیک‌کننده,چهارسر,c,c,P1,pending,muscle_group.groin,muscle_group.quads,,,base-coach.html
+ex_c59065308bba4f0abfacddd0c34dc46c,136,لانج واکینگ,چهارسر,سرینی,c,c,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_f2c17c616b5f4b87b4461eb0e54d68c9,137,اسکوات تک‌پا (پیستول),چهارسر,سرینی,c,c,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_ea9fa613d1c841f0b39347ddee64f441,138,برد داگ,کمر,سرینی,c,c,P0,pending,muscle_group.lower_back,muscle_group.glutes,,lower_back_semantics_review,base-coach.html
+ex_fddd62d4db9645918256ebcbdb3d3af7,139,تعادل تک‌پا با لمس زمین,همسترینگ,کمر,c,c,P0,pending,muscle_group.hamstrings,muscle_group.lower_back,,lower_back_semantics_review,base-coach.html
+ex_08bd4e7d9a0b4d169b9314b87a5df51b,140,روئینگ (دستگاه پارویی),کل بدن,پشت,c,c,P0,pending,,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,full_body,ambiguous_back_category;full_body_scope_candidate_only,base-coach.html
+ex_0a51ec449a784a7689dd8b931ae5155c,141,دوچرخه ثابت اینتروال,چهارسر,ساق,c,c,P0,pending,muscle_group.quads,muscle_group.calves,,calves_vs_shins_review,base-coach.html
+ex_2a44cf80c95e4f1ea0e39ca36d1f9a9b,142,پیاده‌روی سریع در شیب,کل بدن,سرینی,c,c,P0,pending,,muscle_group.glutes,full_body,full_body_scope_candidate_only,base-coach.html
+ex_cfc5bc0747d44cd082811b7fb5f9c01d,143,طناب‌زنی دوبل (دابل‌آندر),ساق,کل بدن,c,c,P0,pending,muscle_group.calves,,full_body,full_body_scope_candidate_only;calves_vs_shins_review,base-coach.html
+ex_ce91963984e2423a842d362dde6b8237,144,TRX اسکوات,چهارسر,سرینی,t,t,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_fbd8474b87d8492d9af4472a500afbbb,145,TRX جامپ اسکوات,چهارسر,سرینی,t,t,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_d938f140daf44afd8095548b2cd7fa60,146,TRX رو تک‌دست,پشت,جلوبازو,t,t,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_9c3d89260bb74ab8b99fa0746a3f4f83,147,TRX رو Y,پشت,شانه,t,t,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.shoulders;muscle_group.traps,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_ad5864d7721b4925ae7413d8d1b6d5a3,148,TRX فیس‌پول,شانه,پشت,t,t,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_013f41fa81b9441f8ee9da9323d60b7a,149,TRX فلای معکوس (T),شانه,پشت,t,t,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_e390e4839f1a43dc9694f809d9cb2980,150,TRX شنا ایستاده,سینه,پشت‌بازو,t,t,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_16143fa1d6164c4cbbb3e125e561464f,151,TRX شنا با پا در حلقه,سینه,پشت‌بازو,t,t,P1,pending,muscle_group.chest,muscle_group.triceps,,,base-coach.html
+ex_91e3565648584ea584bbc11a56f15d28,152,TRX دیپ,پشت‌بازو,سینه,t,t,P1,pending,muscle_group.triceps,muscle_group.chest,,,base-coach.html
+ex_b003909fe6cd4e10b7502a7a27ad6164,153,TRX پشت‌بازو ایستاده,پشت‌بازو,,t,t,P1,pending,muscle_group.triceps,,,,base-coach.html
+ex_c306f62709ef47ce824f863a45a80a1b,154,TRX کرل همسترینگ,همسترینگ,سرینی,t,t,P1,pending,muscle_group.hamstrings,muscle_group.glutes,,,base-coach.html
+ex_ba9e57e85bfc445ea3ae2ded74cd7536,155,TRX لانج معکوس,چهارسر,سرینی,t,t,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_e3f05a551ef9494bb9118ba08007d5fa,156,TRX لانج جانبی,نزدیک‌کننده,چهارسر,t,t,P1,pending,muscle_group.groin,muscle_group.quads,,,base-coach.html
+ex_423a7b54e1a0480db2d7c2668f76d73b,157,TRX اسکوات بلغاری,چهارسر,سرینی,t,t,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_f715314fb6f345b184ef037d1be770fb,158,TRX پل سرینی تک‌پا,سرینی,همسترینگ,t,t,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_fe16b0d2c9eb43d986c1fd997ef41852,159,TRX پلانک جانبی,شکم,کمر,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.lower_back,,abs_vs_obliques_review;lower_back_semantics_review,base-coach.html
+ex_c75bf905054d4ee9844f1403a05c3039,160,TRX کرانچ زانو به سینه,شکم,,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,base-coach.html
+ex_8f9da8be73564104b8210202f56ca6fb,161,TRX پلانک نیمه‌چرخان,شکم,شانه,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review;abs_vs_obliques_review,base-coach.html
+ex_089b11e70609409b96a47adc67378f41,162,TRX اره (بادی سا),شکم,شانه,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review;abs_vs_obliques_review,base-coach.html
+ex_58870ca1030e422188c2df93aea35dae,163,TRX هیپ‌هینج,همسترینگ,سرینی,t,t,P1,pending,muscle_group.hamstrings,muscle_group.glutes,,,base-coach.html
+ex_6e7b3d0506174bcc85d6be522e8ac751,164,TRX کشش سینه,سینه,,t,t,P1,pending,muscle_group.chest,,,,base-coach.html
+ex_5878894bc4784c01965b96ecba3d0130,165,TRX کشش لت و پشت,پشت,شانه,t,t,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.shoulders;muscle_group.traps,,ambiguous_back_category;shoulder_vs_traps_review,base-coach.html
+ex_781dc00ef02342de809a3cf75bd2d66b,166,TRX پشت‌بازو خوابیده,پشت‌بازو,,t,t,P1,pending,muscle_group.triceps,,,,base-coach.html
+ex_87fe57e5be944737bd9dcc7a04f419eb,167,TRX رو سنگین (پاها جلوتر),پشت,جلوبازو,t,t,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,base-coach.html
+ex_d57a6e9f2f874eecb4b53defa8e38228,168,TRX شنا کمانی,سینه,شانه,t,t,P0,pending,muscle_group.chest,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,base-coach.html
+ex_aaabce4acfb04ab890cdbcf1177a1737,169,TRX اسکوات تک‌پا با پرش,چهارسر,سرینی,t,t,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_dc4d8ce9f8ac46d092b3c4fe02ebcecc,170,TRX کوهنورد پا در حلقه,شکم,کل بدن,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_89e7698cd8e442258f5b97216120e4a7,171,TRX چرخش تنه ایستاده,شکم,کمر,t,t,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.lower_back,,abs_vs_obliques_review;lower_back_semantics_review,base-coach.html
+ex_951b257c16754d289e0204f9b7c1c9f0,172,TRX ددلیفت,همسترینگ,کمر,t,t,P0,pending,muscle_group.hamstrings,muscle_group.lower_back,,lower_back_semantics_review,base-coach.html
+ex_9282d72c9a8947e1bf97c8462c4735af,173,TRX برپی,کل بدن,,t,t,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_8af9edce7f754056b94ec0a044a89074,174,پاس مثلثی,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_658413ed18bd4b7c9d221f2156bf5c54,175,پاس دیواره (وان‌تو),کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_366506c2fbf64f239121cddb8389aa32,176,دریبل اسلالوم,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_cdebb8a5a12d4c12a195f8c831da5104,177,کنترل اول با سینه و ران,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_df3aa77f16f0425a8b49f0e013b7a341,178,ضربه سر ایستاده,کل بدن,شکم,fb,fb,P0,pending,,muscle_group.abs;muscle_group.obliques,full_body,full_body_scope_candidate_only;abs_vs_obliques_review,base-coach.html
+ex_5a2a4b6cb8cd4d368733187d89f02101,179,ضربه ایستگاهی (کرنر و آزاد),کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_3d957dedecf847efbc7fb55582ed3dcf,180,پاس بلند هوایی,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_d714ec42f4534a59a928c8fb9802ff86,181,بازی ۱ به ۱ تدافعی,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_8db88f2d73cd4e5493224056f22705d5,182,بازی ۲ به ۱ (برتری عددی),کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_33041562b1ab41959f907a3f450a7869,183,رندو ۴ به ۱,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_504c7cbef26144b89d9299e583b8b4bb,184,رندو ۵ به ۲,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_76c57d8701ec499e8add53bf54b09be8,185,بازی موقعیتی ۷ به ۷,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_1297b668542b45d68093e39b101f0937,186,بازی دو لمسی,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_fc7d1fb849c84e26a774ff34350a4709,187,پرس گروهی سه‌نفره,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_ecdbf67ac5174f878c45334450c99396,188,ضدحمله ۳ به ۲,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_855998f7085b46d588afff3ebaf92131,189,واکنش دروازه‌بان,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_d474de71713343cfb341b94a2ccf476e,190,اسپرینت با توپ,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_e70ace53f03b420f89532df797b3d7fb,191,اینتروال ۳۰-۱۵,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_0e085dd213794a1db7abe40857b1f5ab,192,یو‌یو اینتروال,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_fa0229f25be44dacb3327ef7ff76f5bc,193,تکرار اسپرینت (RSA) ۶×۳۰ متر,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_a0a713804d684924a42c70cf61079172,194,تغییر جهت ۹۰ درجه,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_a9105c31f1b044ddaffc7ca177b2d885,195,نردبان چابکی: ایکی‌شافل,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_f842d05e93f74d2e8203f2eccda23402,196,پرش مانع (هارد‌ل),چهارسر,سرینی,fb,fb,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_32812b1adad94c3d8499481f1567e1ad,197,پرش عمودی با آمادگی,چهارسر,سرینی,fb,fb,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_8eba22608e7541438db157dbc1ec0007,198,پرش و اسپرینت ترکیبی,چهارسر,سرینی,fb,fb,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_519ce736d8c8423cbbd5955d74d29eb7,199,اسکیتر پرشی,سرینی,نزدیک‌کننده,fb,fb,P1,pending,muscle_group.glutes,muscle_group.groin,,,base-coach.html
+ex_cf45eb2b5bfe4fc285423d6e71f1d515,200,کپنهیگن با حرکت پا,نزدیک‌کننده,شکم,fb,fb,P0,pending,muscle_group.groin,muscle_group.abs;muscle_group.obliques,,abs_vs_obliques_review,base-coach.html
+ex_06d90e6db9a841d5ad989512a8c878ca,201,هیپ ترست تک‌پا,سرینی,همسترینگ,fb,fb,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,base-coach.html
+ex_40cc42acca164e0a89180c9ac43e5698,202,ثبات مچ و تعادل روی بوسو,ساق,کل بدن,fb,fb,P0,pending,muscle_group.calves,,full_body,full_body_scope_candidate_only;calves_vs_shins_review,base-coach.html
+ex_8373b84592484f919036a35625003ad4,203,گرم‌کردن FIFA 11+,کل بدن,,fb,fb,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_af7a521b79a64744be341d8a849217ed,204,پاس کف با داخل پا,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_b8621c5ada924adb8d86bd09d860287e,205,کنترل با کف پا,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_336de4f195ae4b629563eabde2805c8f,206,دریبل در فضای تنگ,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_e519d43e1ea2460b927191b429e2c70b,207,رول و کشش توپ با کف پا,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_ab078da00e7d466c8e470c39d389cb5a,208,وان‌تو در فضای تنگ,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_c8e052131931444f8ec3e26e8ca18c33,209,بازی ۲ به ۲ نیم‌زمین,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_5fce05188c854f799c0157517f56b7c6,210,بازی ۳ به ۲,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_f097007ff2404f39b9a04f50cb76e968,211,بازی ۴ به ۳ با دروازه‌بان,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_d6d8b9b39dd7401eb0376ddd11b2a046,212,لوزی فوتسال,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_e9027a3365624874b8a5dc36080c0dfa,213,گردش توپ ۳-۱,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_d495b8b39bd14b9990c083d6a0678471,214,پرس و برگشت,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_1588989843814e27a7c4b19ab1807d22,215,دفاع ناحیه‌ای ۲-۲,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_ec8e84173ca943b39c6c31ec0e6a2435,216,دفاع نفر به نفر,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_c851d9e187014ac9b1e182afb2e902a8,217,شوت از زاویه بسته,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_f0eaf6cfd5004959b9c40f364b708b25,218,ضربه ایستگاهی (آزاد),کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_3d43bd8f5b19402e99b111e84ab9bdcc,219,کرنر طرح‌دار,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_bd2a4828ef62413eb2850ffffae3efd0,220,تعویض سریع,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_7006f6a8cf6a4c25bf0d326f1b552eb9,221,استارت و توقف ۵ متر,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_59389455b44d435e80ad388ee1c63026,222,شاتل ۵-۱۰-۵ در سالن,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_7a119914615f4b9194b6ae5da20c9798,223,اینتروال ۱۵-۱۵,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_a44beb029a27471fa44a1ffcb424e4b8,224,زیگزاگ بین مخروط,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_f3a24d931243478f960311189c82859f,225,پرش مانع کوتاه,چهارسر,ساق,fs,fs,P0,pending,muscle_group.quads,muscle_group.calves,,calves_vs_shins_review,base-coach.html
+ex_a68fb0f6124f4ef8a48aef49c0f9c121,226,پرش جانبی روی خط,ساق,نزدیک‌کننده,fs,fs,P0,pending,muscle_group.calves,muscle_group.groin,,calves_vs_shins_review,base-coach.html
+ex_a6b5911e042d48af9cdd2cf67e482be0,227,پرش‌های پشت‌سرهم,چهارسر,سرینی,fs,fs,P1,pending,muscle_group.quads,muscle_group.glutes,,,base-coach.html
+ex_ce6de7b8a1b9493fa7ef9065ce83ddd7,228,لانج جانبی و تعادل,نزدیک‌کننده,چهارسر,fs,fs,P1,pending,muscle_group.groin,muscle_group.quads,,,base-coach.html
+ex_a4fa06cc43bd4ea9804c29badfacb3e4,229,کار با کش ران داخلی,نزدیک‌کننده,,fs,fs,P1,pending,muscle_group.groin,,,,base-coach.html
+ex_aa2ba11d009e4e4b8e788e5bdeae61f4,230,تعادل تک‌پا و مچ,ساق,,fs,fs,P0,pending,muscle_group.calves,,,calves_vs_shins_review,base-coach.html
+ex_da911eaade5c4eccb1af1f94fbc06b5f,231,پلانک جانبی با بالا بردن پا,شکم,سرینی,fs,fs,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.glutes,,abs_vs_obliques_review,base-coach.html
+ex_fc04c1aa7e874ba7b294cfde6d85d139,232,چرخش توپ طبی,شکم,کمر,fs,fs,P0,pending,muscle_group.abs;muscle_group.obliques,muscle_group.lower_back,,abs_vs_obliques_review;lower_back_semantics_review,base-coach.html
+ex_72595ecd59764f2686e3767ea63bfaee,233,گرم‌کردن پویای ۵ دقیقه‌ای,کل بدن,,fs,fs,P0,pending,,,full_body,full_body_scope_candidate_only,base-coach.html
+ex_4a995ae10fd04508baa61ce212b139bd,234,تراستر (Thruster),چهارسر,شانه,x,x,P0,pending,muscle_group.quads,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,train-x.js
+ex_283546239d6244058997941ece2dff56,235,اسنچ (Snatch),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_c10cf5d4a84d4f54b6a2bf2d5504bda2,236,پاور اسنچ (Power Snatch),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_bb4b67417a33443bb58f1a175283a681,237,اسکوات اسنچ (Squat Snatch),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_88427de397e1495bb57791bd02da0ae9,238,هنگ پاور اسنچ (Hang Power Snatch),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_c2a01c4139c7404eb115958662d1d66f,239,کلین (Clean),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_5c98131e0ba944b6b5962f4ab92956c9,240,پاور کلین (Power Clean),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_e5568403815e4955949d1958ff671e83,241,اسکوات کلین (Squat Clean),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_14dc1722fc7a4cc3917e48783d68909d,242,هنگ پاور کلین (Hang Power Clean),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_8f13e40a4dca45b29c6d2f8fe4b4eafa,243,کلین و جرک (Clean & Jerk),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_a5424da1440546c79c08b9f8245d9f6d,244,پوش پرس (Push Press),شانه,پشت‌بازو,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,train-x.js
+ex_44624bb557b04f64b803b89313ce6dd8,245,پوش جرک (Push Jerk),شانه,پشت‌بازو,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,train-x.js
+ex_cbdc316e0841470987c0691131edbf7c,246,اسپلیت جرک (Split Jerk),شانه,پشت‌بازو,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,train-x.js
+ex_31244198b3d34dc9839b20b0a4e3c17c,247,اورهد اسکوات (Overhead Squat),چهارسر,شانه,x,x,P0,pending,muscle_group.quads,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,train-x.js
+ex_56ebbdfce7be426798ffb3dadfa44f47,248,فرانت اسکوات (Front Squat),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_4eeab02219a7481ab08b68a5552ab53c,249,بک اسکوات (Back Squat),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_9c4747960d844a68a64f1242c22511be,250,ددلیفت سومو و های‌پول (SDHP),همسترینگ,شانه,x,x,P0,pending,muscle_group.hamstrings,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,train-x.js
+ex_4c668e7d86844db9843695a81e1b55d0,251,اورهد پرس (Strict Press),شانه,پشت‌بازو,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,train-x.js
+ex_aade2faf812a44f0bbd38c47dc245732,252,وال‌بال (Wall Ball),چهارسر,شانه,x,x,P0,pending,muscle_group.quads,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,train-x.js
+ex_a47ac3e75bd04ea39a0863f14e2c1f30,253,کتل‌بل سوینگ (KB Swing),سرینی,همسترینگ,x,x,P1,pending,muscle_group.glutes,muscle_group.hamstrings,,,train-x.js
+ex_5bafbc89f75d44ac9435b7ff8a97e887,254,گابلت اسکوات (Goblet Squat),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_244d2bffa7cc4001a2017b234d31f2d3,255,ترکیش گت‌آپ (Turkish Get-up),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_dc0784e1c989428cb0050da08b256f4b,256,دمبل اسنچ (DB Snatch),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_4ff53d33988b4ebab58bd19c83a41eb1,257,دمبل کلین و جرک (DB Clean & Jerk),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_f4b41e2c32f543a09f36d9eb991a3636,258,دمبل تراستر (DB Thruster),چهارسر,شانه,x,x,P0,pending,muscle_group.quads,muscle_group.shoulders;muscle_group.traps,,shoulder_vs_traps_review,train-x.js
+ex_fad145abc29140db9a767899f6f6255f,259,دویل پرس (Devil Press),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_c4d13561ee3b4c05a57ada285f749801,260,باکس جامپ (Box Jump),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_a28d871598df4ee59f545d4f75457786,261,باکس جامپ اور (Box Jump Over),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_5d5b01f27ef34ef39c082206c73457ee,262,باکس استپ‌آپ (Box Step-up),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_15a556a880294f68841756311773f9b8,263,برپی باکس جامپ (Burpee Box Jump),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_ee9e71aefcc64c21b45b8b00d872df80,264,بارفیکس کیپینگ (Kipping Pull-up),پشت,جلوبازو,x,x,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,train-x.js
+ex_337149dd4a05407c88e18001aff7a405,265,چست‌تو‌بار (Chest-to-Bar),پشت,جلوبازو,x,x,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,train-x.js
+ex_d4a3c41b403346f299cf3a08944b55b9,266,تو‌تو‌بار (Toes-to-Bar),شکم,,x,x,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,train-x.js
+ex_337c2fca15ae45bfaeb32cec704cb659,267,نی‌تو‌البو (Knees-to-Elbow),شکم,,x,x,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,train-x.js
+ex_e1f9249fda034196a236adf9797d3d32,268,ماسل‌آپ حلقه (Ring Muscle-up),پشت,سینه,x,x,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.chest,,ambiguous_back_category,train-x.js
+ex_ea95a02c903944f08016b35be32745f8,269,ماسل‌آپ میله (Bar Muscle-up),پشت,سینه,x,x,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.chest,,ambiguous_back_category,train-x.js
+ex_b087b6d948244498a66ea86ec789eb98,270,دیپ حلقه (Ring Dip),سینه,پشت‌بازو,x,x,P1,pending,muscle_group.chest,muscle_group.triceps,,,train-x.js
+ex_c27cadba52c642958084a6082267a40e,271,هندستند پوش‌آپ (HSPU),شانه,پشت‌بازو,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.triceps,,shoulder_vs_traps_review,train-x.js
+ex_bef1c6beb8354727991b842bfd29805e,272,هندستند واک (Handstand Walk),شانه,شکم,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,muscle_group.abs;muscle_group.obliques,,shoulder_vs_traps_review;abs_vs_obliques_review,train-x.js
+ex_a66ca6d3c57f4d8bbff78fab6ee430b0,273,دابل‌آندر (Double-under),ساق,کل بدن,x,x,P0,pending,muscle_group.calves,,full_body,full_body_scope_candidate_only;calves_vs_shins_review,train-x.js
+ex_f3d7bfef84674e1c8c2a0cbdaa1df2da,274,روئینگ (کالری),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_3332da4a9e7a485d8e68e0b3853054e7,275,روئینگ (متر),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_b60a8e8c632648bcb71c2b17ef2d5626,276,ایربایک (کالری),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_01a24e12737543499a2d491dd94b73ed,277,اسکی‌ارگ (کالری),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_fa022fe671134943b2d09822448f0fc3,278,دویدن (متر),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_02fe3b77fe7b4e508bd54f3991178255,279,سیت‌آپ (Sit-up),شکم,,x,x,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,train-x.js
+ex_68be044171ae46a9b8930c26670d2551,280,سیت‌آپ GHD (GHD Sit-up),شکم,,x,x,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,train-x.js
+ex_363182c81e36414e92f52c2af3c4a782,281,هولو راک (Hollow Rock),شکم,,x,x,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,train-x.js
+ex_63feb73485484c829b393c24e69088fd,282,وی‌آپ (V-up),شکم,,x,x,P0,pending,muscle_group.abs;muscle_group.obliques,,,abs_vs_obliques_review,train-x.js
+ex_58c06cf0a41c4c4c8a61ed43e50bbca7,283,بک اکستنشن (Back Extension),کمر,,x,x,P0,pending,muscle_group.lower_back,,,lower_back_semantics_review,train-x.js
+ex_21ae68aeb4cd485ba4e396bd5112252f,284,پیستول (Pistol),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_4d8d72a79c5f4a88b6736b210acbffb1,285,لانج واکینگ (Walking Lunge),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_2332b6d3788c4ee6841b09a1c12d0cd0,286,طناب بالارفتن (Rope Climb),پشت,جلوبازو,x,x,P0,pending,muscle_group.lats;muscle_group.middle_back;muscle_group.traps;muscle_group.lower_back,muscle_group.biceps,,ambiguous_back_category,train-x.js
+ex_d93ed84582d04735aa669fbaafac079b,287,هل دادن اسلد (Sled Push),چهارسر,سرینی,x,x,P1,pending,muscle_group.quads,muscle_group.glutes,,,train-x.js
+ex_7b702bd00214462b84b2a870d171c94c,288,فارمر کری (Farmer Carry),ساعد,کل بدن,x,x,P0,pending,muscle_group.forearms,,full_body,full_body_scope_candidate_only,train-x.js
+ex_21dd842ec26a4431a3f230ea96d95454,289,کلین کیسه شن (Sandbag Clean),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_922bf50a2ceb491a8e36b7742636fc10,290,مدبال کلین (Med-ball Clean),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_00794cba9a7f4c938d3b688be2d0708a,291,چرخاندن تایر (Tire Flip),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_3ced59b17ede4956b882f3cac30ffe78,292,اسلج‌همر (Sledgehammer),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_c212e35bb3cb46ce93a5c17f10f3cbd5,293,شاتل ران (Shuttle Run),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_77c62b949c894b8fbd8dadf5a0c5b7d7,294,خزیدن خرسی (Bear Crawl),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_9dbd52f73d93423292c204f68943e9d6,295,کتل‌بل اسنچ (KB Snatch),کل بدن,,x,x,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_ac3bcacff540425f8ff7a2411fe37ce1,296,کتل‌بل کلین و پرس (KB Clean & Press),شانه,کل بدن,x,x,P0,pending,muscle_group.shoulders;muscle_group.traps,,full_body,full_body_scope_candidate_only;shoulder_vs_traps_review,train-x.js
+ex_67ce05a0cbf749a896bd9eca9f9ec101,297,دویدن روی تردمیل,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_36aa1ca6d56b4db5b441b2d7dfd1dac5,298,دویدن بیرون,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_a67835bc4e3149faa2bbca081000242a,299,دویدن تپه‌ای,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_03f1e65cca0742ada003d167ad07acb4,300,پیاده‌روی سریع,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_8a64421f8a86419198d6047603b99dfa,301,پیاده‌روی شیب‌دار (تردمیل),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_5a602d4cafee44adb84f0f364b8a51ec,302,دوچرخه ثابت,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_665892ba493d4b44ac8e2d81f7093714,303,دوچرخه جاده,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_b4be99ab04d047d684faf0adc7d88c64,304,اسپینینگ,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_e1989fb5d83346debb577a5aebca9337,305,الپتیکال,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_afb639e0b286441bb4e8dfd35b8aed6a,306,روئینگ (ارگ),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_d6daf9cc65ec4f1da81faa718d3c6793,307,اسکی‌ارگ (SkiErg),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_8f8eeecd4cc246a68ca988d4a433a54e,308,ایربایک (Assault Bike),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_f4ca1205c6414db4a026b9778af237d4,309,شنا,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only;duplicate_legacy_name,train-x.js
+ex_a6c98a4cbdce4ad9ae1b242c768c20f4,310,طناب‌زنی (هوازی),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_cf8ef2d9a42a490aaeda9ebabee6aa08,311,پله‌نورد (Stairmaster),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_0872724d763544cc91cd3ad73b47d0bb,312,کوهنوردی,کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_25799a2fdb504334a0419720909cb3a5,313,باتل‌روپ (Battle Rope),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js
+ex_e50fbc8532114debbae8b6afacb4784e,314,شاتل ران (هوازی),کل بدن,,a,a,P0,pending,,,full_body,full_body_scope_candidate_only,train-x.js

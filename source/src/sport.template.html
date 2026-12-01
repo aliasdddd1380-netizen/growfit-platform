@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D0D0D">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'">
+<title>تست انتخاب رشتهٔ ورزشی | گروفیت</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308051a'/%3E%3Cpath d='M32 10l22 12v20L32 54 10 42V22z' fill='none' stroke='%23a855f7' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+/*@THEME@*/
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;color:var(--tx);font:16px/1.8 var(--font);background:radial-gradient(1100px 560px at 90% -8%,rgba(198,244,50,.38),transparent 62%),radial-gradient(900px 520px at -10% 105%,rgba(198,244,50,.28),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+body{padding:env(safe-area-inset-top) 0 0}
+main{max-width:760px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+header{display:flex;align-items:center;gap:12px;padding:18px 0 6px}
+header h1{font-size:21px;font-weight:800;line-height:1.4}
+header p{color:var(--mut);font-size:13px}
+.prog{display:flex;gap:6px;margin:14px 0 4px}
+.prog i{flex:1;height:5px;border-radius:9px;background:var(--s3);transition:background .25s}
+.prog i.on{background:var(--grad)}
+.stepname{color:var(--mut);font-size:13px;margin:6px 0 14px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;backdrop-filter:blur(8px)}
+.card h2{font-size:18px;margin-bottom:6px}
+.f{margin-bottom:18px}.f:last-child{margin-bottom:0}
+label.l{display:block;font-weight:700;margin-bottom:8px;font-size:15px}
+label.l small{color:var(--mut);font-weight:400;font-size:12.5px;display:block;margin-top:2px}
+input[type=text],input[type=number],input[type=tel]{width:100%;background:var(--s2);color:var(--tx);border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;font:inherit;font-size:16px;outline:none;min-height:50px;direction:ltr;text-align:right}
+input:focus{border-color:var(--or)}
+.opts{display:flex;flex-wrap:wrap;gap:9px}
+.opt{position:relative;flex:1 1 auto}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;background:var(--s2);border:1.5px solid var(--line);border-radius:13px;padding:11px 14px;font-size:14.5px;transition:.15s;min-height:46px;height:100%}
+.opt input:checked+span{border-color:var(--or);background:rgba(198,244,50,.2);font-weight:700;box-shadow:0 0 0 3px rgba(198,244,50,.12)}
+.opt input:focus-visible+span{outline:2px solid var(--or);outline-offset:2px}
+.opts.col .opt{flex:1 1 100%}
+.opts.col .opt span{justify-content:flex-start;text-align:right}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scale .opt span{padding:10px 0;font-weight:700}
+.ends{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;margin-top:6px}
+.err{color:var(--err);font-size:13px;margin-top:6px}
+.f.bad input[type=number],.f.bad .opt span{border-color:var(--err)}
+.note{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.38);color:#fde68a;border-radius:14px;padding:11px 14px;font-size:13.5px;margin-bottom:14px}
+.info{background:var(--s2);border-radius:14px;padding:11px 14px;font-size:13.5px;color:var(--mut);margin-bottom:14px}
+.nav{position:fixed;inset-inline:0;bottom:0;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:18px 16px calc(14px + env(safe-area-inset-bottom));z-index:5}
+.nav div{max-width:760px;margin:0 auto;display:flex;gap:10px}
+.btn{flex:1;border:0;border-radius:15px;padding:14px 16px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:var(--s3);cursor:pointer;min-height:52px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--grad);box-shadow:var(--glow)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line)}
+.btn.sm{padding:9px 14px;font-size:14px;min-height:42px;font-weight:700;flex:none}
+.btn.back{flex:0 0 34%}
+.hide{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.chip{display:inline-block;padding:2px 11px;border-radius:99px;background:var(--s3);font-size:12.5px;color:var(--or2)}
+.grp{margin-bottom:12px}
+.grp b{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.pill .opt{flex:none}
+.pill .opt span{padding:7px 12px;font-size:13.5px;min-height:38px;border-radius:99px}
+/* result */
+.hero{text-align:center;padding:10px 0 4px}
+.hero h2{font-size:22px}
+.hero p{color:var(--mut);font-size:14px;margin-top:4px}
+.rc{position:relative;overflow:hidden}
+.rc.top{border-color:rgba(198,244,50,.55);box-shadow:var(--glow)}
+.rc .hd{display:flex;gap:14px;align-items:center}
+.rc .rk{flex:none;width:34px;height:34px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.rc .ic{font-size:34px;line-height:1}
+.rc .ti{flex:1;min-width:0}
+.rc .ti b{display:block;font-size:18px;line-height:1.4}
+.rc .ti span{color:var(--mut);font-size:12.5px}
+.ring{flex:none;width:68px;height:68px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.lab{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;color:#121212;background:var(--grad2);border-radius:99px;padding:1px 12px}
+ul.why{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+ul.why li{padding-inline-start:22px;position:relative;margin:4px 0}
+ul.why li:before{content:"✓";position:absolute;inset-inline-start:0;color:var(--ok);font-weight:800}
+ul.why.w li:before{content:"!";color:var(--amb)}
+.sch{background:rgba(34,211,238,.09);border:1px solid rgba(34,211,238,.35);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+.sch b{color:var(--ice)}
+.more{font-size:13.5px;color:var(--mut);margin-top:8px}
+.more b{color:var(--tx)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .ic{font-size:24px}
+.row .ti{flex:1;min-width:0;font-size:14.5px}
+.row .ti small{display:block;color:var(--mut);font-size:12px}
+.bar{height:6px;background:var(--s3);border-radius:9px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:9px}
+.pct{flex:none;width:44px;text-align:center;font-weight:800}
+.sel{flex:none}
+details{margin-top:12px}
+details summary{cursor:pointer;color:var(--or2);font-weight:700;font-size:14px;padding:6px 0}
+details p,details li{font-size:13.5px;color:var(--mut)}
+details a{color:var(--ice)}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-90px);background:var(--tx);color:#121212;border-radius:12px;padding:9px 18px;font-weight:700;font-size:14px;transition:transform .25s;z-index:9;max-width:90%;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+@media(min-width:900px){main{max-width:880px}.opt span{font-size:15px}.rc.top .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="nx-public nx-sport"><div id="gfPrivacyGate" role="dialog" aria-modal="true" aria-labelledby="gfPrivacyTitle" style="position:fixed;inset:0;z-index:99999;background:rgba(4,10,7,.94);display:grid;place-items:center;padding:20px"><section style="width:min(100%,520px);background:#142019;border:1px solid #425646;border-radius:22px;padding:24px;color:#f4f7f2;box-shadow:0 24px 80px #0008"><div style="color:#b9ef73;font-size:12px;margin-bottom:10px">GROWFIT / حریم خصوصی</div><h2 id="gfPrivacyTitle" style="margin:0 0 12px">پیش از شروع، رضایت شما لازم است</h2><p style="color:#c2cec5;line-height:2;font-size:13px">این فرم پاسخ‌های ورزشی و برخی اطلاعات جسمانی را در حافظه همین مرورگر ذخیره می‌کند تا نتیجه و پیش‌نویس شما حفظ شود. داده‌ها به‌صورت خودکار به سرویس خارجی ارسال نمی‌شوند. در صورت انتخاب خودتان می‌توانید خروجی فرم را برای مربی ارسال کنید. این ابزار تشخیص یا درمان پزشکی نیست.</p><label style="display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:13px;line-height:1.9"><input id="gfPrivacyAgree" type="checkbox" style="width:auto;margin-top:5px"><span>توضیحات را خواندم و با ذخیره و پردازش پاسخ‌ها برای ارزیابی ورزشی و ارائه پیشنهاد تمرینی موافقم.</span></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="gfPrivacyAccept" type="button" disabled style="background:#b9ef73;color:#102016;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;opacity:.55">تأیید و ادامه</button><a href="/privacy.html" target="_blank" rel="noopener" style="color:#b9ef73;padding:12px">متن کامل حریم خصوصی</a><button id="gfPrivacyDecline" type="button" style="background:transparent;color:#d7e2d8;border:1px solid #536458;border-radius:12px;padding:12px 18px;font:inherit">بازگشت</button></div></section></div><script>(()=>{const key='gf_local_privacy_v1';try{if(localStorage.getItem(key)==='accepted'){document.getElementById('gfPrivacyGate').remove();return}}catch(e){}const c=document.getElementById('gfPrivacyAgree'),b=document.getElementById('gfPrivacyAccept'),g=document.getElementById('gfPrivacyGate');c.onchange=()=>{b.disabled=!c.checked;b.style.opacity=c.checked?'1':'.55'};b.onclick=()=>{if(!c.checked)return;try{localStorage.setItem(key,'accepted')}catch(e){alert('مرورگر اجازه ذخیره رضایت را نمی‌دهد.');return}g.remove()};document.getElementById('gfPrivacyDecline').onclick=()=>location.replace('/index.html')})();</script>
+<main>
+<header><svg viewBox="140 515 790 915" width="40" height="46" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6F432"/><stop offset="1" stop-color="#D7FA5E"/></linearGradient></defs><path fill="url(#lg)" fill-rule="evenodd" d="M535 523L925 742V1200L535 1421L146 1200V742Z M535 615L226 790V1155L535 1330L846 1155V790Z M788 815L535 668L277 805V1140L535 1273L748 1150V930L600 1005L670 1043V1105L535 1183L358 1085V862L535 762L708 858Z"/></svg><div><h1 id="ttl">تست انتخاب رشتهٔ ورزشی</h1><p id="sub">چند دقیقه وقت بگذار؛ بر اساس شرایط خودت پیشنهاد می‌گیری</p></div><button type="button" id="studio-public-theme" class="studio-public-theme" aria-label="تغییر تم" aria-pressed="false">◐</button></header>
+<div id="view"></div>
+</main>
+<div class="nav hide" id="nav"><div><button class="btn back ghost" id="bBack">قبلی</button><button class="btn pri" id="bNext">بعدی</button></div></div>
+<div id="toast"></div>
+<script>
+/*@SPDATA@*/
+/*@SPENGINE@*/
+(()=>{
+'use strict';
+const $=(s,e=document)=>e.querySelector(s);
+const FA='۰۱۲۳۴۵۶۷۸۹',fa=s=>String(s).replace(/\d/g,d=>FA[d]);
+const en=s=>String(s==null?'':s).replace(/[۰-۹]/g,d=>FA.indexOf(d)).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[٫,،]/g,'.');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',2600)};
+const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001F\u007F‎‏‪-‮]/g,'').replace(/\s+/g,' ').trim().slice(0,n);
+/* ---------- gym configuration: link hash first, then optional sports-config.json ---------- */
+const HP=new URLSearchParams(location.hash.replace(/^#/,''));
+const Q=new URLSearchParams(location.search);
+let CFG={gym:'',offered:{},custom:[],only:false};
+function parseCfg(o){
+ try{
+  if(!o||typeof o!=='object')return;
+  const c={gym:str(o.g,60),offered:{},custom:[],only:!!o.f};
+  (Array.isArray(o.x)?o.x:[]).slice(0,12).forEach(r=>{
+   if(!Array.isArray(r))return;const k=String(r[0]||'').replace(/[^a-z0-9]/g,'').slice(0,6),b=SPORT_BY[r[2]],n=str(r[1],40);
+   if(k&&/^x\d+$/.test(k)&&b&&n&&!SPORT_BY[k])c.custom.push({k,n,b:r[2]});
+  });
+  (Array.isArray(o.o)?o.o:[]).slice(0,60).forEach(r=>{
+   if(!Array.isArray(r))return;const k=String(r[0]||'');
+   if(!SPORT_BY[k]&&!c.custom.some(x=>x.k===k))return;
+   c.offered[k]={coach:str(r[1],40),days:str(r[2],60),time:str(r[3],30),note:str(r[4],120)};
+  });
+  CFG=c;
+ }catch(e){}
+}
+function b64json(s){try{let b=String(s).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))}catch(e){return null}}
+const sc=HP.get('sc');if(sc)parseCfg(b64json(sc));
+function applyCustom(){CFG.custom.forEach(x=>{const b=SPORT_BY[x.b];if(b&&!SPORT_BY[x.k])SPORT_BY[x.k]=Object.assign({},b,{k:x.k,n:x.n,custom:1})})}
+applyCustom();
+const GYM=CFG.gym;
+if(GYM){$('#ttl').textContent='تست انتخاب رشتهٔ ورزشی';$('#sub').textContent=GYM+' · پیشنهاد رشته بر اساس شرایط تو'}
+/* ---------- questions ---------- */
+const O=(a)=>a.map(x=>Array.isArray(x)?x:[x,x]);
+const STEPS=[
+ {t:'دربارهٔ تو',q:[
+  {id:'sex',type:'seg',l:'جنسیت',o:[['m','مرد'],['f','زن']],req:1},
+  {id:'age',type:'num',l:'سن',min:10,max:90,ph:'مثلاً ۲۸',req:1},
+  {id:'h',type:'num',l:'قد (سانتی‌متر)',min:100,max:230,ph:'مثلاً ۱۷۵',req:1},
+  {id:'w',type:'num',l:'وزن (کیلوگرم)',min:25,max:250,ph:'مثلاً ۷۵',req:1},
+  {id:'act',type:'seg',col:1,l:'فعالیت روزمرهٔ تو',o:[[1,'کم‌تحرک (بیشتر نشسته: پشت میز، رانندگی)'],[2,'سبک (کمی راه رفتن)'],[3,'متوسط (بیشتر ایستاده یا در حال حرکت)'],[4,'زیاد (کار فیزیکی سنگین)']],req:1},
+  {id:'exp',type:'seg',col:1,l:'سابقهٔ ورزش منظم',o:[['none','تقریباً هیچ'],['past','قبلاً داشته‌ام ولی الان نه'],['reg','الان منظم ورزش می‌کنم']],req:1}
+ ]},
+ {t:'هدف و انگیزه',q:[
+  {id:'g1',type:'seg',col:1,l:'مهم‌ترین هدف تو از ورزش',o:Object.keys(SP_GOALS).map(k=>[k,SP_GOALS[k][0]]),req:1},
+  {id:'g2',type:'seg',col:1,l:'هدف دوم (اختیاری)',o:[['none','ندارم']].concat(Object.keys(SP_GOALS).map(k=>[k,SP_GOALS[k][0]]))},
+  {id:'mot',type:'mot',l:'چقدر برایت مهم است که ورزش…',s:'از ۱ (اصلاً مهم نیست) تا ۵ (خیلی مهم). این پرسش‌ها از مقیاس انگیزهٔ ورزش (MPAM-R) الهام گرفته‌اند.'}
+ ]},
+ {t:'سلیقه و شخصیت ورزشی',q:[
+  {id:'soc',type:'scale',l:'ورزش را ترجیح می‌دهی',lo:'تنها و مستقل',hi:'تیمی و گروهی'},
+  {id:'cmp',type:'scale',l:'رقابت و مسابقه را',lo:'اصلاً دوست ندارم',hi:'خیلی دوست دارم'},
+  {id:'con',type:'seg',col:1,l:'تحمل برخورد بدنی',o:[[1,'هیچ برخوردی نمی‌خواهم'],[2,'برخورد تصادفی و کم'],[3,'برخورد متوسط'],[4,'برخورد جدی برایم مشکلی نیست'],[5,'دوست دارم مبارزه کنم']]},
+  {id:'out',type:'scale',l:'محیط ورزش',lo:'سالن و سرپوشیده',hi:'فضای باز و طبیعت'},
+  {id:'tec',type:'scale',l:'یادگیری مهارت و تکنیک',lo:'ساده و سرراست',hi:'عاشق یادگیری فنی'},
+  {id:'int',type:'scale',l:'شدت تمرین دلخواه',lo:'ملایم و آرام',hi:'خیلی سخت'},
+  {id:'swim',type:'seg',l:'شنا بلدی؟',o:[['no','نه'],['basic','کمی'],['good','بله، خوب']]},
+  {id:'like',type:'sports',l:'کدام ورزش‌ها را قبلاً امتحان کرده‌ای و دوست داشتی؟',s:'اختیاری؛ همین علاقه‌ها در پیشنهادها اثر مثبت دارد.'},
+  {id:'never',type:'sports',l:'کدام ورزش‌ها را به‌هیچ‌وجه نمی‌خواهی؟',s:'اختیاری؛ این ورزش‌ها از فهرست پیشنهاد حذف می‌شوند.'}
+ ]},
+ {t:'آمادگی بدنی (آزمون‌های ساده)',q:[
+  {id:'info1',type:'html',h:'<div class="info">این چهار آزمون ساده را فقط اگر مشکل پزشکی نداری و با احتیاط انجام بده. اگر مطمئن نیستی، گزینهٔ پایین‌ترِ منطقی را بزن؛ به‌جای دقت زیاد، صادق باش.</div>'},
+  {id:'pu',type:'seg',col:1,l:'شنای سوئدی پشت سر هم (در صورت نیاز با زانو)',o:[[0,'نمی‌توانم'],[1,'۱ تا ۵ تکرار'],[2,'۶ تا ۱۵ تکرار'],[3,'۱۶ تا ۳۰ تکرار'],[4,'بیش از ۳۰ تکرار']]},
+  {id:'jog',type:'seg',col:1,l:'چند دقیقه بدون توقف می‌توانی آهسته بدوی؟',o:[[0,'نمی‌توانم'],[1,'کمتر از ۳ دقیقه'],[2,'۳ تا ۱۰ دقیقه'],[3,'۱۰ تا ۳۰ دقیقه'],[4,'بیش از ۳۰ دقیقه']]},
+  {id:'reach',type:'seg',col:1,l:'ایستاده، با زانوی صاف، خم شو؛ تا کجا می‌رسی؟',o:[[0,'به زانو یا بالاتر'],[1,'تا ساق یا مچ پا'],[2,'کف دست به زمین می‌رسد']]},
+  {id:'bal',type:'seg',col:1,l:'روی یک پا با چشم باز چقدر می‌ایستی؟',o:[[0,'کمتر از ۱۰ ثانیه'],[1,'۱۰ تا ۳۰ ثانیه'],[2,'بیش از ۳۰ ثانیه']]}
+ ]},
+ {t:'سلامت و ایمنی',q:[
+  {id:'info2',type:'html',h:'<div class="note">پاسخ‌های این بخش فقط روی همین گوشی می‌ماند و جایی ارسال نمی‌شود. فقط رشتهٔ انتخابی تو به فرم منتقل می‌شود.</div>'},
+  {id:'parq',type:'parq',l:'پرسش‌های ایمنی (الهام‌گرفته از PAR-Q+)'},
+  {id:'pain',type:'multi',l:'کدام قسمت‌ها درد یا سابقهٔ آسیب دارند؟',o:[['kn','زانو'],['bk','کمر'],['sh','شانه'],['nk','گردن'],['an','مچ پا'],['wr','مچ دست'],['el','آرنج']]},
+  {id:'cond',type:'multi',l:'شرایط خاص',o:[['asthma','آسم یا مشکل تنفسی'],['bp','فشار خون یا مشکل قلبی'],['diab','دیابت'],['osteo','پوکی استخوان'],['preg','بارداری (فقط بانوان)']]}
+ ]},
+ {t:'شرایط عملی',q:[
+  {id:'days',type:'seg',l:'چند روز در هفته وقت داری؟',o:[['2','۱ تا ۲ روز'],['4','۳ تا ۴ روز'],['6','۵ روز یا بیشتر']]},
+  {id:'mins',type:'seg',l:'مدت هر جلسه',o:[['30','حدود ۳۰ دقیقه'],['45','۴۵ دقیقه'],['60','۶۰ دقیقه'],['90','۹۰ دقیقه یا بیشتر']]},
+  {id:'budget',type:'seg',l:'بودجهٔ ماهانهٔ ورزش',o:[['low','کم'],['mid','متوسط'],['high','مهم نیست']]},
+  {id:'places',type:'multi',l:'به کدام محل‌ها دسترسی داری؟',o:Object.keys(SP_PLACE).map(k=>[k,SP_PLACE[k]]),s:'می‌توانی چند مورد انتخاب کنی.'}
+ ]}
+];
+const PARQ=['پزشک گفته مشکل قلبی داری یا فقط با اجازهٔ او ورزش کنی؟','هنگام فعالیت بدنی یا در استراحت درد یا فشار در قفسهٔ سینه احساس می‌کنی؟','سرگیجه شدید داری یا تا حالا هنگام ورزش از حال رفته‌ای؟','مشکل استخوان یا مفصل داری که با ورزش بدتر شود؟','برای فشار خون یا قلب دارو مصرف می‌کنی؟','بیماری مزمن دیگری یا دلیل دیگری هست که نباید ورزش کنی؟'];
+/* ---------- state ---------- */
+const KEY='gf_sport_ans_v1';
+let A={},step=-1,RES=null;
+try{const o=JSON.parse(LS.get(KEY)||'null');if(o&&typeof o==='object'){A=o.a||{};step=-1}}catch(e){}
+const save=()=>LS.set(KEY,JSON.stringify({a:A}));
+const SPN=()=>Object.keys(SPORT_BY).map(k=>SPORT_BY[k]);
+/* ---------- render ---------- */
+function opt(name,v,label,type,checked){return `<label class="opt"><input type="${type}" name="${name}" value="${esc(v)}"${checked?' checked':''}><span>${esc(label)}</span></label>`}
+function renderQ(q){
+ const v=A[q.id];
+ let h='';
+ if(q.type==='html')return q.h;
+ if(q.type==='num'){h=`<input type="text" inputmode="decimal" id="q_${q.id}" placeholder="${esc(q.ph||'')}" value="${v==null?'':esc(fa(v))}" autocomplete="off">`}
+ else if(q.type==='seg'){h=`<div class="opts${q.col?' col':''}">${q.o.map(o=>opt(q.id,o[0],o[1],'radio',String(v)===String(o[0]))).join('')}</div>`}
+ else if(q.type==='scale'){h=`<div class="scale">${[1,2,3,4,5].map(n=>opt(q.id,n,fa(n),'radio',String(v)===String(n))).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div>`}
+ else if(q.type==='multi'){const a=A[q.id]||[];h=`<div class="opts">${q.o.filter(o=>!(o[0]==='preg'&&A.sex!=='f')).map(o=>opt(q.id,o[0],o[1],'checkbox',a.indexOf(o[0])>=0)).join('')}</div>`}
+ else if(q.type==='mot'){const m=A.mot||{};h=SP_MOT.map(([k,t])=>`<div class="f" style="margin-bottom:14px"><label class="l" style="font-weight:600;font-size:14.5px">${esc(t)}</label><div class="scale">${[1,2,3,4,5].map(n=>opt('mot_'+k,n,fa(n),'radio',String(m[k])===String(n))).join('')}</div></div>`).join('')}
+ else if(q.type==='parq'){const a=A.parq||[];h=PARQ.map((t,i)=>`<div class="f" style="margin-bottom:14px"><label class="l" style="font-weight:600;font-size:14.5px">${fa(i+1)}. ${esc(t)}</label><div class="opts">${opt('pq'+i,'n','خیر','radio',a[i]==='n')}${opt('pq'+i,'y','بله','radio',a[i]==='y')}</div></div>`).join('')}
+ else if(q.type==='sports'){
+  const a=A[q.id]||[],by={};SPN().forEach(s=>{(by[s.cat]=by[s.cat]||[]).push(s)});
+  h=Object.keys(SP_CAT).filter(c=>by[c]).map(c=>`<div class="grp"><b>${esc(SP_CAT[c])}</b><div class="opts pill">${by[c].map(s=>opt(q.id,s.k,s.ic+' '+s.n,'checkbox',a.indexOf(s.k)>=0)).join('')}</div></div>`).join('');
+ }
+ return `<div class="f" data-q="${q.id}"><label class="l">${esc(q.l)}${q.s?`<small>${esc(q.s)}</small>`:''}</label>${h}<div class="err"></div></div>`;
+}
+function intro(){
+ const n=SPN().length;
+ return `<div class="card"><h2>رشتهٔ مناسب تو کدام است؟</h2><p style="color:var(--mut);font-size:14.5px;margin-top:6px">با چند پرسش دربارهٔ بدن، هدف، سلیقه، سلامت و شرایطت، از میان ${fa(n)} رشتهٔ ورزشی فهرستی مرتب‌شده پیشنهاد می‌گیری. بعد از انتخاب یکی از آن‌ها، فرم اطلاعات را پر می‌کنی و برای مربی می‌فرستی.</p>
+ <ul class="why" style="margin-top:12px"><li>حدود ${fa(5)} دقیقه طول می‌کشد</li><li>پیشنهاد است، نه تجویز؛ تصمیم نهایی با خودت و مربی است</li><li>پاسخ‌ها روی همین گوشی می‌ماند و جایی ارسال نمی‌شود</li></ul></div>
+ ${GYM?`<div class="info">این تست برای باشگاه <b style="color:var(--tx)">${esc(GYM)}</b> آماده شده است${Object.keys(CFG.offered).length?`؛ رشته‌هایی که در باشگاه برگزار می‌شوند با نام مربی، روز و ساعت نشان داده می‌شوند`:''}.</div>`:''}
+ ${Object.keys(A).length?`<div class="info">پاسخ‌های قبلی تو روی همین گوشی ذخیره است. می‌توانی ادامه بدهی یا از اول شروع کنی.</div>`:''}`;
+}
+function draw(){
+ const v=$('#view'),nav=$('#nav');
+ if(step<0){
+  v.innerHTML=intro();nav.classList.remove('hide');$('#bBack').classList.add('hide');
+  $('#bNext').textContent=Object.keys(A).length?'ادامهٔ تست':'شروع تست';
+  if(Object.keys(A).length)v.innerHTML+=`<button class="btn ghost sm" style="width:100%" id="bReset">شروع از اول و پاک کردن پاسخ‌ها</button>`;
+  const r=$('#bReset');if(r)r.onclick=()=>{A={};LS.del(KEY);draw()};
+  return;
+ }
+ if(step>=STEPS.length){return result()}
+ const S=STEPS[step];
+ v.innerHTML=`<div class="prog">${STEPS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><div class="stepname">مرحلهٔ ${fa(step+1)} از ${fa(STEPS.length)} · ${esc(S.t)}</div><div class="card">${S.q.map(renderQ).join('')}</div>`;
+ nav.classList.remove('hide');$('#bBack').classList.remove('hide');
+ $('#bNext').textContent=step===STEPS.length-1?'دیدن پیشنهادها':'بعدی';
+}
+/* ---------- collect and validate ---------- */
+function collect(S){
+ let ok=true;
+ S.q.forEach(q=>{
+  if(q.type==='html')return;
+  const box=$('[data-q="'+q.id+'"]'),err=box&&$('.err',box);let bad='';
+  if(q.type==='num'){
+   const raw=en(($('#q_'+q.id)||{}).value||'').trim(),n=parseFloat(raw);
+   if(raw===''||isNaN(n)){if(q.req)bad='این مورد را وارد کن'}else if(n<q.min||n>q.max)bad='عدد باید بین '+fa(q.min)+' تا '+fa(q.max)+' باشد';else A[q.id]=Math.round(n*10)/10;
+  }else if(q.type==='seg'||q.type==='scale'){
+   const r=document.querySelector('input[name="'+q.id+'"]:checked');
+   if(r)A[q.id]=/^-?\d+$/.test(r.value)?+r.value:r.value;else if(q.req)bad='یکی را انتخاب کن';
+  }else if(q.type==='multi'||q.type==='sports'){
+   A[q.id]=[...document.querySelectorAll('input[name="'+q.id+'"]:checked')].map(x=>x.value);
+  }else if(q.type==='mot'){
+   const m={};SP_MOT.forEach(([k])=>{const r=document.querySelector('input[name="mot_'+k+'"]:checked');m[k]=r?+r.value:3});A.mot=m;
+  }else if(q.type==='parq'){
+   const a=[];let miss=0;PARQ.forEach((_,i)=>{const r=document.querySelector('input[name="pq'+i+'"]:checked');a.push(r?r.value:'');if(!r)miss++});A.parq=a;
+   if(miss)bad='به همهٔ پرسش‌های ایمنی پاسخ بده';
+  }
+  if(box)box.classList.toggle('bad',!!bad);if(err)err.textContent=bad;if(bad)ok=false;
+ });
+ if(step===2){const l=A.like||[],n=A.never||[];if(l.some(k=>n.indexOf(k)>=0)){ok=false;toast('یک ورزش نمی‌تواند هم در «دوست دارم» باشد هم در «نمی‌خواهم»')}}
+ save();
+ return ok;
+}
+/* ---------- result ---------- */
+function ringSvg(p){const r=28,C=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="${r}" fill="none" stroke="#353535" stroke-width="7"/><circle cx="34" cy="34" r="${r}" fill="none" stroke="url(#rgr)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*p/100).toFixed(1)} ${C.toFixed(1)}"/><defs><linearGradient id="rgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#C6F432"/></linearGradient></defs></svg><div>${fa(p)}</div></div>`}
+function sched(o){
+ if(!o)return '';
+ const bits=[o.coach&&'مربی: <b>'+esc(o.coach)+'</b>',o.days&&'روزها: <b>'+esc(o.days)+'</b>',o.time&&'ساعت: <b>'+esc(o.time)+'</b>'].filter(Boolean);
+ return `<div class="sch">📍 کلاس این رشته در باشگاه برگزار می‌شود${bits.length?'<br>'+bits.join(' · '):''}${o.note?'<br>'+esc(o.note):''}</div>`;
+}
+function topCard(r,i){
+ const s=r.s;
+ return `<div class="card rc top"><div class="hd"><div class="rk">${fa(i+1)}</div><div class="ic">${s.ic}</div><div class="ti"><b>${esc(s.n)}</b><span>${esc(SP_CAT[s.cat]||'')}</span></div>${ringSvg(r.score)}</div>
+ <span class="lab">${spLabel(r.score)}</span>
+ <p style="margin-top:10px;font-size:14.5px;color:var(--mut)">${esc(s.d)}</p>
+ ${r.why.length?`<ul class="why">${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ ${r.warn.length?`<ul class="why w">${r.warn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ ${sched(r.off)}
+ <div class="more"><b>شروع پیشنهادی:</b> ${esc(s.s)}<br><b>مکمل خوب:</b> ${esc(s.m)}</div>
+ <button class="btn pri" style="width:100%;margin-top:14px" data-pick="${s.k}">انتخاب «${esc(s.n)}» و رفتن به فرم</button></div>`;
+}
+function rowOf(r){
+ const s=r.s;
+ return `<div class="row"><div class="ic">${s.ic}</div><div class="ti"><b>${esc(s.n)}</b>${r.off?` <span class="chip">در باشگاه</span>`:''}<small>${esc(SP_CAT[s.cat]||'')} · ${spLabel(r.score)}</small><div class="bar"><i style="width:${r.score}%"></i></div></div><div class="pct">${fa(r.score)}٪</div><button class="btn sm ghost sel" data-pick="${s.k}">انتخاب</button></div>`;
+}
+function result(){
+ const v=$('#view');
+ RES=spRank(A,{offered:CFG.offered,only:CFG.only});
+ const L=RES.list,M=RES.metrics;
+ $('#nav').classList.add('hide');
+ const bmi=M.bmi?M.bmi.toFixed(1):'';
+ const fl=M.fit>=3.4?'خوب':M.fit>=2.2?'متوسط':'پایین (شروع تدریجی)';
+ const warn=[];
+ if(RES.parqYes)warn.push('به '+fa(RES.parqYes)+' پرسش ایمنی «بله» گفته‌ای؛ قبل از شروع هر ورزشی با پزشک یا متخصص طب ورزشی مشورت کن.');
+ if((A.age||30)<18)warn.push('زیر ۱۸ سال هستی؛ انتخاب رشته و شدت تمرین را با والدین و مربی مشورت کن.');
+ if(!L.length){v.innerHTML='<div class="card"><h2>رشته‌ای پیدا نشد</h2><p style="color:var(--mut)">با پاسخ‌های فعلی هیچ رشته‌ای باقی نماند. «نمی‌خواهم»ها یا تحمل برخورد را بازبینی کن.</p></div><button class="btn pri" id="bEdit" style="width:100%">ویرایش پاسخ‌ها</button>';$('#bEdit').onclick=()=>{step=0;draw()};return}
+ v.innerHTML=`<div class="hero"><h2>پیشنهادهای تو</h2><p>${fa(L.length)} رشته مرتب‌شده بر اساس تناسب با پاسخ‌هایت</p></div>
+ ${warn.map(w=>`<div class="note">${esc(w)}</div>`).join('')}
+ <div class="info">آمادگی بدنی تو: <b style="color:var(--tx)">${fl}</b>${bmi?` · شاخص توده بدنی: <b style="color:var(--tx)">${fa(bmi.replace('.','٫'))}</b>`:''}. درصدها نشان‌دهندهٔ تناسب با پاسخ‌های توست، نه احتمال موفقیت. نتیجه پیشنهاد است و تجویز پزشکی یا مربیگری نیست.</div>
+ ${L.slice(0,3).map(topCard).join('')}
+ ${L.length>3?`<div class="card"><h2>سایر پیشنهادها</h2><div id="rest">${L.slice(3,10).map(rowOf).join('')}</div>${L.length>10?`<button class="btn ghost sm" id="bAll" style="width:100%;margin-top:10px">نمایش همهٔ رشته‌ها (${fa(L.length-10)} مورد دیگر)</button>`:''}</div>`:''}
+ <div class="stack" style="display:grid;gap:10px"><button class="btn ghost" id="bEdit">ویرایش پاسخ‌ها</button><button class="btn ghost" id="bSkip">بدون انتخاب رشته به فرم می‌روم</button></div>
+ <details><summary>این پیشنهادها چطور محاسبه می‌شوند؟</summary>
+  <p>هر رشته یک «پروفایل» ۱۷ بعدی دارد (استقامت، قدرت، توان، چابکی، انعطاف، تعادل، تمرکز، تیمی بودن، رقابت، برخورد، فشار روی مفاصل، هزینه، فضای باز، آب، دشواری فنی، رشد عضله و مصرف انرژی). پاسخ‌های تو با آن مقایسه می‌شود:</p>
+  <ul><li>هدف تو و انگیزه‌ها (۵۴٪): هم‌خوانی ویژگی‌های رشته با هدف و انگیزه‌ات.</li><li>سلیقه (۲۸٪): تنها یا گروهی، رقابت، برخورد، محیط، سختی فنی و شدت.</li><li>شرایط عملی (۱۸٪): دسترسی به محل، بودجه.</li><li>سپس برای مشکلات مفصلی، بیماری، سن، اضافه‌وزن، بارداری و مبتدی بودن، امتیاز کم می‌شود؛ ورزش‌های محبوب تو و کلاس‌های باشگاه کمی بیشتر امتیاز می‌گیرند.</li></ul>
+  <p>اصول علمی پشت این طراحی: ۱) تداوم ورزش بیشتر از «استعداد» به لذت، احساس توانمندی و ارتباط اجتماعی وابسته است
+  (<a href="https://ijbnpa.biomedcentral.com/articles/10.1186/1479-5868-9-78" rel="noopener noreferrer" target="_blank">مرور نظام‌مند نظریهٔ خودتعیین‌گری در ورزش</a>)؛
+  ۲) انگیزه‌های ورزش (تناسب، ظاهر، چالش، اجتماعی، لذت) با مقیاس MPAM-R سنجیده می‌شوند
+  (<a href="https://selfdeterminationtheory.org/motives-for-physical-activity-measure-revised/" rel="noopener noreferrer" target="_blank">معرفی مقیاس</a>)؛
+  ۳) در تشخیص استعداد ورزشی، ترکیب ویژگی‌های بدنی، فیزیولوژیک و روان‌شناختی بهتر از یک شاخص تنهاست و هیچ آزمونی آینده را قطعی پیش‌بینی نمی‌کند
+  (<a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10772031/" rel="noopener noreferrer" target="_blank">مرور نظام‌مند</a>)؛
+  ۴) غربالگری ایمنی با الهام از پرسشنامهٔ PAR-Q+ انجام می‌شود.</p></details>`;
+ v.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pick(b.dataset.pick));
+ const all=$('#bAll');if(all)all.onclick=()=>{$('#rest').innerHTML=L.slice(3).map(rowOf).join('');all.remove();v.querySelectorAll('#rest [data-pick]').forEach(b=>b.onclick=()=>pick(b.dataset.pick))};
+ $('#bEdit').onclick=()=>{step=0;draw();scrollTo(0,0)};
+ $('#bSkip').onclick=()=>go('');
+ scrollTo(0,0);
+}
+function go(k){
+ const rec=(RES&&RES.list||[]).slice(0,3).map(r=>r.k).join(',');
+ const u=new URL('form.html',location.href),p=new URLSearchParams(location.search);
+ if(k){p.set('sp',k);p.set('spn',(SPORT_BY[k]||{}).n||'');if(rec)p.set('sr',rec)}
+ u.search=p.toString();
+ const h=new URLSearchParams();['bp','bk','bc'].forEach(x=>{const v=HP.get(x);if(v)h.set(x,v)});
+ u.hash=h.toString();
+ if(k)LS.set('gf_sport_pick',JSON.stringify({k,t:Date.now()}));
+ location.href=u.toString();
+}
+function pick(k){
+ const s=SPORT_BY[k];if(!s)return;
+ if(!confirm('رشتهٔ «'+s.n+'» انتخاب شود و به فرم بروی؟'))return;
+ go(k);
+}
+$('#bNext').onclick=()=>{
+ if(step<0){step=0;draw();scrollTo(0,0);return}
+ if(!collect(STEPS[step])){const b=document.querySelector('.f.bad');if(b)b.scrollIntoView({block:'center',behavior:'smooth'});return}
+ step++;draw();scrollTo(0,0);
+};
+$('#bBack').onclick=()=>{if(step>=0){if(!(step<STEPS.length))return;collect(STEPS[step]);step--;draw();scrollTo(0,0)}};
+/* optional file config (uploaded next to this page) */
+if(!sc&&/^https?:/.test(location.protocol)){fetch('sports-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){parseCfg(o);applyCustom();if(CFG.gym){$('#sub').textContent=CFG.gym+' · پیشنهاد رشته بر اساس شرایط تو'}}}).catch(()=>{})}
+draw();
+})();
+</script>
+<script>(()=>{const b=document.getElementById('studio-public-theme');if(!b)return;let light=false;try{light=JSON.parse(localStorage.getItem('growfit_next_ui')||'{}').light===true}catch(e){}const apply=()=>{document.documentElement.classList.toggle('next-light',light);b.setAttribute('aria-pressed',String(light))};b.addEventListener('click',()=>{light=!light;try{const p=JSON.parse(localStorage.getItem('growfit_next_ui')||'{}');localStorage.setItem('growfit_next_ui',JSON.stringify({...p,light}))}catch(e){}apply()});apply()})();</script></body>
+</html>

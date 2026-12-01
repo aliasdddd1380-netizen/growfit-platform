@@ -1,0 +1,31 @@
+{
+  "total": 6,
+  "passed": 6,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "timer API is installed on the GrowFit action object",
+      "status": "PASS"
+    },
+    {
+      "name": "start set records stopwatch start and execution snapshot",
+      "status": "PASS"
+    },
+    {
+      "name": "second concurrent set is rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "end set writes measured energyTiming in engine schema",
+      "status": "PASS"
+    },
+    {
+      "name": "starting next set closes previous rest into measured restOverrides",
+      "status": "PASS"
+    },
+    {
+      "name": "manual timing writes estimated energyTiming and does not claim measurement",
+      "status": "PASS"
+    }
+  ]
+}

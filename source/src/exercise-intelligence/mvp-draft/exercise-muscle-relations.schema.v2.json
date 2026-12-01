@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise-muscle-relations.schema.v2.json",
+  "title": "GrowFit Exercise Muscle Relations Catalog v2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "relationVersion",
+    "status",
+    "totalRelations",
+    "relations"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "2.0.0"
+    },
+    "relationVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft_not_runtime_active",
+        "reviewed_not_runtime_active",
+        "runtime_active"
+      ]
+    },
+    "totalRelations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exerciseCatalogVersion": {
+      "type": "string"
+    },
+    "variantCatalogVersion": {
+      "type": "string"
+    },
+    "muscleRegistryVersion": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "exercise-muscle-relation.schema.v2.json"
+      }
+    }
+  }
+}

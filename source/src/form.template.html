@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D0D0D">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; form-action 'none'; base-uri 'none'">
+<title>فرم اطلاعات گروفیت</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0f'/%3E%3Cpath d='M32 10l22 12v20L32 54 10 42V22z' fill='none' stroke='%23ff5a6a' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+/*@THEME@*/
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;color:var(--tx);font:16px/1.75 var(--font);background:radial-gradient(1100px 560px at 90% -8%,rgba(198,244,50,.38),transparent 62%),radial-gradient(900px 520px at -10% 105%,rgba(198,244,50,.28),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+body{padding:env(safe-area-inset-top) 0 0}
+main{max-width:640px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+header{display:flex;align-items:center;gap:12px;padding:18px 0 6px}
+header svg{flex:none}
+header h1{font-size:21px;font-weight:800}
+header p{color:var(--mut);font-size:13px}
+.prog{display:flex;gap:6px;margin:14px 0 4px}
+.prog i{flex:1;height:5px;border-radius:9px;background:var(--s3);transition:background .25s}
+.prog i.on{background:var(--grad)}
+.stepname{color:var(--mut);font-size:13px;margin:6px 0 14px}
+.step{display:none;animation:in .25s ease}
+.step.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px}
+.f{margin-bottom:14px}.f:last-child{margin-bottom:0}
+label.l{display:block;font-weight:700;margin-bottom:6px;font-size:15px}
+label.l small{color:var(--mut);font-weight:400;font-size:12.5px}
+input[type=text],input[type=tel],input[type=time],textarea,select{width:100%;background:var(--s2);color:var(--tx);border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;font:inherit;font-size:16px;outline:none;min-height:50px}
+input:focus,textarea:focus{border-color:var(--or)}
+textarea{resize:vertical;min-height:76px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.opts{display:grid;gap:9px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:block;background:var(--s2);border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;font-size:15px;transition:.15s}
+.opt input:checked+span{border-color:var(--or);background:rgba(198,244,50,.2);font-weight:700}
+.opt input:focus-visible+span{outline:2px solid var(--or);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chips .opt span{display:flex;align-items:center;gap:8px;padding:10px 13px}
+.chips .opt b{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--s3);align-items:center;justify-content:center;font-size:12.5px}
+.chips .opt input:checked+span b{background:var(--or);color:#fff}
+.err{color:var(--err);font-size:13px;margin-top:5px;min-height:0}
+.f.bad input,.f.bad textarea,.f.bad .opt span{border-color:var(--err)}
+.note{background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.35);color:#ffd27a;border-radius:13px;padding:10px 13px;font-size:13.5px;margin-bottom:14px}
+.info{background:var(--s2);border-radius:13px;padding:10px 13px;font-size:13.5px;color:var(--mut);margin-bottom:14px}
+.nav{position:fixed;inset-inline:0;bottom:0;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:18px 16px calc(14px + env(safe-area-inset-bottom));z-index:5}
+.nav div{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.btn{flex:1;border:0;border-radius:15px;padding:15px 16px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:var(--s3);cursor:pointer;min-height:54px}
+.btn.pri{background:var(--grad)}
+.btn.sm{padding:10px 12px;font-size:14px;min-height:44px;font-weight:700}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--tx)}
+.btn.back{flex:0 0 38%}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv:last-child{border:0}
+.kv span{color:var(--mut);flex:none}
+.kv b{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.kv a{color:var(--or);font-size:13px;margin-inline-start:8px;cursor:pointer;text-decoration:underline}
+.done{text-align:center;padding:26px 8px 8px}
+.done .ok{width:74px;height:74px;border-radius:50%;background:rgba(61,220,151,.14);border:2px solid var(--ok);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+.done h2{font-size:22px;margin-bottom:6px}
+.done p{color:var(--mut)}
+.stack{display:grid;gap:10px;margin-top:14px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-90px);background:var(--tx);color:var(--bg);border-radius:12px;padding:9px 18px;font-weight:700;font-size:14px;transition:transform .25s;z-index:9;max-width:90%;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.hide{display:none!important}
+.foot{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
+@media (prefers-reduced-motion:reduce){.step{animation:none}#toast{transition:none}}
+</style>
+</head>
+<body class="nx-public nx-intake"><div id="gfPrivacyGate" role="dialog" aria-modal="true" aria-labelledby="gfPrivacyTitle" style="position:fixed;inset:0;z-index:99999;background:rgba(4,10,7,.94);display:grid;place-items:center;padding:20px"><section style="width:min(100%,520px);background:#142019;border:1px solid #425646;border-radius:22px;padding:24px;color:#f4f7f2;box-shadow:0 24px 80px #0008"><div style="color:#b9ef73;font-size:12px;margin-bottom:10px">GROWFIT / حریم خصوصی</div><h2 id="gfPrivacyTitle" style="margin:0 0 12px">پیش از شروع، رضایت شما لازم است</h2><p style="color:#c2cec5;line-height:2;font-size:13px">این فرم پاسخ‌های ورزشی و برخی اطلاعات جسمانی را در حافظه همین مرورگر ذخیره می‌کند تا نتیجه و پیش‌نویس شما حفظ شود. داده‌ها به‌صورت خودکار به سرویس خارجی ارسال نمی‌شوند. در صورت انتخاب خودتان می‌توانید خروجی فرم را برای مربی ارسال کنید. این ابزار تشخیص یا درمان پزشکی نیست.</p><label style="display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:13px;line-height:1.9"><input id="gfPrivacyAgree" type="checkbox" style="width:auto;margin-top:5px"><span>توضیحات را خواندم و با ذخیره و پردازش پاسخ‌ها برای ارزیابی ورزشی و ارائه پیشنهاد تمرینی موافقم.</span></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="gfPrivacyAccept" type="button" disabled style="background:#b9ef73;color:#102016;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;opacity:.55">تأیید و ادامه</button><a href="/privacy.html" target="_blank" rel="noopener" style="color:#b9ef73;padding:12px">متن کامل حریم خصوصی</a><button id="gfPrivacyDecline" type="button" style="background:transparent;color:#d7e2d8;border:1px solid #536458;border-radius:12px;padding:12px 18px;font:inherit">بازگشت</button></div></section></div><script>(()=>{const key='gf_local_privacy_v1';try{if(localStorage.getItem(key)==='accepted'){document.getElementById('gfPrivacyGate').remove();return}}catch(e){}const c=document.getElementById('gfPrivacyAgree'),b=document.getElementById('gfPrivacyAccept'),g=document.getElementById('gfPrivacyGate');c.onchange=()=>{b.disabled=!c.checked;b.style.opacity=c.checked?'1':'.55'};b.onclick=()=>{if(!c.checked)return;try{localStorage.setItem(key,'accepted')}catch(e){alert('مرورگر اجازه ذخیره رضایت را نمی‌دهد.');return}g.remove()};document.getElementById('gfPrivacyDecline').onclick=()=>location.replace('/index.html')})();</script>
+<main>
+<header>
+ <svg viewBox="140 515 790 915" width="38" height="38" aria-hidden="true"><path fill="#C6F432" fill-rule="evenodd" d="M535 523L925 742V1200L535 1421L146 1200V742Z M535 615L226 790V1155L535 1330L846 1155V790Z M788 815L535 668L277 805V1140L535 1273L748 1150V930L600 1005L670 1043V1105L535 1183L358 1085V862L535 762L708 858Z"/></svg>
+ <div><h1>فرم اطلاعات گروفیت</h1><p id="forwho">اطلاعاتت را بنویس تا مربی برنامهٔ مناسب تو را بسازد</p></div>
+<button type="button" id="studio-public-theme" class="studio-public-theme" aria-label="تغییر تم" aria-pressed="false">◐</button></header>
+
+<div class="card hide" id="spBanner" style="border-color:rgba(198,244,50,.5)"></div>
+<div id="wizard">
+ <div class="prog" id="prog"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="stepname" id="stepname"></div>
+ <div class="note hide" id="prefillNote">اطلاعات آخرین فرمت پر شده است. فقط چیزهایی را که عوض شده اصلاح کن، مثل وزن و دورها.</div>
+
+ <section class="step" data-step="1">
+  <div class="card">
+   <div class="f" data-f="name"><label class="l" for="name">نام و نام خانوادگی</label><input type="text" id="name" autocomplete="name" maxlength="60"><div class="err"></div></div>
+   <div class="f" data-f="phone"><label class="l" for="phone">شماره موبایل <small>(اختیاری)</small></label><input type="tel" id="phone" inputmode="tel" placeholder="09..." dir="ltr" style="text-align:right" autocomplete="tel"><div class="err"></div></div>
+   <div class="f" data-f="sex"><label class="l">جنسیت</label><div class="row2">
+    <label class="opt"><input type="radio" name="sex" value="m"><span>مرد</span></label>
+    <label class="opt"><input type="radio" name="sex" value="f"><span>زن</span></label></div><div class="err"></div></div>
+  </div>
+  <div class="card">
+   <div class="g3">
+    <div class="f" data-f="age"><label class="l" for="age">سن</label><input type="text" id="age" inputmode="decimal" placeholder="سال"><div class="err"></div></div>
+    <div class="f" data-f="height"><label class="l" for="height">قد</label><input type="text" id="height" inputmode="decimal" placeholder="cm"><div class="err"></div></div>
+    <div class="f" data-f="weight"><label class="l" for="weight">وزن</label><input type="text" id="weight" inputmode="decimal" placeholder="kg"><div class="err"></div></div>
+   </div>
+   <p class="info" style="margin:12px 0 0">می‌توانی عددها را فارسی یا انگلیسی بنویسی.</p>
+  </div>
+  <div class="card hide" id="pkgCard">
+   <div class="f"><label class="l" for="pkg">پلن مورد نظر <small>(اختیاری)</small></label><select id="pkg"></select></div>
+   <div class="f"><label class="l" for="code">کد تخفیف <small>(اگر داری)</small></label><input type="text" id="code" dir="ltr" maxlength="24" style="text-align:right" autocomplete="off"><p class="info" style="margin:6px 0 0">کد را مربی بررسی می‌کند. قیمت نهایی را مربی اعلام می‌کند.</p></div>
+  </div>
+ </section>
+
+ <section class="step" data-step="2">
+  <div class="card">
+   <p class="info">اگر دور بدنت را اندازه نگرفته‌ای، خالی بگذار و بعداً با مربی هماهنگ کن. متر را روی پوست و بدون فشار بگیر.</p>
+   <div class="g3">
+    <div class="f" data-f="waist"><label class="l" for="waist">دور کمر</label><input type="text" id="waist" inputmode="decimal" placeholder="cm"><div class="err"></div></div>
+    <div class="f" data-f="hip"><label class="l" for="hip">دور باسن</label><input type="text" id="hip" inputmode="decimal" placeholder="cm"><div class="err"></div></div>
+    <div class="f" data-f="neck"><label class="l" for="neck">دور گردن</label><input type="text" id="neck" inputmode="decimal" placeholder="cm"><div class="err"></div></div>
+   </div>
+  </div>
+  <div class="card"><div class="f"><label class="l">فعالیت روزانه بدون احتساب ورزش</label><div class="opts" id="actOpts"></div></div></div>
+  <div class="card"><div class="f"><label class="l">هدفت چیست؟</label><div class="opts" id="goalOpts"></div></div></div>
+  <div class="card"><div class="f"><label class="l">سطح استرس روزانه</label><div class="row2" style="grid-template-columns:1fr 1fr 1fr" id="stressOpts"></div></div></div>
+ </section>
+
+ <section class="step" data-step="3">
+  <div class="card">
+   <div class="f"><label class="l" for="trainHist">سابقهٔ تمرینی</label><textarea id="trainHist" placeholder="مثلاً: ۲ سال باشگاه، هفته‌ای ۳ روز"></textarea></div>
+   <div class="f"><label class="l" for="dietHist">سابقهٔ رژیم</label><textarea id="dietHist" placeholder="مثلاً: سال قبل رژیم کم‌کالری گرفتم"></textarea></div>
+   <div class="f"><label class="l" for="job">شغل <small>(اگر شاغلی)</small></label><input type="text" id="job" maxlength="120" placeholder="مثلاً: کارمند اداری، پشت میز"></div>
+  </div>
+  <div class="card">
+   <div class="f"><label class="l" for="illness">سابقهٔ بیماری</label><textarea id="illness" placeholder="اگر نداری، خالی بگذار"></textarea></div>
+   <div class="f"><label class="l" for="injury">سابقهٔ آسیب یا جراحی</label><textarea id="injury" placeholder="مثلاً: دررفتگی شانه راست، جراحی زانو"></textarea></div>
+   <div class="f"><label class="l" for="meds">داروی مصرفی <small>(هر داروی خاص یا روتین)</small></label><textarea id="meds" placeholder="اسم دارو را بنویس. اگر نداری خالی بگذار"></textarea></div>
+  </div>
+  <div class="card">
+   <div class="g2">
+    <div class="f"><label class="l" for="sleep">ساعت خواب</label><input type="time" id="sleep"></div>
+    <div class="f"><label class="l" for="wake">ساعت بیداری</label><input type="time" id="wake"></div>
+   </div>
+   <div class="f"><label class="l" for="mealLimit">محدودیت ساعتی برای وعده‌ها <small>(اگر هست)</small></label><input type="text" id="mealLimit" maxlength="300" placeholder="مثلاً: بین ۱۲ تا ۴ ظهر نمی‌توانم غذا بخورم"></div>
+  </div>
+ </section>
+
+ <section class="step" data-step="4">
+  <div class="card">
+   <p class="info">اگر می‌دانی کدام یک از ناهنجاری‌ها را داری، شمارهٔ آن را انتخاب کن. اگر مطمئن نیستی، خالی بگذار؛ مربی بررسی می‌کند.</p>
+   <div class="chips" id="anomOpts"></div>
+   <div class="f" style="margin-top:14px"><label class="l" for="anomOther">مورد دیگری که در لیست نیست <small>(اختیاری)</small></label><textarea id="anomOther" placeholder="اینجا بنویس"></textarea></div>
+  </div>
+ </section>
+
+ <section class="step" data-step="5">
+  <div class="card"><h3 style="font-size:16px;margin-bottom:6px">غربالگری سلامت</h3><p class="info" style="margin-bottom:12px">این پرسش‌ها بر پایهٔ پرسشنامهٔ شناخته‌شدهٔ PAR-Q نوشته شده‌اند و فقط برای ایمنی تو هستند. اگر مربوط نیست، «خیر» را بزن.</p><div id="parq"></div></div>
+  <div class="card hide" id="parqWarn" style="border-color:var(--or)"><p style="color:var(--or);font-weight:700;margin-bottom:4px">به یک یا چند پرسش «بله» گفته‌ای</p><p class="info">این به معنی ممنوعیت ورزش نیست، ولی بهتر است قبل از شروع تمرین با پزشک مشورت کنی و نظرش را به مربی بگویی. می‌توانی فرم را ادامه بدهی.</p></div>
+  <div class="card"><h3 style="font-size:16px;margin-bottom:10px">رضایت‌نامهٔ آگاهانه</h3>
+   <div class="f" data-f="cag"><div class="opts" id="consOpts"></div><div class="err"></div></div>
+   <div class="f" data-f="sig" style="margin-top:14px"><label class="l" for="sig">امضا: نام و نام خانوادگی کامل <small>(با نوشتن نامت، موارد بالا را تأیید می‌کنی)</small></label><input type="text" id="sig" maxlength="60" autocomplete="off"><div class="err"></div></div></div>
+ </section>
+
+ <section class="step" data-step="6">
+  <div class="card" id="review"></div>
+  <p class="info">با زدن «ارسال برای مربی»، فهرست برنامه‌های گوشی (تلگرام، واتساپ، ایتا، بله و ...) باز می‌شود. هر کدام را خواستی انتخاب کن و فایل را برای مربی بفرست. این صفحه سرور ندارد و اطلاعاتت جایی جز همان پیام‌رسان نمی‌رود.</p>
+ </section>
+</div>
+
+<div id="doneBox" class="hide">
+ <div class="done"><div class="ok"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+  <h2 id="doneTitle">فرم آماده شد</h2><p id="doneText"></p></div>
+ <div class="stack" id="doneBtns"></div>
+ <div class="card hide" id="fallback" style="margin-top:16px">
+  <h3 style="margin-bottom:6px;font-size:16px">اگر پیام‌رسان فایل را نپذیرفت</h3>
+  <p class="info" style="margin-bottom:10px">راه اول: فایل را از گوشی (پوشهٔ دانلودها) دستی داخل چت مربی ضمیمه کن.<br>راه دوم: کد متنی را کپی کن و مثل یک پیام معمولی برای مربی بفرست. مربی می‌تواند آن را مستقیم در برنامه بچسباند.</p>
+  <div class="stack" style="margin-top:0" id="fbBtns"></div>
+ </div>
+ <div class="stack"><button class="btn ghost" id="again">ویرایش و ارسال دوباره</button></div>
+</div>
+
+<p class="foot">GrowFit · گروفیت</p>
+</main>
+
+<div class="nav" id="nav"><div><button class="btn back hide" id="bPrev">قبلی</button><button class="btn pri" id="bNext">بعدی</button></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/*@SPDATA@*/
+/*@CORE@*/
+/*@QR@*/
+(()=>{
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const FA='۰۱۲۳۴۵۶۷۸۹',fa=s=>String(s).replace(/\d/g,d=>FA[d]);const fn=x=>fa(String(x).replace('.','٫'));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',2600)};
+const STEPS=['اطلاعات پایه','بدن و هدف','سابقه و سلامت','ناهنجاری‌ها','سلامت و رضایت‌نامه','بازبینی و ارسال'];
+const Q=new URLSearchParams(location.search);
+const coach={n:itStr(Q.get('n'),60),p:itEn(Q.get('c')||'').replace(/[^\d+]/g,'').slice(0,15),tg:(Q.get('tg')||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40),ei:(Q.get('ei')||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40),bl:(Q.get('bl')||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40)};
+const PK=(Q.get('pk')||'').split('|').slice(0,8).map(x=>{const p=x.split('~');return{n:itStr(p[0],40),w:parseInt(itEn(p[1]),10)||0,p:Math.min(1e12,Math.round(Number(String(itEn(p[2])).replace(/[^\d]/g,''))||0))}}).filter(x=>x.n&&x.p>0);
+if(PK.length){
+ $('#pkg').innerHTML='<option value="">هنوز مطمئن نیستم؛ با مربی هماهنگ می‌کنم</option>'+PK.map(x=>`<option value="${esc(x.n)}">${esc(x.n)}${x.w?' · '+fa(x.w)+' هفته':''} · ${fa(x.p.toLocaleString('en-US')).replace(/,/g,'٬')} تومان</option>`).join('');
+ $('#pkgCard').classList.remove('hide');
+}
+if(coach.n)$('#forwho').textContent='فرم ویژهٔ مربی: '+coach.n;
+/* sport chosen on the suggestion page (optional) */
+const SPK=/^[a-z][a-z0-9]{1,5}$/.test(Q.get('sp')||'')?Q.get('sp'):'';
+const SPR=(Q.get('sr')||'').split(',').filter(x=>/^[a-z][a-z0-9]{1,5}$/.test(x)).slice(0,3);
+const SPN_=SPK?(SPORT_BY[SPK]?SPORT_BY[SPK].n:itStr(Q.get('spn'),40)):'';
+if(SPK&&SPN_){const s=SPORT_BY[SPK]||{};$('#spBanner').classList.remove('hide');$('#spBanner').innerHTML='<div style="display:flex;gap:12px;align-items:center"><span style="font-size:30px">'+esc(s.ic||'🏅')+'</span><div><div style="color:var(--mut);font-size:13px">رشتهٔ انتخابی تو</div><b style="font-size:18px">'+esc(SPN_)+'</b></div></div>'}
+const TXT=['pkg','code','name','phone','age','height','weight','waist','hip','neck','trainHist','dietHist','job','illness','injury','meds','sleep','wake','mealLimit','anomOther'];
+const RAD=['sex','act','goal','stress'];
+/* option lists */
+$('#actOpts').innerHTML=Object.keys(IT_ACT).map(k=>`<label class="opt"><input type="radio" name="act" value="${k}"><span>${esc(IT_ACT[k])}</span></label>`).join('');
+$('#goalOpts').innerHTML=Object.keys(IT_GOAL).map(k=>`<label class="opt"><input type="radio" name="goal" value="${k}"><span>${esc(IT_GOAL[k])}</span></label>`).join('');
+$('#stressOpts').innerHTML=Object.keys(IT_STRESS).map(k=>`<label class="opt"><input type="radio" name="stress" value="${k}"><span style="text-align:center">${esc(IT_STRESS[k])}</span></label>`).join('');
+$('#parq').innerHTML=IT_PARQ.map((q,i)=>`<div class="f" data-f="pq${i+1}"><label class="l">${fa(i+1)}. ${esc(q)}</label><div class="row2"><label class="opt"><input type="radio" name="pq${i+1}" value="n"><span style="text-align:center">خیر</span></label><label class="opt"><input type="radio" name="pq${i+1}" value="y"><span style="text-align:center">بله</span></label></div><div class="err"></div></div>`).join('');
+$('#consOpts').innerHTML=IT_CONSENT.map((t,i)=>`<label class="opt"><input type="checkbox" name="cag" value="${i}"><span>${esc(t)}</span></label>`).join('');
+$('#anomOpts').innerHTML=Object.keys(IT_ANOMS).map(k=>`<label class="opt"><input type="checkbox" name="anom" value="${k}"><span><b>${fa(k)}</b>${esc(IT_ANOMS[k])}</span></label>`).join('');
+
+function collect(){
+ const a={};TXT.forEach(k=>{a[k]=$('#'+k).value});
+ a.consent={agree:$$('input[name=cag]:checked').length===IT_CONSENT.length,sig:$('#sig').value,ts:Date.now(),parq:{}};
+ for(let i=1;i<=IT_PARQ.length;i++){const r=$(`input[name=pq${i}]:checked`);a.consent.parq['p'+i]=r?r.value:''}
+ RAD.forEach(k=>{const r=$(`input[name=${k}]:checked`);a[k]=r?r.value:''});
+ a.anoms=$$('input[name=anom]:checked').map(x=>+x.value);return a;
+}
+function fill(a,draftMode){
+ TXT.forEach(k=>{if(a[k]!=null&&a[k]!==''){const el=$('#'+k);if(el)el.value=a[k]}});
+ if(a.consent&&typeof a.consent==='object'){
+  if(a.consent.sig)$('#sig').value=a.consent.sig;
+  Object.keys(a.consent.parq||{}).forEach(k=>{const v=a.consent.parq[k],r=$(`input[name=pq${k.slice(1)}][value="${v}"]`);if(r)r.checked=true});
+  if(draftMode&&a.consent.agree)$$('input[name=cag]').forEach(x=>x.checked=true);
+ }
+ RAD.forEach(k=>{if(a[k]){const r=$(`input[name=${k}][value="${a[k]}"]`);if(r)r.checked=true}});
+ (a.anoms||[]).forEach(v=>{const r=$(`input[name=anom][value="${v}"]`);if(r)r.checked=true});
+}
+function draft(){LS.set('gf_draft',JSON.stringify({a:collect(),step:cur}))}
+/* restore: unfinished draft first, otherwise the last sent form (so a repeat form is quick) */
+let cur=1;
+try{
+ const d=JSON.parse(LS.get('gf_draft')||'null'),l=JSON.parse(LS.get('gf_last')||'null');
+ if(d&&d.a){fill(d.a,true);cur=Math.min(6,Math.max(1,d.step|0))}
+ else if(l&&l.a){fill(l.a);$('#prefillNote').classList.remove('hide')}
+}catch(e){}
+document.addEventListener('input',e=>{if(e.target.closest('#wizard')){const f=e.target.closest('.f');if(f)f.classList.remove('bad');draft()}});
+function parqWarn(){const c=collect().consent;$('#parqWarn').classList.toggle('hide',!Object.keys(c.parq).some(k=>c.parq[k]==='y'))}
+document.addEventListener('change',e=>{if(e.target.closest('#wizard')){const f=e.target.closest('.f');if(f)f.classList.remove('bad');draft();parqWarn()}});
+
+/* validation */
+function bad(k,msg){const f=$(`[data-f=${k}]`);if(!f)return;f.classList.add('bad');$('.err',f).textContent=msg}
+function clearErr(){$$('.f.bad').forEach(f=>{f.classList.remove('bad');const e=$('.err',f);if(e)e.textContent=''})}
+function validate(step){
+ clearErr();let first=null;const a=collect();const fail=(k,m)=>{bad(k,m);if(!first)first=k};
+ if(step===1){
+  if(!itStr(a.name,60))fail('name','نامت را بنویس');
+  if(!a.sex)fail('sex','جنسیت را انتخاب کن');
+  ['age','height','weight'].forEach(k=>{const v=itNum(a[k]),[lo,hi]=IT_LIM[k];if(v===''||v<lo||v>hi)fail(k,v===''?'لازم است':`عدد بین ${fa(lo)} تا ${fa(hi)}`)});
+  if(a.phone&&itEn(a.phone).replace(/\D/g,'').length<10)fail('phone','شماره کامل نیست');
+ }
+ if(step===2){['waist','hip','neck'].forEach(k=>{if(String(a[k]).trim()==='')return;const v=itNum(a[k]),[lo,hi]=IT_LIM[k];if(v===''||v<lo||v>hi)fail(k,`عدد بین ${fa(lo)} تا ${fa(hi)} (یا خالی بگذار)`)})}
+ if(step===5){
+  const c=a.consent;for(let i=1;i<=IT_PARQ.length;i++)if(!c.parq['p'+i])fail('pq'+i,'یکی را انتخاب کن');
+  if(!c.agree)fail('cag','برای ادامه باید هر سه مورد را تأیید کنی');
+  if(itStr(c.sig,60).length<3)fail('sig','نام و نام خانوادگی کامل را بنویس');
+ }
+ if(first){const el=$(`[data-f=${first}]`);el.scrollIntoView({behavior:'smooth',block:'center'});const i=$('input,textarea',el);if(i&&i.type!=='radio')i.focus({preventScroll:true});toast('یک مورد را اصلاح کن')}
+ return !first;
+}
+function show(n){
+ cur=n;$$('.step').forEach(s=>s.classList.toggle('on',+s.dataset.step===n));
+ $$('#prog i').forEach((p,i)=>p.classList.toggle('on',i<n));
+ $('#stepname').textContent=`مرحلهٔ ${fa(n)} از ${fa(6)}: ${STEPS[n-1]}`;
+ $('#bPrev').classList.toggle('hide',n===1);
+ $('#bNext').textContent=n===6?'ارسال برای مربی':'بعدی';
+ if(n===5)parqWarn();
+ if(n===6)review();
+ draft();scrollTo({top:0})
+}
+function review(){
+ const a=itClean({app:'fitplan',kind:'intake',v:2,a:collect()});
+ if(!a.ok){$('#review').innerHTML=`<p class="err">${esc(a.err)}</p>`;return}
+ const d=a.data.a,row=(l,v,s)=>v===''||v==null||(Array.isArray(v)&&!v.length)?'':`<div class="kv"><span>${l}</span><b>${esc(Array.isArray(v)?v.join('، '):v)}${s?`<a data-go="${s}">ویرایش</a>`:''}</b></div>`;
+ $('#review').innerHTML=
+  row('نام',d.name,1)+row('پلن',d.pkg,1)+row('کد تخفیف',d.code)+row('موبایل',d.phone)+row('جنسیت',d.sex==='m'?'مرد':'زن')+row('سن',fn(d.age))+row('قد',fn(d.height)+' cm')+row('وزن',fn(d.weight)+' kg')+
+  row('دور کمر',d.waist===''?'':fn(d.waist)+' cm',2)+row('دور باسن',d.hip===''?'':fn(d.hip)+' cm')+row('دور گردن',d.neck===''?'':fn(d.neck)+' cm')+
+  row('فعالیت روزانه',IT_ACT[d.act]||'')+row('هدف',IT_GOAL[d.goal]||'')+row('استرس',IT_STRESS[d.stress]||'')+
+  row('سابقه تمرین',d.trainHist,3)+row('سابقه رژیم',d.dietHist)+row('شغل',d.job)+row('بیماری',d.illness)+row('آسیب یا جراحی',d.injury)+row('دارو',d.meds)+
+  row('خواب',d.sleep)+row('بیداری',d.wake)+row('محدودیت وعده',d.mealLimit)+
+  row('ناهنجاری‌ها',d.anoms.map(x=>fa(x)+'. '+IT_ANOMS[x]),4)+row('ناهنجاری دیگر',d.anomOther)+row('رضایت‌نامه',d.consent?'تأیید شد — '+d.consent.sig:'',5)+row('پرسش‌های سلامت',d.consent?(Object.keys(d.consent.parq).filter(k=>d.consent.parq[k]==='y').length?fa(Object.keys(d.consent.parq).filter(k=>d.consent.parq[k]==='y').length)+' پاسخ «بله»':'همه «خیر»'):'');
+ $$('#review [data-go]').forEach(x=>x.onclick=()=>show(+x.dataset.go));
+}
+$('#bPrev').onclick=()=>show(cur-1);
+$('#bNext').onclick=()=>{if(cur===6){if(!validate(1)){show(1);validate(1);return}if(!validate(5)){show(5);validate(5);return}const r=itClean({app:'fitplan',kind:'intake',v:2,a:collect()});if(!r.ok){toast(r.err);show(1);return}send();return}if(!validate(cur))return;show(cur+1)};
+
+/* build + send */
+let PID=LS.get('gf_pid');if(!itId(PID)){PID='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);LS.set('gf_pid',PID)}
+function buildPack(){
+ const r=itClean({app:'fitplan',kind:'intake',v:2,a:Object.assign(collect(),{sport:SPN_?SPK:'',sportN:SPN_,sportRec:SPR})}),now=Date.now();
+ return{app:'fitplan',kind:'intake',v:2,id:'f'+now.toString(36)+Math.random().toString(36).slice(2,6),pid:PID,created:now,d:itIso(new Date(now)),coach:{n:coach.n,p:coach.p},a:r.data.a};
+}
+const fname=p=>'growfit-form-'+(p.a.name.replace(/[^؀-ۿA-Za-z0-9]+/g,'_').slice(0,30)||'student')+'-'+p.d+'.json';
+function download(p){const b=new Blob([JSON.stringify(p)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname(p);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}x.remove();return ok}}
+let SENT=null;
+async function send(){
+ const p=buildPack();SENT=p;
+ LS.set('gf_last',JSON.stringify({a:p.a,at:p.created}));LS.del('gf_draft');
+ let shared=false,aborted=false;
+ try{
+  const file=new File([JSON.stringify(p)],fname(p),{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'فرم گروفیت',text:'فرم گروفیت: '+p.a.name});shared=true}
+ }catch(e){if(e&&e.name==='AbortError')aborted=true}
+ if(aborted){toast('ارسال لغو شد. دوباره امتحان کن');return}
+ done(p,shared);
+}
+function chatLinks(code){
+ const L=[];
+ if(coach.p){const w=coach.p.replace(/^\+/,'').replace(/^00/,'').replace(/^0/,'98');L.push(['واتساپ',`https://wa.me/${w}?text=${encodeURIComponent(code)}`,false]);}
+ if(coach.tg)L.push(['تلگرام',`https://t.me/${coach.tg}`,true]);else if(coach.p){const w=coach.p.replace(/^\+/,'').replace(/^00/,'').replace(/^0/,'98');L.push(['تلگرام',`https://t.me/+${w}`,true])}
+ if(coach.ei)L.push(['ایتا',`https://eitaa.com/${coach.ei}`,true]);
+ if(coach.bl)L.push(['بله',`https://ble.ir/${coach.bl}`,true]);
+ return L;
+}
+function done(p,shared){
+ $('#wizard').classList.add('hide');$('#nav').classList.add('hide');$('#doneBox').classList.remove('hide');
+ $('#doneTitle').textContent=shared?'فرم فرستاده شد':'فرم آماده است';
+ $('#doneText').textContent=shared?'اگر در پیام‌رسان روی ارسال زدی، کار تمام است. مربی فایل را در برنامه‌اش وارد می‌کند.':'روی گوشی‌ها که ارسال مستقیم نیست، یکی از راه‌های زیر را برای رساندن فرم به مربی بزن.';
+ const code=itEncode(p),btn=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=t;b.onclick=fn;return b};
+ const top=$('#doneBtns');top.innerHTML='';
+ if(!shared){
+  top.appendChild(btn('ذخیرهٔ فایل فرم','pri',()=>{download(p);toast('فایل ذخیره شد. آن را در چت مربی ضمیمه کن')}));
+  top.appendChild(btn('کپی کد متنی فرم','',async()=>toast(await copy(code)?'کد کپی شد. در چت مربی بچسبان و بفرست':'کپی نشد؛ فایل را ذخیره کن')));
+ }else{
+  top.appendChild(btn('ارسال دوبارهٔ فایل','',()=>send2(p)));
+ }
+ const fb=$('#fbBtns');fb.innerHTML='';$('#fallback').classList.toggle('hide',false);
+ fb.appendChild(btn('ذخیرهٔ فایل فرم','sm',()=>{download(p);toast('فایل ذخیره شد')}));
+ fb.appendChild(btn('کپی کد متنی فرم','sm',async()=>toast(await copy(code)?'کد کپی شد. در چت مربی بچسبان':'کپی نشد')));
+ chatLinks(code).forEach(([name,url,needCopy])=>{
+  const a=document.createElement('a');a.className='btn sm ghost';a.textContent='باز کردن چت مربی در '+name;a.href=url;a.target='_blank';a.rel='noopener';
+  if(needCopy)a.onclick=()=>{copy(code);toast('کد کپی شد؛ در چت بچسبان')};
+  (shared?fb:top).appendChild(a);
+ });
+ scrollTo({top:0});
+}
+async function send2(p){
+ try{const file=new File([JSON.stringify(p)],fname(p),{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'فرم گروفیت',text:'فرم گروفیت: '+p.a.name})}catch(e){}
+}
+$('#again').onclick=()=>{$('#doneBox').classList.add('hide');$('#wizard').classList.remove('hide');$('#nav').classList.remove('hide');show(6)};
+show(cur);
+})();
+</script>
+<script>(()=>{const b=document.getElementById('studio-public-theme');if(!b)return;let light=false;try{light=JSON.parse(localStorage.getItem('growfit_next_ui')||'{}').light===true}catch(e){}const apply=()=>{document.documentElement.classList.toggle('next-light',light);b.setAttribute('aria-pressed',String(light))};b.addEventListener('click',()=>{light=!light;try{const p=JSON.parse(localStorage.getItem('growfit_next_ui')||'{}');localStorage.setItem('growfit_next_ui',JSON.stringify({...p,light}))}catch(e){}apply()});apply()})();</script></body>
+</html>

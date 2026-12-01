@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://growfit.local/schemas/exercise.schema.v1.1.json",
+  "title": "GrowFit Exercise Catalog Entry v1.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exerciseId",
+    "names",
+    "exerciseScope",
+    "legacy",
+    "classificationReview",
+    "verification"
+  ],
+  "properties": {
+    "exerciseId": {
+      "type": "string",
+      "pattern": "^ex_[0-9a-f]{32}$",
+      "description": "Immutable persisted UUID. Never derive from name or array index."
+    },
+    "names": {
+      "type": "object",
+      "required": [
+        "fa"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fa": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fa": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "en": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exerciseType": {
+      "type": "string",
+      "enum": [
+        "resistance",
+        "cardio",
+        "interval",
+        "sport_specific",
+        "mobility",
+        "rehabilitation",
+        "plyometric",
+        "agility",
+        "other"
+      ]
+    },
+    "movementPatterns": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "unspecified"
+      ]
+    },
+    "instructions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fa": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "safetyNotes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fa": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "exerciseScope": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "upper_body",
+          "lower_body",
+          "full_body",
+          "core_focused",
+          "single_joint",
+          "multi_joint"
+        ]
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceVersion": {
+          "type": "string"
+        },
+        "sourceModule": {
+          "type": "string"
+        },
+        "legacyIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legacyName": {
+          "type": "string"
+        },
+        "legacyPrimaryCategory": {
+          "type": "string"
+        },
+        "legacySecondaryCategory": {
+          "type": "string"
+        },
+        "legacyLibraryTag": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effectiveLibraryTag": {
+          "type": "string"
+        },
+        "legacyDescription": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceRecordSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "duplicateNameGroupId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "classificationReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exerciseType",
+        "scope"
+      ],
+      "properties": {
+        "exerciseType": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "candidate",
+            "notesFa"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "not_started",
+                "pending",
+                "reviewed",
+                "verified",
+                "rejected"
+              ]
+            },
+            "candidate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "resistance",
+                "cardio",
+                "interval",
+                "sport_specific",
+                "mobility",
+                "rehabilitation",
+                "plyometric",
+                "agility",
+                "other",
+                null
+              ]
+            },
+            "notesFa": {
+              "type": "string"
+            }
+          }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "candidateIds",
+            "notesFa"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "not_started",
+                "pending",
+                "reviewed",
+                "verified",
+                "rejected"
+              ]
+            },
+            "candidateIds": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "upper_body",
+                  "lower_body",
+                  "full_body",
+                  "core_focused",
+                  "single_joint",
+                  "multi_joint"
+                ]
+              }
+            },
+            "notesFa": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "reviewed",
+            "verified",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "notesFa": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

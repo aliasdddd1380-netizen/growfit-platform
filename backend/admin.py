@@ -142,6 +142,8 @@ def router(path):
     def update_account(account_id: str, body: AccountUpdate, admin=Depends(actor)):
         fields = body.model_dump(exclude_unset=True)
         if not fields: raise HTTPException(400, 'No changes supplied')
+        for key in ('email','role','first_name','last_name','phone','gender'):
+            if key in fields and fields[key] is None: raise HTTPException(422, key+' cannot be empty')
         if fields.get('role') not in (None,'coach','student'): raise HTTPException(422,'Invalid role')
         if fields.get('gender') not in (None,'male','female','unspecified'): raise HTTPException(422,'Invalid gender')
         if 'email' in fields:

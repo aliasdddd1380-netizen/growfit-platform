@@ -27,7 +27,9 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r backend/requirements-dev.txt
+          python -m pip install -r backend/requirements-dev.txt playwright
+      - name: Install Chromium for browser tests
+        run: python -m playwright install --with-deps chromium
       - name: Build GrowFit including Admin UI
         env:
           PYTHONUTF8: '1'
@@ -41,3 +43,5 @@ jobs:
         run: python -m pytest -q backend/tests/test_admin.py
       - name: Full backend regression
         run: python -m pytest -q backend/tests
+      - name: Admin console Chromium smoke test
+        run: python tests/admin-browser-smoke.py

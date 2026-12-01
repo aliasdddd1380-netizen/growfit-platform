@@ -22,18 +22,17 @@ jobs:
       - name: Checkout staging branch
         uses: actions/checkout@v4
 
-      - name: Confirm integrated source archive is present
+      - name: Prepare source tree
         run: |
-          test -f GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip || {
-            echo "::error::Upload GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip to the repository root on this staging branch."
-            exit 1
-          }
-
-      - name: Extract integrated project
-        run: |
-          mkdir -p .staging/extracted
-          unzip -q GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip -d .staging/extracted
-          cp -a .staging/extracted/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/. .
+          set -euo pipefail
+          if [ -f source/build.py ] && [ -f backend/app.py ] && [ -f tests/qa_engine/run.py ]; then
+            echo "Using materialized source tree."
+          else
+            test -f GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip
+            mkdir -p .staging/extracted
+            unzip -q GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip -d .staging/extracted
+            cp -a .staging/extracted/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer/. .
+          fi
           test -f source/build.py
           test -f backend/app.py
           test -f tests/qa_engine/run.py

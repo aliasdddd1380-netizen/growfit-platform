@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feature/admin-panel
+  pull_request:
+    branches:
+      - qa/integrated-phase7.1-staging
   workflow_dispatch:
 
 permissions:

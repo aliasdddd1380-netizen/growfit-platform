@@ -13,6 +13,7 @@ from links import router as links_router
 from athletes import router as athletes_router
 from messaging import router as messaging_router
 from privacy import router as privacy_router, PRIVACY_POLICY_VERSION
+from admin import router as admin_router
 import json
 
 
@@ -52,6 +53,7 @@ def create_app(db_path=None):
     app.include_router(athletes_router(path))
     app.include_router(messaging_router(path))
     app.include_router(privacy_router(path))
+    app.include_router(admin_router(path))
     dist=Path(__file__).resolve().parent.parent/'source'/'dist'
     @app.get('/')
     def home(): return RedirectResponse('/index.html',status_code=302)
@@ -118,13 +120,15 @@ def create_app(db_path=None):
             )
             profile_script = '<script src="/profile-completion.js" defer></script>' if name in ('coach.html','student.html') else ''
             return HTMLResponse(text.replace('<head>','<head>'+bootstrap+profile_script,1))
+        if name=='admin.html':
+            return HTMLResponse((dist/name).read_text(encoding='utf-8'))
         if name=='login.html':
             text=(dist/name).read_text(encoding='utf-8')
             return HTMLResponse(text.replace('<head>','<head><script>window.GF_SERVER_LOGIN=true;</script>',1))
         if name=='sw.js':
             from fastapi.responses import Response
             return Response("self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('growfit-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));",media_type='application/javascript')
-        if name in ('index.html','form.html','sport.html','next-entry.css','growfit-fonts.css','gf-persian-regular.ttf','gf-persian-bold.ttf','space-men-strength.webp','space-women-fitness.webp','space-outdoor-running.webp','space-coaching-studio.webp','dashboard-men.webp','dashboard-women.webp','coach-men.webp','coach-women.webp','profile-completion.js','sw.js','manifest-coach.json','manifest-student.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','server-entry.js','workspace-ui.js','auto-sync.js','athletes-ui.js','gf-body-heat-assets.js','gf-body-heat-data.js','gf-body-heat-map.js','gf-body-heat-map.css','gf-exercise-workspace.js','gf-exercise-workspace.css','gf-exercise-workspace-rules.js','gf-schematic-map-assets.js','gf-schematic-map-data.js','gf-schematic-map-core.js','gf-schematic-map-picker.js','gf-schematic-engine.js','growfit-exercise-timer-v9.js'):
+        if name in ('index.html','form.html','sport.html','admin.css','admin.js','next-entry.css','growfit-fonts.css','gf-persian-regular.ttf','gf-persian-bold.ttf','space-men-strength.webp','space-women-fitness.webp','space-outdoor-running.webp','space-coaching-studio.webp','dashboard-men.webp','dashboard-women.webp','coach-men.webp','coach-women.webp','profile-completion.js','sw.js','manifest-coach.json','manifest-student.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','server-entry.js','workspace-ui.js','auto-sync.js','athletes-ui.js','gf-body-heat-assets.js','gf-body-heat-data.js','gf-body-heat-map.js','gf-body-heat-map.css','gf-exercise-workspace.js','gf-exercise-workspace.css','gf-exercise-workspace-rules.js','gf-schematic-map-assets.js','gf-schematic-map-data.js','gf-schematic-map-core.js','gf-schematic-map-picker.js','gf-schematic-engine.js','growfit-exercise-timer-v9.js'):
             media = 'font/ttf' if name.endswith('.ttf') else 'image/webp' if name.endswith('.webp') else 'application/javascript' if name.endswith('.js') else 'text/css' if name.endswith('.css') else None
             return FileResponse(dist/name, media_type=media)
         raise HTTPException(404,'Not found')

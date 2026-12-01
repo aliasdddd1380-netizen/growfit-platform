@@ -1,4 +1,4 @@
-from test_integration import account, ORIGIN, PASS
+from test_integration import client, account, ORIGIN, PASS
 
 def login(c,email,role):
     r=c.post('/api/v1/auth/browser-login',headers=ORIGIN,json={'email':email,'password':PASS,'role':role})

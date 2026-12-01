@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
    browser=p.chromium.launch()
    page=browser.new_page()
    errors=[]
-   page.on("pageerror",lambda e:errors.append(str(e)))
+   page.on("pageerror",lambda e:errors.append(str(e)+" | "+str(e.stack)))
    page.goto(base+"/admin.html",wait_until="networkidle")
    page.locator('#loginForm [name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
    page.locator('#loginForm [name=password]').fill(env["GROWFIT_ADMIN_PASSWORD"])
@@ -43,6 +43,7 @@ with tempfile.TemporaryDirectory() as tmp:
    account_id=found["items"][0]["id"]
    disabled=page.evaluate("""async(id)=>{const t=sessionStorage.getItem('gf_admin_token');const r=await fetch('/api/v1/admin/accounts/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({disabled:true})});return r.status}""",account_id)
    assert disabled==200
+   print("BROWSER_PAGE_ERRORS",errors)
    assert not errors,errors
    browser.close()
  finally:

@@ -15,7 +15,6 @@ concurrency:
 
 jobs:
   regression:
-    if: ${{ hashFiles('GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip') != '' }}
     name: Build + engine + backend + Chromium (66 scenarios)
     runs-on: ubuntu-latest
     timeout-minutes: 35

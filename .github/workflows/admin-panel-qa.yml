@@ -1,0 +1,40 @@
+name: GrowFit Admin Panel QA
+
+on:
+  push:
+    branches:
+      - feature/admin-panel
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements-dev.txt
+      - name: Build GrowFit including Admin UI
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+        run: |
+          cd source
+          python build.py
+      - name: Compile Python
+        run: python -m compileall -q backend
+      - name: Admin API tests
+        run: python -m pytest -q backend/tests/test_admin.py
+      - name: Full backend regression
+        run: python -m pytest -q backend/tests

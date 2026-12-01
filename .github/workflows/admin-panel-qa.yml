@@ -39,9 +39,27 @@ jobs:
           python build.py
       - name: Compile Python
         run: python -m compileall -q backend
+      - name: Exercise energy engine
+        run: node tests/exercise-energy-engine.js
+      - name: Domain and integrated regression checks
+        run: |
+          node tests/domain-smoke.js
+          node tests/integrated-qa-72.js
+          node tests/timer-bridge-runtime.js
+      - name: Schematic and exercise workspace regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test_file in tools/test_*.js; do
+            echo "::group::$test_file"
+            node "$test_file"
+            echo "::endgroup::"
+          done
       - name: Admin API tests
         run: python -m pytest -q backend/tests/test_admin.py
       - name: Full backend regression
         run: python -m pytest -q backend/tests
+      - name: Full Chromium browser QA (66 scenarios)
+        run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test
         run: python tests/admin-browser-smoke.py

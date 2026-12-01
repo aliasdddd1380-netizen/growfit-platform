@@ -14,6 +14,7 @@ from athletes import router as athletes_router
 from messaging import router as messaging_router
 from privacy import router as privacy_router, PRIVACY_POLICY_VERSION
 from admin import router as admin_router
+from training_plans import router as training_plans_router
 import json
 
 
@@ -54,6 +55,7 @@ def create_app(db_path=None):
     app.include_router(messaging_router(path))
     app.include_router(privacy_router(path))
     app.include_router(admin_router(path))
+    app.include_router(training_plans_router(path))
     dist=Path(__file__).resolve().parent.parent/'source'/'dist'
     @app.get('/')
     def home(): return RedirectResponse('/index.html',status_code=302)

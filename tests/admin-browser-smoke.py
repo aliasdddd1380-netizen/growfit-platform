@@ -25,8 +25,8 @@ with tempfile.TemporaryDirectory() as tmp:
    errors=[]
    page.on("pageerror",lambda e:errors.append(str(e)))
    page.goto(base+"/admin.html",wait_until="networkidle")
-   page.locator('[name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
-   page.locator('[name=password]').fill(env["GROWFIT_ADMIN_PASSWORD"])
+   page.locator('#loginForm [name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
+   page.locator('#loginForm [name=password]').fill(env["GROWFIT_ADMIN_PASSWORD"])
    page.locator("#loginForm button").click()
    page.locator("#app").wait_for(state="visible")
    page.locator('[data-view=accounts]').click()

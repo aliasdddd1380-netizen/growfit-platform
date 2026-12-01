@@ -1,0 +1,56 @@
+name: Materialize GrowFit Source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: growfit-materialize-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract-and-commit:
+    if: github.ref == 'refs/heads/qa/integrated-phase7.1-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: qa/integrated-phase7.1-staging
+          fetch-depth: 0
+
+      - name: Verify archive
+        run: |
+          set -euo pipefail
+          test -f GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip
+          unzip -tq GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip
+
+      - name: Extract source into repository root
+        run: |
+          set -euo pipefail
+          mkdir -p .materialize
+          unzip -q GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip -d .materialize
+          ROOT=".materialize/GrowFit-Integrated-4.6.4-Phase7.1-Schematic-Timer"
+          test -f "$ROOT/source/build.py"
+          test -f "$ROOT/backend/app.py"
+          test -f "$ROOT/run_local.py"
+          cp -a "$ROOT/." .
+          rm -rf .materialize
+          rm -f GrowFit-Integrated-Phase7.1-Schematic-Timer-UTF8-HOTFIX2.zip
+          git status --short
+
+      - name: Commit materialized source
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Materialize integrated GrowFit source from HOTFIX2 bundle"
+            git push origin HEAD:qa/integrated-phase7.1-staging
+          fi

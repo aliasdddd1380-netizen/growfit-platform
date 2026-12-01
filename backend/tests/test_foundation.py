@@ -16,12 +16,12 @@ def seed(con):
 
 def test_migrate_twice(database):
     migrate(database)
-    with connect(database) as c: assert c.execute('PRAGMA user_version').fetchone()==(10,)
+    with connect(database) as c: assert c.execute('PRAGMA user_version').fetchone()==(11,)
 
 def test_health_and_ready(database):
     with TestClient(create_app(database)) as c:
         assert c.get('/api/v1/health').json()=={'status':'ok'}
-        assert c.get('/api/v1/ready').json()=={'status':'ready','schema_version':10}
+        assert c.get('/api/v1/ready').json()=={'status':'ready','schema_version':11}
 
 def test_no_private_endpoint(database):
     with TestClient(create_app(database)) as c:

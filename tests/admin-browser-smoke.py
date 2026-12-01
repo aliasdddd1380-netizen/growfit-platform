@@ -24,6 +24,8 @@ with tempfile.TemporaryDirectory() as tmp:
    page=browser.new_page()
    errors=[]
    page.on("pageerror",lambda e:errors.append(str(e)+" | "+str(e.stack)))
+   page.on("request",lambda q:print("ADMIN_REQUEST_AUTH",bool(q.headers.get("authorization"))) if "/api/v1/admin/accounts" in q.url else None)
+   page.on("response",lambda q:print("ADMIN_RESPONSE",q.status,q.url) if "/api/v1/admin/accounts" in q.url else None)
    page.goto(base+"/admin.html",wait_until="networkidle")
    page.locator('#loginForm [name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
    page.locator('#loginForm [name=password]').fill(env["GROWFIT_ADMIN_PASSWORD"])

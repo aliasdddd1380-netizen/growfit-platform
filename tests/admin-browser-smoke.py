@@ -36,7 +36,12 @@ with tempfile.TemporaryDirectory() as tmp:
    f.locator('[name=role]').select_option("coach")
    f.locator('[name=gender]').select_option("male")
    page.locator("#save").click()
-   page.get_by_text("qa-user@example.test").wait_for()
+   page.locator("#toast").wait_for(state="visible")
+   found=page.evaluate("""async()=>{const t=sessionStorage.getItem('gf_admin_token');const r=await fetch('/api/v1/admin/accounts?q=qa-user%40example.test',{headers:{Authorization:'Bearer '+t}});return await r.json()}""")
+   assert found["total"]==1,found
+   account_id=found["items"][0]["id"]
+   disabled=page.evaluate("""async(id)=>{const t=sessionStorage.getItem('gf_admin_token');const r=await fetch('/api/v1/admin/accounts/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({disabled:true})});return r.status}""",account_id)
+   assert disabled==200
    assert not errors,errors
    browser.close()
  finally:

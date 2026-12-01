@@ -33,6 +33,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=8010)
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address; use 0.0.0.0 in containers/Codespaces.")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("port must be between 1 and 65535")
@@ -44,10 +45,11 @@ def main():
     except (OSError, RuntimeError) as exc:
         print(f"GrowFit cannot reserve a local port: {exc}", file=sys.stderr)
         return 1
-    url = f"http://127.0.0.1:{port}"
+    display_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    url = f"http://{display_host}:{port}"
     if port != args.port:
         print("Using a different browser origin. Local browser-only data from the old port is not automatically transferred.", flush=True)
-    server = uvicorn.Server(uvicorn.Config("app:app", host="127.0.0.1", port=port))
+    server = uvicorn.Server(uvicorn.Config("app:app", host=args.host, port=port, proxy_headers=True, forwarded_allow_ips="*"))
     done = threading.Event()
 
     def open_when_ready():

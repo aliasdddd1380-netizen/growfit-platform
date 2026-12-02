@@ -1,7 +1,8 @@
-"""Phase 3: activate prepared releases on one reserved socket; never restore a live DB."""
+"""GrowFit live engine: watch, validate and activate on one fixed port."""
 import argparse
 from contextlib import closing
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ import tempfile
 import threading
 import time
 
-from dev_watch import ASSETS, command, save
+from dev_watch import ASSETS, BRANCH, command, save
 from run_dev import check_database, healthy, reserve, stop_worker
 
 ROOT = Path(__file__).resolve().parent
@@ -134,11 +135,13 @@ class Controller:
             self.persist(attempted_sha=sha, state='KEEP_ACTIVE' if self.worker else 'NOT_READY', error=stage + ' failed')
             return False
 
-    def run(self):
+    def run(self, watcher=None):
         self.restore_active()
         misses = 0
         failures = 0
         while not self.stopped.is_set():
+            if watcher is not None:
+                watcher.ensure_running()
             path = self.state / 'status.json'
             if path.exists():
                 data = json.loads(path.read_text())
@@ -161,34 +164,80 @@ class Controller:
             self.stopped.wait(2)
 
 
+class WatchProcess:
+    def __init__(self, state, branch, interval):
+        self.state, self.branch, self.interval = state, branch, interval
+        self.proc = None
+        self.retry_at = 0
+
+    def ensure_running(self):
+        if self.proc is not None and self.proc.poll() is None:
+            return
+        if time.monotonic() < self.retry_at:
+            return
+        self.retry_at = time.monotonic() + 30
+        try:
+            self.proc = subprocess.Popen([sys.executable, str(ROOT / 'dev_watch.py'),
+                                          '--state-dir', str(self.state), '--branch', self.branch,
+                                          '--interval', str(self.interval)], cwd=ROOT,
+                                         start_new_session=True)
+        except OSError as exc:
+            print(f'Watcher unavailable: {type(exc).__name__}', flush=True)
+
+    def stop(self):
+        if self.proc is None:
+            return
+        # Stop the process group, including an in-progress build or test.
+        try:
+            os.killpg(self.proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            self.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.proc.pid, signal.SIGKILL)
+            self.proc.wait()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--state-dir', type=Path, required=True)
-    parser.add_argument('--db', type=Path, required=True)
-    parser.add_argument('--port', type=int, default=8010)
+    key = hashlib.sha256(str(ROOT).encode()).hexdigest()[:12]
+    parser.add_argument('--state-dir', type=Path, default=Path(os.environ.get('GF_DEV_STATE_DIR', str(Path.home() / '.growfit-dev' / key))))
+    parser.add_argument('--db', type=Path, default=Path(os.environ.get('GROWFIT_DB_PATH', ROOT / 'backend/data/growfit.sqlite3')))
+    parser.add_argument('--port', type=int, default=int(os.environ.get('GF_DEV_PORT', '8010')))
+    parser.add_argument('--branch', default=os.environ.get('GF_DEV_BRANCH', BRANCH))
+    parser.add_argument('--interval', type=int, default=int(os.environ.get('GF_DEV_POLL_SECONDS', '20')))
+    parser.add_argument('--no-watch', action='store_true', help='Use a separately prepared candidate only')
     parser.add_argument('--host', choices=['127.0.0.1', '0.0.0.0'], default='127.0.0.1')
     args = parser.parse_args()
     state, db = args.state_dir.resolve(), args.db.resolve()
     if state.is_relative_to(ROOT) or db.is_relative_to(state) or not db.is_file():
         parser.error('Use existing database outside release state and state outside checkout')
-    if not 1 <= args.port <= 65535:
-        parser.error('Invalid port')
+    if not 1 <= args.port <= 65535 or args.interval < 5:
+        parser.error('Invalid port or interval (minimum 5 seconds)')
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     if state.stat().st_mode & 0o077:
         parser.error('State directory must be private (chmod 700)')
     stopped = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stopped.set())
-    with (state / 'live.lock').open('a') as lock, db.with_suffix(db.suffix + '.live.lock').open('a') as db_lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        fcntl.flock(db_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        with reserve(args.host, args.port) as sock:
-            controller = Controller(state, db, sock, stopped)
-            try:
-                controller.run()
-            finally:
-                if controller.worker:
-                    stop_worker(controller.worker)
+    try:
+        with (state / 'live.lock').open('a') as lock, db.with_suffix(db.suffix + '.live.lock').open('a') as db_lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(db_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with reserve(args.host, args.port) as sock:
+                controller = Controller(state, db, sock, stopped)
+                watcher = None if args.no_watch else WatchProcess(state, args.branch, args.interval)
+                try:
+                    controller.run(watcher)
+                finally:
+                    if watcher:
+                        watcher.stop()
+                    if controller.worker:
+                        stop_worker(controller.worker)
+    except (OSError, RuntimeError, sqlite3.Error) as exc:
+        print(f'GrowFit live engine stopped: {exc}', file=sys.stderr, flush=True)
+        return 1
     return 0
 
 

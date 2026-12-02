@@ -1,0 +1,37 @@
+name: GrowFit Live Dev QA
+on:
+  pull_request:
+    branches: [qa/integrated-phase7.1-staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install repository dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Build actual GrowFit
+        run: python source/build.py
+      - name: Full backend regression
+        env:
+          GROWFIT_DB_PATH: ${{ runner.temp }}/growfit-qa.sqlite3
+        run: python -m pytest -q backend/tests
+      - name: Multi-movement and sport regression
+        run: node tools/test_exercise_workspace_group_draft.js
+      - name: Dev engine unit and integration tests
+        run: python -m unittest -v test_run_dev test_dev_watch test_run_live test_live_integration
+      - name: Real-source live update acceptance
+        run: python qa_live_real.py

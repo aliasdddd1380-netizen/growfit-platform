@@ -20,9 +20,15 @@ for(const [system,count] of [['ss',2],['ts',3],['gs',4],['gs',6],['gs',8]]){
  T.finishGroup(state);assert.equal(ex.length,count);assert.ok(ex.every(e=>e.g==='A'&&e.sys===system));assert.equal(state.pending,null);
  T.startGroup(state,system,false,false);state.pending.items.push({name:'incomplete',sys:system});T.finishGroup(state);assert.equal(ex.length,count);T.cancelGroup(state);assert.equal(ex.length,count);
 }
+// Nine movements must be rejected without committing or saving a partial group.
+ex=[];state.system='gs';T.startGroup(state,'gs',false,false);
+for(let i=0;i<9;i++)state.pending.items.push({id:String(++seq),sys:'gs',name:'move '+i});
+const savedBefore=saves;T.finishGroup(state);
+assert.equal(ex.length,0);assert.equal(saves,savedBefore);assert.equal(state.pending.items.length,9);
+T.cancelGroup(state);assert.equal(state.pending,null);
 const changed={...ctx,sportKey:'cardio',sport:{sys:['cst','wft']}};
 const next=T.currentState(changed);
 assert.deepEqual(Array.from(next.supported),['cst','wft']);
 assert.equal(next.state.system,'cst');assert.equal(next.state.pending,null);
 T.manualAdd(next.state);assert.equal(ex.at(-1).sys,'cst');
-console.log('PASS: group draft commits, cancel, 2/3/4/6/8 members, day-sport synchronization and non-muscle form');
+console.log('PASS: group draft commits, cancel, 2/3/4/6/8 members, reject 9, day-sport synchronization and non-muscle form');

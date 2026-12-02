@@ -74,7 +74,7 @@
   }
 
   function currentState(ctx) {
-    const contextKey = `${ctx.client.id}:${ctx.week}:${ctx.dayIndex}`;
+    const contextKey = `${ctx.client.id}:${ctx.plan.id}:${ctx.week}:${ctx.dayIndex}:${ctx.sportKey}`;
     if (!UI.gfExerciseWorkspace || UI.gfExerciseWorkspace.contextKey !== contextKey) {
       UI.gfExerciseWorkspace = {
         contextKey,
@@ -88,71 +88,26 @@
       };
     }
     const state = UI.gfExerciseWorkspace;
-    const supported = ctx.sport.sys.filter(key => Rules.isMuscleSystem(key, SYS, MUSK));
-    if (state.pending && SYS[state.pending.system] && Rules.isMuscleSystem(state.pending.system, SYS, MUSK) && !supported.includes(state.pending.system)) {
-      supported.push(state.pending.system);
-    }
-    if (state.pending && supported.includes(state.pending.system)) state.system = state.pending.system;
-    if (!supported.includes(state.system)) {
-      state.system = supported.includes(UI.nsys) ? UI.nsys : (supported[0] || '');
-    }
-    recoverPending(state, ctx.day);
-    if (state.pending && supported.includes(state.pending.system)) state.system = state.pending.system;
+    const supported = ctx.sport.sys.filter(key => SYS[key]);
+    if (!supported.includes(state.system)) state.system = supported.includes(UI.nsys) ? UI.nsys : (supported[0] || '');
+
     return { state, supported };
   }
 
-  function recoverPending(state, day) {
-    if (state.pending) return;
-    const seen = new Set();
-    for (const exercise of day.ex) {
-      if (!exercise?.g || seen.has(exercise.g)) continue;
-      seen.add(exercise.g);
-      const members = day.ex.filter(item => item.g === exercise.g);
-      const system = members[0]?.sys;
-      const policy = Rules.policyFor(system);
-      if (!policy || !SYS[system]?.g || members.some(item => item.sys !== system)) continue;
-      const slot = members.findIndex(item => !String(item.name || '').trim());
-      if (slot < 0) continue;
-      const firstNamed = members.find(item => String(item.name || '').trim());
-      const savedGroups = (firstNamed?.schematicSearchGroups || []).slice();
-      const lockedGroups = Rules.locksTarget(system) &&
-        (!Rules.requiresSingleTarget(system) || savedGroups.length === 1)
-        ? savedGroups
-        : [];
-      state.pending = {
-        system,
-        group: exercise.g,
-        ids: members.map(item => item.id),
-        slot,
-        lockedGroups,
-        manual: false,
-        complete: false,
-        recovered: true
-      };
-      if (lockedGroups.length) state.selectedGroups = lockedGroups.slice();
-      return;
-    }
-  }
+  // Old incomplete groups remain untouched; new groups are drafted outside the plan.
 
   function systemOptions(ctx, supported) {
     return supported.map(key => `<option value="${html(key)}"${key === UI.gfExerciseWorkspace.system ? ' selected' : ''}>${html(SYS[key].n)}</option>`).join('');
   }
 
   function groupStatus(state) {
-    const pending = state.pending;
-    if (!pending) return '';
-    const policy = Rules.policyFor(pending.system);
-    const count = pending.ids.length;
-    if (pending.complete) {
-      return `<div class="gf-ew-status is-complete"><strong>${html(policy.label)} ${html(pending.group)} تکمیل شد.</strong><span>${count} حرکت در گروه ثبت شده است.</span>
-        <div class="gf-ew-status-actions">
-          ${pending.system === 'gs' && count < (policy.maxMembers || count) ? '<button type="button" class="btn sm" id="gf-ew-add-giant">افزودن حرکت دیگر</button>' : ''}
-          <button type="button" class="btn sm pri" id="gf-ew-finish-group">پایان گروه</button>
-        </div></div>`;
-    }
-    return `<div class="gf-ew-status"><strong>${html(policy.label)} ${html(pending.group)} · انتخاب حرکت ${pending.slot + 1} از ${count}</strong>
-      <span>${html(policy.note || '')}</span>
-      <div class="gf-ew-status-actions"><button type="button" class="btn sm danger" id="gf-ew-cancel-group">لغو گروه ناتمام</button></div></div>`;
+    const p=state.pending;if(!p)return '';
+    const policy=Rules.policyFor(p.system), count=p.items.length;
+    const ready=count>=policy.minMembers;
+    return `<div class="gf-ew-status"><strong>${html(policy.label)} · ${count} حرکت انتخاب شده</strong>
+      <span>${html(policy.note||'')}</span>
+      <ol>${p.items.map((e,i)=>`<li>${html(e.name||'حرکت دستی')} <button type="button" class="btn sm" data-draft-remove="${i}">حذف</button></li>`).join('')}</ol>
+      <div class="gf-ew-status-actions"><button type="button" class="btn sm pri" id="gf-ew-finish-group" ${ready?'':'disabled'}>ثبت تمام حرکت‌ها در برنامه</button><button type="button" class="btn sm danger" id="gf-ew-cancel-group">لغو لیست</button></div></div>`;
   }
 
   function systemGuidance(system) {
@@ -179,6 +134,7 @@
     const groupCount = sy.g || 0;
     const canStartGroup = groupCount > 0 && !pending;
     const noSystems = !supported.length;
+    const muscle = Rules.isMuscleSystem(system,SYS,MUSK);
 
     return `<section class="card gf-exercise-workspace" aria-label="انتخاب تمرین با شماتیک">
       <div class="gf-ew-head">
@@ -188,7 +144,7 @@
       ${noSystems ? '<div class="empty sm">برای نوع تمرین این روز، سیستم مقاومتی/عضلانی در دسترس نیست. از بخش‌های WOD یا هوازی همین صفحه استفاده کن.</div>' : `
         <p class="gf-ew-guidance">${html(systemGuidance(system))}</p>
         ${policy ? (hasPending ? groupStatus(state) : `<div class="gf-ew-group-start"><span>${html(policy.label)} · ${groupCount} حرکت اولیه</span><button type="button" class="btn sm pri" id="gf-ew-start-group">شروع ${html(policy.label)}</button></div>`) : ''}
-        <div class="gf-ew-layout">
+        ${!muscle ? '<div class="card"><p>این سیستم با فرم اختصاصی رشته تنظیم می‌شود.</p><button type="button" class="btn pri" id="gf-ew-manual">افزودن و تنظیم حرکت</button></div>' : ` <div class="gf-ew-layout">
           <section class="gf-ew-map-panel">
             <div class="gf-ew-section-head"><strong>۱. انتخاب عضله</strong><button type="button" class="btn sm" id="gf-ew-clear">پاک کردن</button></div>
             <div class="gf-ew-map-toolbar">
@@ -212,7 +168,7 @@
               <button type="button" class="btn sm" id="gf-ew-manual">افزودن دستی</button>
             </div>
           </section>
-        </div>
+        </div>`}
         <p class="gf-ew-draft-note">داده‌های ارتباط تمرین و عضله در این نسخه پیش‌نمایش داخلی و در وضعیت بازبینی هستند؛ این نقشه تشخیص پزشکی یا تأیید قطعی فعالیت عضله نیست. دسته‌بندی قدیمی حرکت‌ها حفظ می‌شود و با عضلات انتخاب‌شده جایگزین نمی‌شود.</p>
       `}
     </section>`;
@@ -289,8 +245,8 @@
     }
     const record = recordsById.get(state.selectedId);
     const canUseLibrary = Boolean(libraryEntry(record, context().sportKey));
-    const groupNeedsStart = Boolean(SYS[state.system]?.g && (!state.pending || state.pending.system !== state.system));
-    add.disabled = !canUseLibrary || !variantMatchesSelection(detail, state) || (state.pending?.complete === true) || groupNeedsStart;
+    const groupNeedsStart = false;
+    add.disabled = !canUseLibrary || !variantMatchesSelection(detail, state) || (state.pending && state.pending.items.length >= (Rules.policyFor(state.system)?.maxMembers || Rules.policyFor(state.system)?.minMembers || Infinity)) || groupNeedsStart;
     if (!canUseLibrary) {
       target.insertAdjacentHTML('beforeend', '<p class="gf-ew-detail-note">این رکورد با نسخه فعلی کتابخانه یا رشته ورزشی این روز تطبیق امن ندارد و قابل افزودن نیست.</p>');
     } else if (!variantMatchesSelection(detail, state)) {
@@ -355,7 +311,7 @@
       state.system,
       state.selectedGroups,
       state.pending?.lockedGroups || [],
-      state.pending?.slot || 0
+      state.pending?.items.length || 0
     );
   }
 
@@ -369,60 +325,23 @@
     else delete exercise.schematicVariantId;
   }
 
-  function addSelected(root, state, ctx) {
-    const error = targetValidation(state);
-    if (error) return toast(error);
-    const record = recordsById.get(state.selectedId);
-    if (!record) return toast('رکورد تمرین پیدا نشد.');
-    const entry = libraryEntry(record, ctx.sportKey);
-    if (!entry) return toast('این حرکت با کتابخانه فعلی این رشته تطبیق امن ندارد.');
-    const detail = engine.detail(record.exerciseId, { variantId: state.variantId });
-    if (!variantMatchesSelection(detail, state)) return toast('واریانت انتخاب‌شده با عضله فیلترشده هم‌خوان نیست.');
-    const system = state.system;
-    const policy = Rules.policyFor(system);
-
-    if (SYS[system]?.g) {
-      const pending = state.pending;
-      if (!pending || pending.system !== system) return toast('ابتدا گروه تمرینی را شروع کن.');
-      if (pending.complete) return toast('جاینت‌ست فعلی کامل است؛ عضو دیگر اضافه کن یا گروه را پایان بده.');
-      const id = pending.ids[pending.slot];
-      const target = curEx().find(item => item.id === id);
-      if (!target) return toast('جایگاه حرکت پیدا نشد؛ گروه را دوباره بررسی کن.');
-      if (policy && policy.targetMode !== 'independent' && pending.slot === 0 && !pending.lockedGroups.length) {
-        pending.lockedGroups = state.selectedGroups.slice();
-      }
-      applyRecordToExercise(target, record, detail, state.selectedGroups);
-      let nextSlot = -1;
-      for (let index = pending.slot + 1; index < pending.ids.length; index++) {
-        const candidate = curEx().find(item => item.id === pending.ids[index]);
-        if (candidate && !String(candidate.name || '').trim()) { nextSlot = index; break; }
-      }
-      if (nextSlot >= 0) {
-        pending.slot = nextSlot;
-      } else if (system === 'gs') {
-        pending.complete = true;
-        pending.slot = pending.ids.length;
-      } else {
-        state.pending = null;
-      }
-      if (policy?.targetMode === 'independent') {
-        state.selectedGroups = [];
-      } else {
-        state.selectedGroups = (state.pending?.lockedGroups || pending.lockedGroups || []).slice();
-      }
-    } else {
-      const exercise = newEx(system, '');
-      applyRecordToExercise(exercise, record, detail, state.selectedGroups);
-      curEx().push(exercise);
-      state.selectedGroups = [];
-    }
-
-    state.selectedId = null;
-    state.variantId = null;
-    state.query = '';
-    save();
-    render();
-    toast('حرکت به برنامه اضافه شد؛ تنظیمات آن در کارت تمرین قابل ویرایش است.');
+  function addSelected(root,state,ctx) {
+    const error=targetValidation(state);if(error)return toast(error);
+    const record=recordsById.get(state.selectedId);if(!record||!libraryEntry(record,ctx.sportKey))return toast('حرکت با کتابخانه این رشته تطبیق ندارد.');
+    const detail=engine.detail(record.exerciseId,{variantId:state.variantId});
+    if(!variantMatchesSelection(detail,state))return toast('واریانت با عضله انتخاب شده هم‌خوان نیست.');
+    const system=state.system, policy=Rules.policyFor(system);
+    const exercise=newEx(system,'');applyRecordToExercise(exercise,record,detail,state.selectedGroups);
+    if(policy){
+      if(!state.pending)startGroup(state,system,false,false);
+      const p=state.pending;if(!p)return;
+      if(p.items.length>=(policy.maxMembers||policy.minMembers))return toast('تعداد حرکت‌ها کامل است؛ گروه را ثبت کن.');
+      if(!p.items.length&&Rules.locksTarget(system))p.lockedGroups=state.selectedGroups.slice();
+      p.items.push(exercise);
+      if(!Rules.locksTarget(system))state.selectedGroups=[];
+    }else{curEx().push(exercise);state.selectedGroups=[];save();}
+    state.selectedId=null;state.variantId=null;state.query='';render();
+    toast(policy?'حرکت به لیست انتخاب اضافه شد.':'حرکت به برنامه اضافه شد.');
   }
 
   function groupCode() {
@@ -430,92 +349,30 @@
     return LETTERS.find(letter => !used.has(letter)) || '';
   }
 
-  function startGroup(state, system, manual) {
-    const sy = SYS[system];
-    if (!sy?.g) return;
-    if (state.pending) return toast('ابتدا گروه فعلی را تکمیل یا لغو کن.');
-    const code = groupCode();
-    if (!code) return toast('در هر روز حداکثر شش گروه با شناسه فعلی A تا F قابل ساخت است.');
-    const ids = [];
-    for (let index = 0; index < sy.g; index++) {
-      const exercise = newEx(system, code);
-      exercise.name = '';
-      exercise.m = 'کل بدن';
-      exercise.s = '';
-      delete exercise.schematicExerciseId;
-      delete exercise.schematicVariantId;
-      delete exercise.schematicSearchGroups;
-      curEx().push(exercise);
-      ids.push(exercise.id);
-    }
-    const policy = Rules.policyFor(system);
-    const manualTargetIsValid = state.selectedGroups.length > 0 &&
-      (!Rules.requiresSingleTarget(system) || state.selectedGroups.length === 1);
-    state.pending = {
-      system, group: code, ids, slot: 0,
-      lockedGroups: manual && policy && policy.targetMode !== 'independent' && manualTargetIsValid ? state.selectedGroups.slice() : [],
-      manual: Boolean(manual), complete: false
-    };
-    if (manual) state.selectedId = null;
-    if (!state.selectedGroups.length) state.query = '';
-    save();
-    render();
-    toast(`گروه ${code} ساخته شد؛ حرکت‌ها را به‌ترتیب انتخاب کن.`);
+  function startGroup(state,system,manual,redraw=true){
+    if(state.pending)return;
+    if(!Rules.policyFor(system))return;
+    state.pending={system,items:[],lockedGroups:[]};
+    if(redraw)render();
   }
-
-  function addMoreGiant(state) {
-    const pending = state.pending;
-    if (!pending || pending.system !== 'gs' || !pending.complete) return;
-    const policy = Rules.policyFor('gs');
-    if (pending.ids.length >= (policy.maxMembers || 8)) return toast('حداکثر هشت حرکت برای این گروه در نسخه فعلی در نظر گرفته شده است.');
-    const exercise = newEx('gs', pending.group);
-    exercise.name = '';
-    exercise.m = 'کل بدن';
-    exercise.s = '';
-    curEx().push(exercise);
-    pending.ids.push(exercise.id);
-    pending.slot = pending.ids.length - 1;
-    pending.complete = false;
-    state.selectedId = null;
-    save();
-    render();
+  function finishGroup(state){
+    const p=state.pending,policy=Rules.policyFor(p?.system);
+    if(!policy||p.items.length<policy.minMembers||p.items.length>(policy.maxMembers||policy.minMembers))return;
+    const code=groupCode();if(!code)return toast('ظرفیت گروه‌های این روز تکمیل شده.');
+    const list=curEx();const members=p.items.map(e=>({...e,g:code}));
+    list.push(...members);state.pending=null;state.selectedGroups=[];state.selectedId=null;save();render();toast('تمام حرکت‌های گروه به برنامه اضافه شدند.');
   }
-
-  function finishGroup(state) {
-    if (!state.pending?.complete) return;
-    state.pending = null;
-    state.selectedGroups = [];
-    state.selectedId = null;
-    render();
-    toast('گروه تمرینی بسته شد.');
-  }
-
-  function cancelGroup(state) {
-    const pending = state.pending;
-    if (!pending) return;
-    if (!confirm(`کل گروه ${pending.group} و ${pending.ids.length} جایگاه آن حذف شود؟`)) return;
-    const ids = new Set(pending.ids);
-    const list = curEx();
-    for (let index = list.length - 1; index >= 0; index--) {
-      if (ids.has(list[index].id)) list.splice(index, 1);
-    }
-    state.pending = null;
-    state.selectedGroups = [];
-    state.selectedId = null;
-    save();
-    render();
-  }
-
-  function manualAdd(state) {
-    const system = state.system;
-    if (!system) return toast('برای این روز سیستم تمرینی قابل افزودن وجود ندارد.');
-    if (SYS[system]?.g) return startGroup(state, system, true);
-    const exercise = newEx(system, '');
-    if (state.selectedGroups.length) exercise.schematicSearchGroups = state.selectedGroups.slice();
-    curEx().push(exercise);
-    save();
-    render();
-    toast('حرکت دستی اضافه شد؛ نام و تنظیمات آن را در کارت تمرین وارد کن.');
+  function cancelGroup(state){state.pending=null;state.selectedGroups=[];state.selectedId=null;render();}
+  function manualAdd(state){
+    const system=state.system;if(!SYS[system])return;
+    if(SYS[system].g){
+      if(state.pending?.items.length)return toast('ابتدا لیست انتخاب را ثبت یا لغو کن.');
+      const code=groupCode();if(!code)return toast('ظرفیت گروه‌های این روز تکمیل شده.');
+      const count=Rules.policyFor(system)?.minMembers||SYS[system].g;
+      for(let i=0;i<count;i++)curEx().push(newEx(system,code));
+      state.pending=null;
+    }else{curEx().push(newEx(system,''));}
+    save();render();toast('کارت تنظیمات حرکت اضافه شد.');
   }
 
   function bindPanel(root, ctx, state, supported) {
@@ -573,12 +430,12 @@
     const cancel = root.querySelector('#gf-ew-cancel-group');
     if (cancel) cancel.addEventListener('click', () => cancelGroup(state));
 
-    const giant = root.querySelector('#gf-ew-add-giant');
-    if (giant) giant.addEventListener('click', () => addMoreGiant(state));
+    root.querySelectorAll('[data-draft-remove]').forEach(b=>b.addEventListener('click',()=>{state.pending.items.splice(Number(b.dataset.draftRemove),1);if(!state.pending.items.length)state.pending.lockedGroups=[];render();}));
 
     const finish = root.querySelector('#gf-ew-finish-group');
     if (finish) finish.addEventListener('click', () => finishGroup(state));
 
+    if(!Rules.isMuscleSystem(state.system,SYS,MUSK))return;
     picker = global.GrowFitMuscleMapPicker.mount({
       container: root.querySelector('#gf-ew-map'),
       groupList: root.querySelector('#gf-ew-groups'),
@@ -589,7 +446,7 @@
       data: global.MUSCLE_MAP_ASSETS.data,
       svgs: global.MUSCLE_MAP_ASSETS.svgs,
       onChange: selection => {
-        state.selectedGroups = selection.primary.slice();
+        if(state.pending?.lockedGroups?.length){state.selectedGroups=state.pending.lockedGroups.slice();}else state.selectedGroups = selection.primary.slice();
         renderResults(root, state, ctx);
       }
     });
@@ -605,7 +462,7 @@
       if (groups) groups.classList.add('is-locked');
       if (clear) clear.disabled = true;
     }
-    if (state.pending?.manual && state.pending.slot > 0) {
+    if (false) {
       const info = root.querySelector('#gf-ew-info');
       if (info) info.textContent = 'گروه به‌صورت دستی ساخته شده است؛ اگر حرکت را در کارت پایین صفحه وارد می‌کنی، پس از ثبت نام حرکت، جایگاه بعدی فعال می‌شود.';
     }
@@ -666,23 +523,6 @@
         delete exercise.schematicVariantId;
         delete exercise.schematicSearchGroups;
       }
-      const state = UI.gfExerciseWorkspace;
-      const pending = state?.pending;
-      if (exercise && pending && pending.ids[pending.slot] === exercise.id && String(name || '').trim()) {
-        const policy = Rules.policyFor(pending.system);
-        if (policy && policy.targetMode !== 'independent' && pending.slot === 0 && !pending.lockedGroups.length && state.selectedGroups?.length &&
-            (!Rules.requiresSingleTarget(pending.system) || state.selectedGroups.length === 1)) {
-          pending.lockedGroups = state.selectedGroups.slice();
-        }
-        let next = -1;
-        for (let slot = pending.slot + 1; slot < pending.ids.length; slot++) {
-          const candidate = curEx().find(item => item.id === pending.ids[slot]);
-          if (candidate && !String(candidate.name || '').trim()) { next = slot; break; }
-        }
-        if (next >= 0) pending.slot = next;
-        else if (pending.system === 'gs') { pending.complete = true; pending.slot = pending.ids.length; }
-        else state.pending = null;
-      }
       const matched = Array.isArray(LIB) && LIB.some(item => item[0] === name);
       if (typeof originalAuto === 'function' && matched) originalAuto(index, name);
       else { save(); render(); }
@@ -726,7 +566,7 @@
         if (list[position].g === group) list.splice(position, 1);
       }
       const state = UI.gfExerciseWorkspace;
-      if (state?.pending?.group === group) state.pending = null;
+      
       save();
       render();
     };

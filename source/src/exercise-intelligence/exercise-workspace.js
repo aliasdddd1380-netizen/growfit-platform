@@ -132,18 +132,17 @@
     const pending = state.pending;
     const hasPending = Boolean(pending && pending.system === system);
     const groupCount = sy.g || 0;
-    const canStartGroup = groupCount > 0 && !pending;
     const noSystems = !supported.length;
     const muscle = Rules.isMuscleSystem(system,SYS,MUSK);
 
     return `<section class="card gf-exercise-workspace" aria-label="انتخاب تمرین با شماتیک">
       <div class="gf-ew-head">
-        <div><h3>انتخاب تمرین با شماتیک</h3><p class="mut sm">نقشه و جستجوی عضلات در همین تب تمرین؛ انتخاب حرکت، کارت تنظیمات عادی برنامه را می‌سازد.</p></div>
+        <div><h3>انتخاب تمرین با شماتیک</h3><p class="mut sm">نقشه و جستجوی عضلات در همین تب تمرین؛ در سیستم‌های گروهی ابتدا لیست حرکت‌ها را کامل کن و سپس یک‌جا ثبت کن.</p></div>
         ${!noSystems ? `<div class="gf-ew-system"><label for="gf-ew-system">سیستم تمرینی</label><select id="gf-ew-system">${systemOptions(ctx, supported)}</select></div>` : ''}
       </div>
-      ${noSystems ? '<div class="empty sm">برای نوع تمرین این روز، سیستم مقاومتی/عضلانی در دسترس نیست. از بخش‌های WOD یا هوازی همین صفحه استفاده کن.</div>' : `
+      ${noSystems ? '<div class="empty sm">برای این نوع روز هیچ سیستم تمرینی تعریف نشده است.</div>' : `
         <p class="gf-ew-guidance">${html(systemGuidance(system))}</p>
-        ${policy ? (hasPending ? groupStatus(state) : `<div class="gf-ew-group-start"><span>${html(policy.label)} · ${groupCount} حرکت اولیه</span><button type="button" class="btn sm pri" id="gf-ew-start-group">شروع ${html(policy.label)}</button></div>`) : ''}
+        ${policy ? (hasPending ? groupStatus(state) : `<div class="gf-ew-group-start"><span>${html(policy.label)} · ${groupCount} حرکت حداقل</span><button type="button" class="btn sm pri" id="gf-ew-start-group">شروع ${html(policy.label)}</button></div>`) : ''}
         ${!muscle ? '<div class="card"><p>این سیستم با فرم اختصاصی رشته تنظیم می‌شود.</p><button type="button" class="btn pri" id="gf-ew-manual">افزودن و تنظیم حرکت</button></div>' : ` <div class="gf-ew-layout">
           <section class="gf-ew-map-panel">
             <div class="gf-ew-section-head"><strong>۱. انتخاب عضله</strong><button type="button" class="btn sm" id="gf-ew-clear">پاک کردن</button></div>
@@ -245,8 +244,7 @@
     }
     const record = recordsById.get(state.selectedId);
     const canUseLibrary = Boolean(libraryEntry(record, context().sportKey));
-    const groupNeedsStart = false;
-    add.disabled = !canUseLibrary || !variantMatchesSelection(detail, state) || (state.pending && state.pending.items.length >= (Rules.policyFor(state.system)?.maxMembers || Rules.policyFor(state.system)?.minMembers || Infinity)) || groupNeedsStart;
+    add.disabled = !canUseLibrary || !variantMatchesSelection(detail, state) || (state.pending && state.pending.items.length >= (Rules.policyFor(state.system)?.maxMembers || Rules.policyFor(state.system)?.minMembers || Infinity));
     if (!canUseLibrary) {
       target.insertAdjacentHTML('beforeend', '<p class="gf-ew-detail-note">این رکورد با نسخه فعلی کتابخانه یا رشته ورزشی این روز تطبیق امن ندارد و قابل افزودن نیست.</p>');
     } else if (!variantMatchesSelection(detail, state)) {
@@ -452,7 +450,8 @@
     });
 
     picker.setRole('primary');
-    (state.selectedGroups || []).forEach(key => picker.selectGroup(key));
+    const restoreGroups = (state.selectedGroups || []).slice();
+    restoreGroups.forEach(key => picker.selectGroup(key));
 
     const locked = Boolean(state.pending?.lockedGroups?.length);
     if (locked) {
@@ -461,10 +460,6 @@
       if (mapLock) mapLock.classList.add('is-locked');
       if (groups) groups.classList.add('is-locked');
       if (clear) clear.disabled = true;
-    }
-    if (false) {
-      const info = root.querySelector('#gf-ew-info');
-      if (info) info.textContent = 'گروه به‌صورت دستی ساخته شده است؛ اگر حرکت را در کارت پایین صفحه وارد می‌کنی، پس از ثبت نام حرکت، جایگاه بعدی فعال می‌شود.';
     }
     renderResults(root, state, ctx);
   }
@@ -565,8 +560,6 @@
       for (let position = list.length - 1; position >= 0; position--) {
         if (list[position].g === group) list.splice(position, 1);
       }
-      const state = UI.gfExerciseWorkspace;
-      
       save();
       render();
     };

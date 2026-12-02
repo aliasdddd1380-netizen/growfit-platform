@@ -32,6 +32,69 @@ jobs:
       - name: Multi-movement and sport regression
         run: node tools/test_exercise_workspace_group_draft.js
       - name: Dev engine unit and integration tests
-        run: python -m unittest -v test_run_dev test_dev_watch test_run_live test_live_integration test_dev_status
+        run: python -m unittest -v test_run_dev test_dev_watch test_run_live test_live_integration test_dev_status test_dev_cleanup
       - name: Real-source live update acceptance
         run: python qa_live_real.py
+
+  browser-baseline:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install -r backend/requirements-dev.txt playwright
+          python -m playwright install --with-deps chromium
+      - name: Compare actual Staging and candidate browser reports
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/growfit-baseline" "$BASE_SHA"
+          for target in baseline candidate; do
+            if [ "$target" = baseline ]; then
+              checkout="$RUNNER_TEMP/growfit-baseline"
+            else
+              checkout="$GITHUB_WORKSPACE"
+            fi
+            (
+              cd "$checkout"
+              python source/build.py
+              export GROWFIT_QA_REPORTS="$RUNNER_TEMP/growfit-browser-$target"
+              rc=0
+              python tests/qa_engine/run.py || rc=$?
+              echo "$target browser test exit: $rc"
+              test -s "$GROWFIT_QA_REPORTS/latest.json"
+            )
+          done
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          def load(name):
+              report = json.loads((root / ('growfit-browser-' + name) / 'latest.json').read_text())
+              rows = report['scenarios']
+              result = {row['name']: row['status'] for row in rows}
+              assert len(rows) >= 66 and len(result) == len(rows), 'Missing or duplicate scenarios'
+              assert set(result.values()) <= {'PASS', 'FAIL', 'BLOCKED'}
+              return result
+          base, new = load('baseline'), load('candidate')
+          assert base.keys() == new.keys(), 'Scenario sets differ'
+          print('Baseline failures:', [k for k,v in base.items() if v != 'PASS'])
+          print('Candidate failures:', [k for k,v in new.items() if v != 'PASS'])
+          regressions = [k for k,v in new.items() if v != 'PASS' and v != base[k]]
+          assert not any(v == 'BLOCKED' for v in new.values()), 'Browser run incomplete'
+          assert not regressions, 'New browser regressions: ' + repr(regressions)
+          print('PASS: no new browser regressions; existing failures are not counted as passes')
+          PY

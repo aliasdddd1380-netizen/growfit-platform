@@ -60,8 +60,12 @@ class Watcher:
                 if not path.is_file() or not path.stat().st_size:
                     raise RuntimeError('Missing build asset: ' + name)
             command(candidate, sys.executable, '-m', 'compileall', '-q', 'backend', env=env)
-            command(candidate, sys.executable, '-m', 'pytest', '-q',
-                    'backend/tests/test_foundation.py', env=env)
+            command(candidate, sys.executable, '-m', 'pytest', '-q', 'backend/tests', env=env)
+            # GrowFit-specific gates are required for actual releases; fixtures use a minimal tree.
+            for script in ('tests/exercise-energy-engine.js', 'tests/domain-smoke.js',
+                           'tests/integrated-qa-72.js', 'tools/test_exercise_workspace_group_draft.js'):
+                if (candidate / script).is_file():
+                    command(candidate, 'node', script, env=env)
 
     def tick(self, retry=False):
         data = json.loads(self.status_path.read_text()) if self.status_path.exists() else {}

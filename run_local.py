@@ -49,7 +49,12 @@ def main():
     url = f"http://{display_host}:{port}"
     if port != args.port:
         print("Using a different browser origin. Local browser-only data from the old port is not automatically transferred.", flush=True)
-    server = uvicorn.Server(uvicorn.Config("app:app", host=args.host, port=port, proxy_headers=True, forwarded_allow_ips="*"))
+    # Forwarded headers (X-Forwarded-For etc.) are honoured only from trusted proxies.
+    # Default: loopback only. Behind a real reverse proxy set GROWFIT_TRUSTED_PROXIES
+    # to its IP(s), comma separated. Never use "*": clients could spoof their IP
+    # and bypass IP-based rate limits.
+    trusted_proxies = os.environ.get("GROWFIT_TRUSTED_PROXIES", "127.0.0.1").strip() or "127.0.0.1"
+    server = uvicorn.Server(uvicorn.Config("app:app", host=args.host, port=port, proxy_headers=True, forwarded_allow_ips=trusted_proxies))
     done = threading.Event()
 
     def open_when_ready():

@@ -32,6 +32,6 @@ jobs:
       - name: Multi-movement and sport regression
         run: node tools/test_exercise_workspace_group_draft.js
       - name: Dev engine unit and integration tests
-        run: python -m unittest -v test_run_dev test_dev_watch test_run_live test_live_integration
+        run: python -m unittest -v test_run_dev test_dev_watch test_run_live test_live_integration test_dev_status
       - name: Real-source live update acceptance
         run: python qa_live_real.py

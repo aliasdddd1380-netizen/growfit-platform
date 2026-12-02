@@ -14,6 +14,8 @@
 - فایل‌های status.json و active.json به‌ترتیب وضعیت build و نسخه فعال را نشان می‌دهند.
 - هیچ حذف خودکار نسخه‌های سالم یا پشتیبان‌ها هنوز اجرا نمی‌شود.
 
-آزمون محلی: python -m unittest -v test_live_integration
+نمایش وضعیت فقط خواندنی از ترمینال: `python dev_status.py --port 8010` یا `python dev_status.py --json`.
+SHA ثبت‌شده از پاسخ زنده Health جداست؛ هیچ صفحه مدیریت عمومی ایجاد نشده است.
+آزمون محلی: python -m unittest -v test_live_integration test_dev_status
 آزمون‌های این شاخه از مخزن و داده آزمایشی استفاده می‌کنند. این سند به‌معنای تأیید اجرای واقعی در Codespaces نیست.
 شاخه Gateway موازی دست‌نخورده است؛ این نسخه با آن ادغام نشده و به Staging نیز merge نشده است.

@@ -1,48 +1,70 @@
-(()=>{'use strict';
-const user=window.GF_SERVER;if(!user)return;
-const css=`
-#gf-plan-launch{position:fixed;left:16px;bottom:18px;z-index:9998;border:0;border-radius:14px;padding:12px 17px;background:#c6f432;color:#17200f;font:700 13px Tahoma,sans-serif;box-shadow:0 8px 28px #0006;cursor:pointer}
-#gf-plan-panel{position:fixed;left:14px;bottom:72px;z-index:9999;width:min(440px,calc(100vw - 28px));max-height:min(76vh,680px);overflow:auto;background:#121a14;color:#f1f5ed;border:1px solid #344536;border-radius:18px;padding:18px;box-shadow:0 18px 55px #0009;font:13px Tahoma,sans-serif;direction:rtl}
-#gf-plan-panel[hidden]{display:none}#gf-plan-panel h3{margin:0 0 12px;font-size:17px}#gf-plan-panel p{color:#aeb9ad;line-height:1.8}#gf-plan-panel select,#gf-plan-panel button{font:inherit}#gf-plan-panel select{width:100%;padding:11px;border-radius:10px;border:1px solid #40513f;background:#202b22;color:white;margin:7px 0 12px}#gf-plan-panel button.action{background:#c6f432;color:#17200f;border:0;border-radius:10px;padding:10px 14px;font-weight:bold;cursor:pointer}#gf-plan-panel button.secondary{background:#29372b;color:white;border:1px solid #40513f;border-radius:10px;padding:9px 12px;cursor:pointer}#gf-plan-panel .plan-card{border:1px solid #354638;border-radius:12px;padding:12px;margin:10px 0;background:#1a251c}#gf-plan-panel .plan-card h4{margin:0 0 8px;color:#d4fc79}#gf-plan-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;color:#d9e4d5;background:#0b110c;padding:10px;border-radius:9px;font:11px/1.7 monospace}#gf-plan-panel .muted{color:#9eaa9d;font-size:11px}#gf-plan-panel .row{display:flex;gap:8px;align-items:center;justify-content:space-between}#gf-plan-panel .msg{min-height:20px;color:#d4fc79;font-size:12px}
-`;
-const style=document.createElement('style');style.textContent=css;document.head.append(style);
-const launch=document.createElement('button');launch.id='gf-plan-launch';launch.textContent=user.role==='coach'?'ارسال برنامه به شاگرد':'برنامه‌های دریافتی';
-const panel=document.createElement('section');panel.id='gf-plan-panel';panel.hidden=true;
-panel.innerHTML='<div class="row"><h3>'+(user.role==='coach'?'ارسال برنامه تمرینی':'برنامه‌های من')+'</h3><button class="secondary" id="gf-plan-close">بستن</button></div><div id="gf-plan-content">در حال بارگذاری…</div><div class="msg" id="gf-plan-msg" aria-live="polite"></div>';
-document.body.append(launch,panel);
-const $=id=>document.getElementById(id);
-let plans=[],recipients=[];
-const api=async(path,opts={})=>{const r=await fetch('/api/v1/training-plans'+path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||'درخواست ناموفق بود');return d};
-function msg(s){$('gf-plan-msg').textContent=s}
-function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function workspace(){try{return JSON.parse(localStorage.getItem('growfit_account_'+user.id)||'null')}catch{return null}}
-function coachView(){
- const db=workspace();const clients=Array.isArray(db?.clients)?db.clients:[];
- const eligible=clients.filter(c=>c&&c.plan&&typeof c.plan==='object'&&Object.keys(c.plan).length);
- $('gf-plan-content').innerHTML='<p>برنامه ذخیره‌شده یکی از شاگردان را انتخاب کن و سپس حساب شاگرد متصل را برای ارسال مشخص کن.</p><label>برنامه مربی<select id="gf-local-plan"><option value="">انتخاب برنامه…</option>'+eligible.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name||'شاگرد بدون نام')+' — '+safe(c.plan.title||'برنامه تمرینی')+'</option>').join('')+'</select></label><label>حساب شاگرد متصل<select id="gf-recipient"><option value="">انتخاب شاگرد…</option>'+recipients.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.name)+' ('+safe(s.email)+')</option>').join('')+'</select></label><button class="action" id="gf-send-plan">ارسال برنامه</button><p class="muted">فقط شاگردانی نمایش داده می‌شوند که دعوت مربی را پذیرفته‌اند. ارسال، یک نسخه مستقل از برنامه را در حساب شاگرد ذخیره می‌کند.</p>';
- $('gf-send-plan').onclick=async()=>{
-  const client=eligible.find(c=>c.id===$('gf-local-plan').value),student=recipients.find(s=>s.id===$('gf-recipient').value);
-  if(!client||!student){msg('ابتدا برنامه و شاگرد را انتخاب کن.');return}
-  try{await api('/send',{method:'POST',body:JSON.stringify({student_id:student.id,title:client.plan.title||('برنامه '+(client.name||'')),plan:client.plan})});msg('برنامه با موفقیت برای '+student.name+' ارسال شد.');}
-  catch(e){msg(e.message)}
+/* Integrated delivery: runs inside the existing GrowFit application scope. */
+if(GF_ACCOUNT){
+ const gfPlanUser=GF_ACCOUNT;
+ const gfPlanAPI=async(path,method='GET',data)=>{
+  const r=await fetch('/api/v1/'+path,{method,cache:'no-store',headers:{'Content-Type':'application/json','X-GrowFit-Role':gfPlanUser.role,'X-GrowFit-Owner':gfPlanUser.id},...(data?{body:JSON.stringify(data)}:{})});
+  const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:'HTTP '+r.status);return v;
  };
+ let gfPlanBusy=false,gfPlanPending=null,gfPlanError='';
+ function gfPlanCard(){
+  if(gfPlanUser.role!=='student')return '';
+  return '<div class="card"><h3>برنامه آنلاین مربی</h3>'+ (gfPlanPending?'<p>برنامه جدید: '+esc(gfPlanPending.title)+'</p><button class="btn pri" onclick="A.acceptOnlinePlan()">نمایش و شروع برنامه جدید</button>':'<p class="mut sm">'+esc(gfPlanError||'برنامه‌های ارسالی مربی به صورت خودکار بررسی می‌شوند.')+'</p>')+'<button class="btn sm" onclick="A.refreshOnlinePlan()">بررسی برنامه جدید</button> <a class="btn sm" href="/athletes.html?role=student">دعوت‌های مربی</a></div>';
+ }
+ const gfOldStudentView=studentView;
+ studentView=function(){const html=gfOldStudentView();if(gfPlanUser.role!=='student'||(S().plan&&UI.sTab!=='train'&&UI.sTab!=='home'))return html;return html.replace(/(<div class="pad[^"]*"[^>]*>)/, '$1'+gfPlanCard());};
+ const gfOldSend=A.sendPlan;
+ A.sendPlan=async()=>{
+  if(gfPlanUser.role!=='coach')return gfOldSend();
+  const c=C();if(!c||!c.plan)return toast('اول برنامه تمرین را بساز');
+  if(gfPlanBusy)return;gfPlanBusy=true;
+  try{
+   const rows=await gfPlanAPI('training-plans/recipients');
+   const dialog=document.createElement('dialog');dialog.style.cssText='background:#151e17;color:#fff;border:1px solid #465747;border-radius:16px;padding:20px;width:min(420px,90vw);direction:rtl';
+   const title=document.createElement('h3');title.textContent='ارسال برنامه '+(c.name||'');dialog.append(title);
+   const label=document.createElement('p');label.textContent=rows.length?'حساب واقعی شاگرد را انتخاب کن.':'ابتدا از طریق ارتباط با شاگرد، دعوت بفرست و شاگرد آن را تأیید کند.';dialog.append(label);
+   const link=document.createElement('a');link.href='/athletes.html?role=coach';link.className='btn';link.textContent='مدیریت ارتباط و دعوت شاگرد';dialog.append(link);
+   const select=document.createElement('select');select.style.cssText='width:100%;margin:12px 0;padding:10px;background:#253126;color:white';const empty=document.createElement('option');empty.value='';empty.textContent='انتخاب شاگرد';select.append(empty);
+   for(const row of rows){const o=document.createElement('option');o.value=row.id;o.textContent=row.name+' — '+row.email;select.append(o)}
+   if(rows.length)dialog.append(select);
+   const send=document.createElement('button');send.className='btn pri';send.textContent='ارسال آنلاین برنامه';send.disabled=!rows.length;dialog.append(send);
+   const cancel=document.createElement('button');cancel.className='btn';cancel.textContent='بستن';cancel.onclick=()=>dialog.close();dialog.append(cancel);
+   const status=document.createElement('p');status.setAttribute('role','status');dialog.append(status);
+   dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+   send.onclick=async()=>{if(!select.value){status.textContent='شاگرد را انتخاب کن';return}send.disabled=true;try{
+     const recipient=rows.find(x=>x.id===select.value);if(!confirm('ارسال برنامه برای '+recipient.name+' ('+recipient.email+')؟'))return;
+     const pack=planPack(c);
+     await gfPlanAPI('training-plans/send','POST',{student_id:recipient.id,title:String(c.plan.title||('برنامه '+(c.name||'تمرینی'))).slice(0,160),plan:{training:pack.plan,sport:pack.profile.sport}});
+     status.textContent='برنامه ارسال شد';toast('برنامه با موفقیت ارسال شد');dialog.close();
+   }catch(e){status.textContent=e.message}finally{send.disabled=false}};
+  }catch(e){toast('ارسال ناموفق: '+e.message)}finally{gfPlanBusy=false}
+ };
+ function gfPlanValid(p){return p&&typeof p.id==='string'&&Array.isArray(p.days)&&p.days.length>0&&Array.isArray(p.weeks)&&p.weeks.length>0&&p.weeks.every(w=>Array.isArray(w)&&w.length===p.days.length&&w.every(d=>d&&Array.isArray(d.ex)));}
+ function gfPlanApply(row){
+  const raw=row.plan.training||row.plan;if(!gfPlanValid(raw))throw Error('ساختار برنامه ارسالی معتبر نیست');
+  const plan=clone(raw);cleanPlanX(plan);const s=S();
+  const previous=clone(s);
+  try{
+   if(s.plan){s.onlinePlanArchive=Array.isArray(s.onlinePlanArchive)?s.onlinePlanArchive:[];s.onlinePlanArchive.push({deliveryId:s.onlineDeliveryId||null,plan:clone(s.plan),logs:clone(s.logs||{}),start:s.start||null});}
+   s.plan=plan;s.logs={};s.start=iso();s.onlineDeliveryId=row.id;
+   s.profile=s.profile||{};s.profile.name=s.profile.name||[gfPlanUser.first_name,gfPlanUser.last_name].filter(Boolean).join(' ');
+   if(row.plan.sport&&SPORTS[row.plan.sport])s.profile.sport=row.plan.sport;
+   s.profile.energyAccounting=normalizeEnergyAccounting(s.profile.energyAccounting);
+   s.diet=s.diet||{meals:[]};s.corr=s.corr||{items:[],note:''};
+   localStorage.setItem(KEY,JSON.stringify(DB));
+  }catch(e){DB.student=previous;throw e}
+  gfPlanPending=null;UI.screen=null;UI.sTab='train';UI.w=firstOpenWeek();UI.d=0;render(false);toast('برنامه جدید مربی دریافت شد');
+ }
+ A.acceptOnlinePlan=async()=>{const row=gfPlanPending;if(!row)return;if(S().plan&&!confirm('برنامه فعلی و ثبت‌های آن در آرشیو همین دستگاه حفظ می‌شوند. برنامه جدید فعال شود؟'))return;try{gfPlanApply(row);await gfPlanAPI('training-plans/'+encodeURIComponent(row.id)+'/seen','POST')}catch(e){toast(e.message)}};
+ async function gfPlanPoll(manual=false){
+  if(gfPlanBusy||gfPlanUser.role!=='student')return;gfPlanBusy=true;
+  try{
+   const rows=await gfPlanAPI('training-plans/received');const row=rows.find(r=>gfPlanValid(r.plan.training||r.plan));const before=gfPlanPending?.id;gfPlanError='';
+   if(!row||row.id===S().onlineDeliveryId){gfPlanPending=null;if(row&&row.status==='sent')await gfPlanAPI('training-plans/'+encodeURIComponent(row.id)+'/seen','POST');}
+   else if(!S().plan){gfPlanApply(row);await gfPlanAPI('training-plans/'+encodeURIComponent(row.id)+'/seen','POST');}
+   else{gfPlanPending=row;}
+   if(before!==gfPlanPending?.id||manual)render(false);
+  }catch(e){gfPlanError='دریافت برنامه ناموفق: '+e.message;if(manual){render(false);toast(gfPlanError)}}finally{gfPlanBusy=false}
+ }
+ A.refreshOnlinePlan=()=>gfPlanPoll(true);
+ if(gfPlanUser.role==='student'){setTimeout(gfPlanPoll,300);setInterval(gfPlanPoll,15000);addEventListener('focus',()=>gfPlanPoll());}
 }
-function renderPlan(p){
- const obj=p.plan||{};
- return '<article class="plan-card"><div class="row"><h4>'+safe(p.title)+'</h4><span class="muted">'+safe(p.status==='seen'?'مشاهده‌شده':'جدید')+'</span></div><p>مربی: '+safe(p.coach_name)+' · '+safe(p.created_at)+'</p><pre>'+safe(JSON.stringify(obj,null,2))+'</pre></article>';
-}
-async function studentView(){
- plans=await api('/received');
- $('gf-plan-content').innerHTML=plans.length?plans.map(renderPlan).join(''):'<p>هنوز برنامه تمرینی برایت ارسال نشده است.</p>';
- for(const p of plans.filter(x=>x.status==='sent')){try{await api('/'+encodeURIComponent(p.id)+'/seen',{method:'POST'});}catch{}}
-}
-async function open(){
- panel.hidden=false;msg('');
- try{
-  if(user.role==='coach'){recipients=await api('/recipients');coachView();}
-  else await studentView();
- }catch(e){$('gf-plan-content').innerHTML='<p>'+safe(e.message)+'</p>';msg('برای انتقال برنامه باید ارتباط فعال مربی و شاگرد وجود داشته باشد.')}
-}
-launch.onclick=()=>{if(panel.hidden)open();else panel.hidden=true};$('gf-plan-close').onclick=()=>panel.hidden=true;
-if(user.role!=='coach'&&user.role!=='student'){launch.remove();panel.remove()}
-})();

@@ -184,6 +184,12 @@ rep("if(typeof navigator!=='undefined'&&'serviceWorker' in navigator", "if(!GF_A
 s=s.replace('</body>', "<script>if(globalThis.GF_SERVER){const a=document.createElement('a');a.href='/migration.html?role='+encodeURIComponent(window.GF_SERVER.role);a.textContent='حساب و انتقال اطلاعات';a.style.cssText='position:fixed;top:8px;left:8px;z-index:99;background:#202823;color:#D4FC79;border:1px solid #52634a;padding:8px 12px;border-radius:12px;font-size:12px';document.body.append(a);}</script></body>")
 s=s.replace('</body>', '<script src="auto-sync.js"></script></body>')
 
+# Native online plan sharing uses the same application state and render pipeline.
+rep("/* ================= init ================= */", R('src/plan-sharing.js')+"\n/* ================= init ================= */")
+rep("ارسال فایل برنامه</button>", "${GF_ACCOUNT?'ارسال آنلاین برنامه':'ارسال فایل برنامه'}</button>")
+rep("با این دکمه فهرست پیام‌رسان‌های گوشی باز می‌شود (تلگرام، واتساپ، ایتا، بله، روبیکا و ...). فایل را همان‌جا برای شاگرد بفرست.", "${GF_ACCOUNT?'برنامه مستقیماً به حساب شاگرد متصل ارسال می‌شود.':'فایل را از طریق پیام‌رسان برای شاگرد بفرست.'}")
+rep("هنوز برنامه‌ای نداری. فایلی که مربی فرستاده را وارد کن.", "${GF_ACCOUNT?'هنوز برنامه‌ای دریافت نشده؛ برنامه آنلاین مربی را بررسی کن.':'هنوز برنامه‌ای نداری. فایلی که مربی فرستاده را وارد کن.'}")
+W('dist/plan-sharing.js',R('src/plan-sharing.js'))
 # ---------- Phase 3.2: manual estimated set/rest timing is implemented in source modules ----------
 W('dist/coach.html',s)
 # student build = same code, student flag + student manifest
@@ -191,14 +197,6 @@ t=s
 assert t.count("const BUILD='full';")==1 and t.count('href="manifest-coach.json"')==1
 t=t.replace("const BUILD='full';","const BUILD='student';").replace('href="manifest-coach.json"','href="manifest-student.json"')
 W('dist/student.html',t)
-# ---------- coach-to-student training plan delivery ----------
-plan_js=R('src/plan-sharing.js')
-W('dist/plan-sharing.js',plan_js)
-for _page in ('coach','student'):
-    _html=R('dist/%s.html'%_page)
-    if 'plan-sharing.js' not in _html:
-        _html=_html.replace('</body>','<script src="/plan-sharing.js"></script></body>')
-        W('dist/%s.html'%_page,_html)
 # start page (intro) is the site's index.html; the student app moved to student.html
 W('dist/index.html',R('src/start.template.html'))
 if os.path.exists('dist/intro.html'): os.remove('dist/intro.html')

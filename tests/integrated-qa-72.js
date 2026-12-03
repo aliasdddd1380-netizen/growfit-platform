@@ -37,7 +37,7 @@ test('13 legacy m/s fields are copied from exact library entry',()=>includes(ws,
 test('14 no automatic old Back category conversion',()=>(()=>{const m=JSON.parse(read('source/src/exercise-intelligence/legacy-category-mapping.v1.json'));const b=m.categories.find(x=>x.legacyValue==='پشت');return !!b&&b.autoAssign===false&&b.mappingStrategy==='manual_review_per_exercise'})());
 test('15 superset members can use independent muscle selection',()=>includes(rules,'independent'));
 test('16 triset/giant-set target selection policy is defined',()=>includes(rules,'ts')&&includes(rules,'gs'));
-test('17 giant-set extension cap is eight',()=>includes(ws,'maxMembers')&&includes(ws,'8'));
+test('17 giant-set extension cap is eight',()=>{const sandbox={};vm.createContext(sandbox);vm.runInContext(rules,sandbox);const policy=sandbox.GrowFitExerciseWorkspaceRules.policyFor('gs');return policy.minMembers===4&&policy.maxMembers===8&&includes(ws,'policy.maxMembers');});
 test('18 pre/post-exhaustion classification requires coach review',()=>includes(rules,'نوع حرکت‌ها باید توسط مربی بررسی شود'));
 
 // 19-36 Athlete view and set timer

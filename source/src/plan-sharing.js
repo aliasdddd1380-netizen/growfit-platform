@@ -5,13 +5,13 @@ if(GF_ACCOUNT){
   const r=await fetch('/api/v1/'+path,{method,cache:'no-store',headers:{'Content-Type':'application/json','X-GrowFit-Role':gfPlanUser.role,'X-GrowFit-Owner':gfPlanUser.id},...(data?{body:JSON.stringify(data)}:{})});
   const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:'HTTP '+r.status);return v;
  };
- let gfPlanBusy=false,gfPlanPending=null,gfPlanError='';
+ let gfPlanBusy=false,gfPlanPending=null,gfPlanError='',gfPlanChecked=false;
  function gfPlanCard(){
   if(gfPlanUser.role!=='student')return '';
-  return '<div class="card"><h3>برنامه آنلاین مربی</h3>'+ (gfPlanPending?'<p>برنامه جدید: '+esc(gfPlanPending.title)+'</p><button class="btn pri" onclick="A.acceptOnlinePlan()">نمایش و شروع برنامه جدید</button>':'<p class="mut sm">'+esc(gfPlanError||'برنامه‌های ارسالی مربی به صورت خودکار بررسی می‌شوند.')+'</p>')+'<button class="btn sm" onclick="A.refreshOnlinePlan()">بررسی برنامه جدید</button> <a class="btn sm" href="/athletes.html?role=student">دعوت‌های مربی</a></div>';
+  return '<div id="gf-online-plan-card" class="card" style="margin:12px"><h3>برنامه آنلاین مربی</h3>'+ (gfPlanPending?'<p>برنامه جدید: '+esc(gfPlanPending.title)+'</p><button class="btn pri" onclick="A.acceptOnlinePlan()">نمایش و شروع برنامه جدید</button>':'<p class="mut sm">'+esc(gfPlanError||(gfPlanChecked?(S().plan?'برنامه فعال: '+(S().plan.title||'تمرینی'):'هنوز برنامه‌ای از مربی دریافت نشده است.'):'در حال بررسی برنامه‌های مربی…'))+'</p>')+'<button class="btn sm" onclick="A.refreshOnlinePlan()">بررسی برنامه جدید</button> <a class="btn sm" href="/athletes.html?role=student">دعوت‌های مربی</a></div>';
  }
  const gfOldStudentView=studentView;
- studentView=function(){const html=gfOldStudentView();if(gfPlanUser.role!=='student'||(S().plan&&UI.sTab!=='train'&&UI.sTab!=='home'))return html;return html.replace(/(<div class="pad[^"]*"[^>]*>)/, '$1'+gfPlanCard());};
+ studentView=function(){const html=gfOldStudentView();if(gfPlanUser.role!=='student'||(S().plan&&UI.sTab!=='train'&&UI.sTab!=='home'))return html;const card=gfPlanCard();const end=html.indexOf('</header>');return end>=0?html.slice(0,end+9)+card+html.slice(end+9):card+html;};
  const gfOldSend=A.sendPlan;
  A.sendPlan=async()=>{
   if(gfPlanUser.role!=='coach')return gfOldSend();
@@ -58,13 +58,13 @@ if(GF_ACCOUNT){
  async function gfPlanPoll(manual=false){
   if(gfPlanBusy||gfPlanUser.role!=='student')return;gfPlanBusy=true;
   try{
-   const rows=await gfPlanAPI('training-plans/received');const row=rows.find(r=>gfPlanValid(r.plan.training||r.plan));const before=gfPlanPending?.id;gfPlanError='';
+   const rows=await gfPlanAPI('training-plans/received');const row=rows.find(r=>gfPlanValid(r.plan?.training||r.plan));const before=gfPlanPending?.id,oldError=gfPlanError,first=!gfPlanChecked;gfPlanChecked=true;gfPlanError=rows.length&&!row?'برنامه دریافت شده ولی ساختار آن معتبر نیست؛ با مربی هماهنگ کن.':'';
    if(!row||row.id===S().onlineDeliveryId){gfPlanPending=null;if(row&&row.status==='sent')await gfPlanAPI('training-plans/'+encodeURIComponent(row.id)+'/seen','POST');}
    else if(!S().plan){gfPlanApply(row);await gfPlanAPI('training-plans/'+encodeURIComponent(row.id)+'/seen','POST');}
    else{gfPlanPending=row;}
-   if(before!==gfPlanPending?.id||manual)render(false);
-  }catch(e){gfPlanError='دریافت برنامه ناموفق: '+e.message;if(manual){render(false);toast(gfPlanError)}}finally{gfPlanBusy=false}
+   if(first||oldError!==gfPlanError||before!==gfPlanPending?.id||manual)render(false);
+  }catch(e){const previousError=gfPlanError;gfPlanError='دریافت برنامه ناموفق: '+e.message;gfPlanChecked=true;console.error('GrowFit online plan receive:',e);if(previousError!==gfPlanError||manual)render(false);if(manual)toast(gfPlanError)}finally{gfPlanBusy=false}
  }
  A.refreshOnlinePlan=()=>gfPlanPoll(true);
- if(gfPlanUser.role==='student'){setTimeout(gfPlanPoll,300);setInterval(gfPlanPoll,15000);addEventListener('focus',()=>gfPlanPoll());}
+ if(gfPlanUser.role==='student'){setTimeout(()=>gfPlanPoll(),100);setInterval(()=>gfPlanPoll(),5000);addEventListener('focus',()=>gfPlanPoll());}
 }

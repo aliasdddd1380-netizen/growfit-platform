@@ -54,3 +54,35 @@ def test_admin_duplicate_email_is_rejected(tmp_path):
     assert c.post('/api/v1/admin/accounts',headers=h,json=body).status_code==201
     body['email']='SAME@example.com'
     assert c.post('/api/v1/admin/accounts',headers=h,json=body).status_code==409
+
+
+def test_permanent_delete_releases_email_and_revokes_sessions(tmp_path):
+    c,p,h=next(setup(tmp_path))
+    body={'email':'delete@example.com','password':'initial secure password','role':'student',
+          'first_name':'مینا','last_name':'رضایی','phone':'09121234567','gender':'female'}
+    a=c.post('/api/v1/admin/accounts',headers=h,json=body).json()['id']
+    session=c.post('/api/v1/auth/login',json={'email':body['email'],'password':body['password']}).json()['access_token']
+    url='/api/v1/admin/accounts/'+a+'/delete-permanently'
+    assert c.post(url,json={'confirm':True}).status_code==401
+    assert c.post(url,headers=h,json={'confirm':False}).status_code==400
+    assert c.post(url,headers=h,json={'confirm':True}).json()=={'status':'deleted','recoverable':False}
+    assert c.get('/api/v1/auth/me',headers={'Authorization':'Bearer '+session}).status_code==401
+    assert c.get('/api/v1/admin/accounts',headers=h).json()['total']==0
+    assert c.post('/api/v1/admin/accounts',headers=h,json=body).status_code==201
+    assert any(x['action']=='account.delete_permanently' for x in c.get('/api/v1/admin/audit',headers=h).json()['items'])
+
+
+def test_permanent_delete_protects_dependent_data(tmp_path):
+    c,p,h=next(setup(tmp_path))
+    body={'email':'protected@example.com','password':'initial secure password','role':'student',
+          'first_name':'مینا','last_name':'رضایی','phone':'09121234567','gender':'female'}
+    a=c.post('/api/v1/admin/accounts',headers=h,json=body).json()['id']
+    with connect(p) as db:
+        db.execute('INSERT INTO private_documents(owner_id,document_id,kind,payload) VALUES(?,?,?,?)',(a,'keep','training_plan','{}'))
+        db.commit()
+    url='/api/v1/admin/accounts/'+a+'/delete-permanently'
+    assert c.post(url,headers=h,json={'confirm':True}).status_code==409
+    with connect(p) as db:
+        assert db.execute('SELECT count(*) FROM private_documents WHERE owner_id=?',(a,)).fetchone()[0]==1
+        assert db.execute('SELECT count(*) FROM accounts WHERE id=?',(a,)).fetchone()[0]==1
+        assert not db.execute("SELECT 1 FROM admin_audit_log WHERE action='account.delete_permanently'").fetchone()

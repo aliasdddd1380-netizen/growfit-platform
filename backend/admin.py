@@ -30,6 +30,9 @@ class AccountUpdate(BaseModel):
     gender: str | None = None
     disabled: bool | None = None
 
+class PermanentDelete(BaseModel):
+    confirm: bool = False
+
 class PasswordReset(BaseModel):
     password: str = Field(min_length=12, max_length=128)
 
@@ -195,6 +198,29 @@ def router(path):
             audit(c, admin, 'account.disable', account_id, {'mode':'reversible'})
             c.commit()
         return {'status':'disabled','recoverable':True}
+
+    @r.post('/accounts/{account_id}/delete-permanently')
+    def permanently_delete_account(account_id: str, body: PermanentDelete, admin=Depends(actor)):
+        # Keep the existing reversible DELETE endpoint unchanged. Restrict
+        # irreversible deletion to accounts without dependent business data.
+        if body.confirm is not True:
+            raise HTTPException(400, 'Explicit deletion confirmation required')
+        try:
+            with connect(path) as c:
+                c.execute('BEGIN IMMEDIATE')
+                if not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
+                    raise HTTPException(404, 'Account not found')
+                if c.execute('SELECT 1 FROM privacy_requests WHERE account_id=?',(account_id,)).fetchone():
+                    raise HTTPException(409, 'Account has dependent data; disable instead')
+                # Foreign keys block linked plans, documents, workspaces,
+                # assessments, messages and relationships. Sessions/reset tokens
+                # and consent records are removed by existing schema cascades.
+                c.execute('DELETE FROM accounts WHERE id=?',(account_id,))
+                audit(c, admin, 'account.delete_permanently', account_id)
+                c.commit()
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, 'Account has dependent data; disable instead')
+        return {'status':'deleted','recoverable':False}
 
     @r.post('/accounts/{account_id}/restore')
     def restore_account(account_id: str, admin=Depends(actor)):

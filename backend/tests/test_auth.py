@@ -133,6 +133,92 @@ def test_browser_sessions_are_isolated_by_role_in_one_browser(tmp_path):
         assert c.get("/student.html", follow_redirects=False).headers["location"] == "/login.html?role=student"
 
 
+def test_browser_login_accepts_dynamic_codespaces_origin_from_forwarded_headers(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODESPACE_NAME", raising=False)
+    monkeypatch.setenv("GROWFIT_TRUST_PROXY_HEADERS", "true")
+    app = create_app(tmp_path/'codespaces-origin.sqlite3')
+    with TestClient(app, base_url="http://127.0.0.1:8010") as c:
+        assert reg(c, "coach", "codespaces-origin@example.com").status_code == 201
+        public_host = "growfit-dynamic-8010.app.github.dev"
+        headers = {
+            "Origin": f"https://{public_host}",
+            "X-Forwarded-Host": public_host,
+            "X-Forwarded-Proto": "https",
+        }
+        response = c.post(
+            "/api/v1/auth/browser-login",
+            headers=headers,
+            json={"email":"codespaces-origin@example.com", "password":"correct horse battery", "role":"coach"},
+        )
+        assert response.status_code == 200, response.text
+        assert "Secure" in response.headers.get("set-cookie", "")
+
+
+def test_codespaces_uses_https_when_forwarded_proto_is_missing(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODESPACE_NAME", raising=False)
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.delenv("GROWFIT_TRUST_PROXY_HEADERS", raising=False)
+    app = create_app(tmp_path/'codespaces-default-https.sqlite3')
+    with TestClient(app, base_url="http://127.0.0.1:8010") as c:
+        assert reg(c, "coach", "codespaces-no-proto@example.com").status_code == 201
+        public_host = "another-dynamic-name-8010.app.github.dev"
+        response = c.post(
+            "/api/v1/auth/browser-login",
+            headers={
+                "Origin": f"https://{public_host}",
+                "X-Forwarded-Host": public_host,
+            },
+            json={"email":"codespaces-no-proto@example.com", "password":"correct horse battery", "role":"coach"},
+        )
+        assert response.status_code == 200, response.text
+        assert "Secure" in response.headers.get("set-cookie", "")
+
+
+def test_browser_login_rejects_foreign_origin_even_when_proxy_headers_are_present(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODESPACE_NAME", raising=False)
+    monkeypatch.setenv("GROWFIT_TRUST_PROXY_HEADERS", "true")
+    app = create_app(tmp_path/'foreign-origin.sqlite3')
+    with TestClient(app, base_url="http://127.0.0.1:8010") as c:
+        assert reg(c, "coach", "foreign-origin@example.com").status_code == 201
+        response = c.post(
+            "/api/v1/auth/browser-login",
+            headers={
+                "Origin": "https://attacker.example",
+                "X-Forwarded-Host": "growfit-dynamic-8010.app.github.dev",
+                "X-Forwarded-Proto": "https",
+            },
+            json={"email":"foreign-origin@example.com", "password":"correct horse battery", "role":"coach"},
+        )
+        assert response.status_code == 403
+        assert response.json()["detail"] == "Origin rejected"
+
+
+def test_cookie_mutation_accepts_current_forwarded_codespaces_origin(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODESPACE_NAME", raising=False)
+    monkeypatch.setenv("GROWFIT_TRUST_PROXY_HEADERS", "true")
+    app = create_app(tmp_path/'codespaces-mutation.sqlite3')
+    with TestClient(app, base_url="https://127.0.0.1:8010") as c:
+        assert reg(c, "student", "codespaces-student@example.com").status_code == 201
+        public_host = "new-dynamic-name-8010.app.github.dev"
+        headers = {
+            "Origin": f"https://{public_host}",
+            "X-Forwarded-Host": public_host,
+            "X-Forwarded-Proto": "https",
+        }
+        login_response = c.post(
+            "/api/v1/auth/browser-login",
+            headers=headers,
+            json={"email":"codespaces-student@example.com", "password":"correct horse battery", "role":"student"},
+        )
+        assert login_response.status_code == 200, login_response.text
+        updated = c.patch(
+            "/api/v1/auth/profile",
+            headers={**headers, "X-GrowFit-Role":"student"},
+            json={"first_name":"مینا", "last_name":"رضایی", "phone":"09123456789", "gender":"female"},
+        )
+        assert updated.status_code == 200, updated.text
+
+
 def test_browser_login_routes_by_saved_role_even_if_ui_preselection_is_stale(tmp_path):
     app = create_app(tmp_path/'role-routing.sqlite3')
     with TestClient(app, base_url="http://testserver") as c:
@@ -145,3 +231,45 @@ def test_browser_login_routes_by_saved_role_even_if_ui_preselection_is_stale(tmp
         assert response.status_code == 200
         assert response.json()["role"] == "student"
         assert "gf_student_session" in response.cookies
+
+
+def test_codespaces_exact_env_origin_with_internal_proxy(tmp_path, monkeypatch):
+    monkeypatch.setenv('CODESPACE_NAME','dynamic-growfit-test')
+    monkeypatch.setenv('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN','app.github.dev')
+    monkeypatch.setenv('GROWFIT_PORT','8010')
+    expected='https://dynamic-growfit-test-8010.app.github.dev'
+    with TestClient(create_app(tmp_path/'env-origin.sqlite'), base_url='http://127.0.0.1:8010') as c:
+        for role in ('coach','student'):
+            email=role+'@example.com'
+            headers={'Origin':expected,'Host':'localhost:8010','X-Forwarded-Proto':'http'}
+            payload=dict(email=email,password='correct horse battery',role=role,first_name='آرمان',last_name='آزادی',phone='09121234567',gender='male',privacy_consent=True)
+            rejected=c.post('/api/v1/auth/register',headers={**headers,'Origin':'https://other-8010.app.github.dev','X-Forwarded-Host':'other-8010.app.github.dev'},json=payload)
+            assert rejected.status_code==403
+            assert c.post('/api/v1/auth/register',headers=headers,json=payload).status_code==201
+            login=c.post('/api/v1/auth/browser-login',headers=headers,json=dict(email=email,password=payload['password'],role=role))
+            assert login.status_code==200, login.text
+            assert 'Secure' in login.headers['set-cookie']
+            assert c.patch('/api/v1/auth/profile',headers={**headers,'X-GrowFit-Role':role,'Cookie':f'gf_{role}_session='+login.cookies[f'gf_{role}_session']},json=dict(first_name='آرمان',last_name='آزادی',phone='09121234567',gender='male')).status_code==200
+            assert c.post('/api/v1/auth/browser-login',headers={**headers,'Origin':'https://other-8010.app.github.dev','X-Forwarded-Host':'other-8010.app.github.dev'},json=dict(email=email,password=payload['password'],role=role)).status_code==403
+
+
+def test_v3_codespaces_rewritten_browser_origin(tmp_path, monkeypatch):
+    monkeypatch.setenv('CODESPACE_NAME', 'growfit-v3-test')
+    monkeypatch.setenv('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev')
+    monkeypatch.setenv('GROWFIT_PORT', '8010')
+    public = 'https://growfit-v3-test-8010.app.github.dev'
+    with TestClient(create_app(tmp_path/'v3.sqlite'), base_url=public) as c:
+        h = {'Origin':'http://localhost:8010','Sec-Fetch-Site':'same-origin','X-Forwarded-Proto':'http'}
+        for role in ('coach', 'student'):
+            email = role+'@v3.example.com'
+            payload = dict(email=email,password='correct horse battery',role=role,first_name='آرمان',last_name='آزادی',phone='09121234567',gender='male',privacy_consent=True)
+            assert c.post('/api/v1/auth/register',headers=h,json=payload).status_code == 201
+            login_body = dict(email=email,password=payload['password'],role=role)
+            for bad in ({**h,'Sec-Fetch-Site':'cross-site'}, {**h,'Sec-Fetch-Site':'same-site'}, {**h,'Origin':'http://localhost:8011'}, {**h,'Origin':'https://other.app.github.dev'}, {**h,'Sec-Fetch-Site':''}):
+                r = c.post('/api/v1/auth/browser-login',headers=bad,json=login_body)
+                assert r.status_code == 403, r.text
+            r = c.post('/api/v1/auth/browser-login',headers=h,json=login_body)
+            assert r.status_code == 200, r.text
+            assert 'Secure' in r.headers['set-cookie']
+            r = c.patch('/api/v1/auth/profile',headers={**h,'X-GrowFit-Role':role},json=dict(first_name='آرمان',last_name='آزادی',phone='09121234567',gender='male'))
+            assert r.status_code == 200, r.text

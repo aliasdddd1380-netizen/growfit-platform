@@ -7,6 +7,22 @@ from db import connect
 
 MAX_PLAN_BYTES = 1024 * 1024
 
+
+def valid_training_plan(payload):
+    """Accept the current program-builder envelope and its raw legacy form."""
+    if not isinstance(payload, dict):
+        return False
+    plan = payload.get('training', payload)
+    if not isinstance(plan, dict) or not isinstance(plan.get('id'), str) or not plan['id'].strip():
+        return False
+    days, weeks = plan.get('days'), plan.get('weeks')
+    return (isinstance(days, list) and bool(days) and all(isinstance(d, str) for d in days)
+            and isinstance(weeks, list) and bool(weeks)
+            and all(isinstance(w, list) and len(w) == len(days)
+                    and all(isinstance(d, dict) and isinstance(d.get('ex'), list)
+                            and all(isinstance(e, dict) for e in d['ex']) for d in w)
+                    for w in weeks))
+
 class PlanSend(BaseModel):
     model_config = ConfigDict(extra='forbid')
     student_id: str = Field(min_length=1, max_length=80)
@@ -20,8 +36,8 @@ class PlanSend(BaseModel):
         raw = json.dumps(self.plan, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
         if len(raw.encode('utf-8')) > MAX_PLAN_BYTES:
             raise ValueError('Plan too large')
-        if not self.plan:
-            raise ValueError('Empty plan')
+        if not valid_training_plan(self.plan):
+            raise ValueError('Invalid training plan structure')
         return raw
 
 def router(path):

@@ -86,3 +86,102 @@ def test_permanent_delete_protects_dependent_data(tmp_path):
         assert db.execute('SELECT count(*) FROM private_documents WHERE owner_id=?',(a,)).fetchone()[0]==1
         assert db.execute('SELECT count(*) FROM accounts WHERE id=?',(a,)).fetchone()[0]==1
         assert not db.execute("SELECT 1 FROM admin_audit_log WHERE action='account.delete_permanently'").fetchone()
+
+
+def _create_account_and_login(client, admin_headers, email, role='student'):
+    payload = {
+        'email': email,
+        'password': 'initial secure password',
+        'role': role,
+        'first_name': 'مینا',
+        'last_name': 'رضایی',
+        'phone': '09121234567',
+        'gender': 'female',
+    }
+    created = client.post('/api/v1/admin/accounts', headers=admin_headers, json=payload)
+    assert created.status_code == 201, created.text
+    account_id = created.json()['id']
+    login = client.post('/api/v1/auth/login', json={
+        'email': email,
+        'password': payload['password'],
+    })
+    assert login.status_code == 200, login.text
+    token = login.json()['access_token']
+    return account_id, payload, {'Authorization': 'Bearer ' + token}
+
+
+def test_role_change_revokes_existing_user_sessions(tmp_path):
+    c, p, h = next(setup(tmp_path))
+    account_id, payload, user_headers = _create_account_and_login(
+        c, h, 'role-change@example.com', role='student'
+    )
+
+    before = c.get('/api/v1/auth/me', headers=user_headers)
+    assert before.status_code == 200
+    assert before.json()['role'] == 'student'
+
+    changed = c.patch(
+        '/api/v1/admin/accounts/' + account_id,
+        headers=h,
+        json={'role': 'coach'},
+    )
+    assert changed.status_code == 200, changed.text
+
+    # The bearer token issued before the privilege/role change must be invalid.
+    assert c.get('/api/v1/auth/me', headers=user_headers).status_code == 401
+
+    relogin = c.post('/api/v1/auth/login', json={
+        'email': payload['email'],
+        'password': payload['password'],
+    })
+    assert relogin.status_code == 200, relogin.text
+    fresh_headers = {'Authorization': 'Bearer ' + relogin.json()['access_token']}
+    fresh_me = c.get('/api/v1/auth/me', headers=fresh_headers)
+    assert fresh_me.status_code == 200
+    assert fresh_me.json()['role'] == 'coach'
+
+
+def test_email_change_revokes_existing_user_sessions(tmp_path):
+    c, p, h = next(setup(tmp_path))
+    account_id, payload, user_headers = _create_account_and_login(
+        c, h, 'old-email@example.com'
+    )
+
+    changed = c.patch(
+        '/api/v1/admin/accounts/' + account_id,
+        headers=h,
+        json={'email': 'new-email@example.com'},
+    )
+    assert changed.status_code == 200, changed.text
+
+    assert c.get('/api/v1/auth/me', headers=user_headers).status_code == 401
+    assert c.post('/api/v1/auth/login', json={
+        'email': 'old-email@example.com',
+        'password': payload['password'],
+    }).status_code == 401
+
+    relogin = c.post('/api/v1/auth/login', json={
+        'email': 'new-email@example.com',
+        'password': payload['password'],
+    })
+    assert relogin.status_code == 200, relogin.text
+    fresh_headers = {'Authorization': 'Bearer ' + relogin.json()['access_token']}
+    assert c.get('/api/v1/auth/me', headers=fresh_headers).status_code == 200
+
+
+def test_non_security_profile_change_keeps_existing_user_session(tmp_path):
+    c, p, h = next(setup(tmp_path))
+    account_id, payload, user_headers = _create_account_and_login(
+        c, h, 'profile-change@example.com'
+    )
+
+    changed = c.patch(
+        '/api/v1/admin/accounts/' + account_id,
+        headers=h,
+        json={'first_name': 'سامان'},
+    )
+    assert changed.status_code == 200, changed.text
+
+    me = c.get('/api/v1/auth/me', headers=user_headers)
+    assert me.status_code == 200, me.text
+    assert me.json()['first_name'] == 'سامان'

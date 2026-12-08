@@ -166,10 +166,12 @@ def router(path):
             elif not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
                 raise HTTPException(404,'Account not found')
             if disabled is not None:
-                c.execute('UPDATE accounts SET disabled_at=? WHERE id=?',
-                          ('CURRENT_TIMESTAMP' if disabled else None, account_id)) if False else None
                 if disabled: c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=?',(account_id,))
                 else: c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=?',(account_id,))
+            # Revoke all existing sessions after security-sensitive account changes.
+            # Keep this in the same transaction as the account update so no stale
+            # session survives a role/email change if the transaction commits.
+            if revoke_sessions:
                 c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
             audit(c, admin, 'account.update', account_id, {'fields':sorted(list(fields.keys()) + (['disabled'] if disabled is not None else []))})
             c.commit()

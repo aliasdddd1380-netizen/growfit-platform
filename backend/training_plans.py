@@ -1,6 +1,6 @@
 """Coach-to-student training plan delivery over an explicitly active relationship."""
 import json, uuid
-from fastapi import APIRouter, HTTPException, Request, Query
+from fastapi import APIRouter, HTTPException, Request, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from auth import current_user, limit
 from db import connect
@@ -28,6 +28,7 @@ class PlanSend(BaseModel):
     student_id: str = Field(min_length=1, max_length=80)
     title: str = Field(min_length=1, max_length=160)
     plan: dict
+    operation_id: uuid.UUID | None = None
 
     def clean(self):
         self.title = self.title.strip()
@@ -64,7 +65,7 @@ def router(path):
         return [{'id':a,'name':(b+' '+d).strip(),'email':e} for a,b,d,e in rows]
 
     @r.post('/send', status_code=201)
-    def send(body: PlanSend, request: Request):
+    def send(body: PlanSend, request: Request, response: Response):
         u = actor(request)
         if u['role'] != 'coach':
             raise HTTPException(403, 'Coach only')
@@ -83,7 +84,19 @@ def router(path):
             ).fetchone()
             if not allowed:
                 raise HTTPException(404, 'Active coach-student connection not found')
-            pid = str(uuid.uuid4())
+            # Existing delivery primary key is sufficient for atomic replay protection.
+            # A different operation ID is a deliberate new send; legacy clients remain compatible.
+            pid = (str(uuid.uuid5(uuid.NAMESPACE_URL, 'growfit:training-plan:' + u['id'] + ':' + str(body.operation_id)))
+                   if body.operation_id is not None else str(uuid.uuid4()))
+            if body.operation_id is not None:
+                existing = c.execute('SELECT coach_id,student_id,title,payload FROM shared_training_plans WHERE id=?', (pid,)).fetchone()
+                if existing:
+                    canonical = lambda value: json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(',', ':'))
+                    if (existing[:3] != (u['id'], body.student_id, body.title) or
+                            canonical(json.loads(existing[3])) != canonical(body.plan)):
+                        raise HTTPException(409, 'Send operation already used for different data')
+                    response.status_code = 200
+                    return {'id':pid,'status':'sent'}
             c.execute('INSERT INTO shared_training_plans(id,coach_id,student_id,title,payload) VALUES(?,?,?,?,?)',
                       (pid, u['id'], body.student_id, body.title.strip(), payload))
             c.commit()

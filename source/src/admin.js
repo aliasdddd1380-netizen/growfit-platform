@@ -2,9 +2,9 @@
 const $=id=>document.getElementById(id);let token=sessionStorage.getItem('gf_admin_token')||'',accounts=[];
 const api=async(path,opts={})=>{const res=await fetch('/api/v1/admin'+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}});let data={};try{data=await res.json()}catch{}if(!res.ok){if(res.status===401&&path!='/login')logout(false);throw new Error(data.detail||'خطا در ارتباط با سرور')}return data};
 const toast=s=>{$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)};
-function logout(show=true){token='';sessionStorage.removeItem('gf_admin_token');$('app').hidden=true;$('login').hidden=false;if(show)toast('از پنل مدیریت خارج شدی')}
+function logout(show=true){token='';sessionStorage.removeItem('gf_admin_token');for(const id of ['editor','resetDialog'])if($(id).open)$(id).close();$('app').hidden=true;$('login').hidden=false;if(show)toast('از پنل مدیریت خارج شدی')}
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginError').textContent='';const f=new FormData(e.target);try{const r=await api('/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});token=r.access_token;sessionStorage.setItem('gf_admin_token',token);await start()}catch(err){$('loginError').textContent=err.message}};
-async function start(){await api('/me');$('login').hidden=true;$('app').hidden=false;await overview();view('overview')}
+async function start(){await api('/me');await overview();view('overview');$('login').hidden=true;$('app').hidden=false}
 $('logout').onclick=()=>{api('/logout',{method:'POST'}).catch(()=>{});logout()};
 function view(name){document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!==name);document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));$('heading').textContent={overview:'نمای کلی',accounts:'مدیریت حساب‌ها',audit:'گزارش فعالیت‌ها'}[name];if(name==='accounts')loadAccounts();if(name==='audit')loadAudit()}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>view(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>view(b.dataset.goto));

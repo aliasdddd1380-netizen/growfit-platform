@@ -6,6 +6,29 @@ if(GF_ACCOUNT){
   const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:'HTTP '+r.status);return v;
  };
  let gfPlanBusy=false,gfPlanPending=null,gfPlanError='',gfPlanChecked=false;
+ // Retain an operation ID until a successful response, including retries after reload in this tab.
+ const gfSendIntents=new Map();
+ async function gfSendOnce(body){
+  const raw=JSON.stringify(body);
+  let storageKey=null;
+  if(globalThis.crypto?.subtle){
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+   storageKey='gf-plan-send:'+gfPlanUser.id+':'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let key=gfSendIntents.get(raw);
+  if(!key&&storageKey){try{key=sessionStorage.getItem(storageKey)}catch{}}
+  if(!key){
+   const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+   const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');key=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+  }
+  gfSendIntents.set(raw,key);
+  if(storageKey){try{sessionStorage.setItem(storageKey,key)}catch{}}
+  const result=await gfPlanAPI('training-plans/send','POST',{...body,operation_id:key});
+  gfSendIntents.delete(raw);
+  if(storageKey){try{sessionStorage.removeItem(storageKey)}catch{}}
+  return result;
+ }
+
  function gfPlanCard(){
   if(gfPlanUser.role!=='student')return '';
   return '<div id="gf-online-plan-card" class="card" style="margin:12px"><h3>برنامه آنلاین مربی</h3>'+ (gfPlanPending?'<p>برنامه جدید: '+esc(gfPlanPending.title)+'</p><button class="btn pri" onclick="A.acceptOnlinePlan()">نمایش و شروع برنامه جدید</button>':'<p class="mut sm">'+esc(gfPlanError||(gfPlanChecked?(S().plan?'برنامه فعال: '+(S().plan.title||'تمرینی'):'هنوز برنامه‌ای از مربی دریافت نشده است.'):'در حال بررسی برنامه‌های مربی…'))+'</p>')+(gfPlanPending&&gfPlanError?'<p class="mut sm">'+esc(gfPlanError)+'</p>':'')+'<button class="btn sm" onclick="A.refreshOnlinePlan()">بررسی برنامه جدید</button> <a class="btn sm" href="/athletes.html?role=student">دعوت‌های مربی</a></div>';
@@ -34,7 +57,7 @@ if(GF_ACCOUNT){
      const recipient=rows.find(x=>x.id===select.value);if(!confirm('ارسال برنامه برای '+recipient.name+' ('+recipient.email+')؟'))return;
      const pack=planPack(c);
      if(!gfPlanValid(pack.plan))throw Error('ساختار برنامه معتبر نیست؛ برنامه را بررسی کن.');
-     await gfPlanAPI('training-plans/send','POST',{student_id:recipient.id,title:String(c.plan.title||('برنامه '+(c.name||'تمرینی'))).slice(0,160),plan:{training:pack.plan,sport:pack.profile.sport}});
+     await gfSendOnce({student_id:recipient.id,title:String(c.plan.title||('برنامه '+(c.name||'تمرینی'))).slice(0,160),plan:{training:pack.plan,sport:pack.profile.sport}});
      status.textContent='برنامه ارسال شد';toast('برنامه با موفقیت ارسال شد');dialog.close();
    }catch(e){status.textContent=e.message}finally{send.disabled=false}};
   }catch(e){toast('ارسال ناموفق: '+e.message)}finally{gfPlanBusy=false}

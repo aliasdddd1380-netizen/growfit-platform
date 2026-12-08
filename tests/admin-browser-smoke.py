@@ -27,19 +27,28 @@ with tempfile.TemporaryDirectory() as tmp:
    page.on("request",lambda q:print("ADMIN_REQUEST_AUTH",bool(q.headers.get("authorization"))) if "/api/v1/admin/accounts" in q.url else None)
    page.on("response",lambda q:print("ADMIN_RESPONSE",q.status,q.url) if "/api/v1/admin/accounts" in q.url else None)
    page.goto(base+"/admin.html",wait_until="networkidle")
+   page.locator("#app").wait_for(state="hidden")
+   page.locator("#login").wait_for(state="visible")
    page.locator('#loginForm [name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
    page.locator('#loginForm [name=password]').fill(env["GROWFIT_ADMIN_PASSWORD"])
-   page.locator("#loginForm button").click()
+   with page.expect_response(lambda r: r.url == base+"/api/v1/admin/login" and r.request.method == "POST") as login_response:
+    page.locator("#loginForm button").click()
+   assert login_response.value.status == 200, login_response.value.status
    page.locator("#app").wait_for(state="visible")
+   page.locator("#login").wait_for(state="hidden")
+   assert page.evaluate("Boolean(sessionStorage.getItem('gf_admin_token'))")
    page.locator('[data-view=accounts]').click()
    page.locator("#add").click()
    f=page.locator("#accountForm")
    for k,v in {"first_name":"Arman","last_name":"QA","email":"qa-user@example.test","phone":"09121234567","password":os.urandom(16).hex()}.items():f.locator('[name='+k+']').fill(v)
    f.locator('[name=role]').select_option("coach")
    f.locator('[name=gender]').select_option("male")
-   page.locator("#save").click()
+   with page.expect_response(lambda r: r.url == base+"/api/v1/admin/accounts" and r.request.method == "POST") as created_response:
+    page.locator("#save").click()
+   assert created_response.value.status == 201, (created_response.value.status, page.locator("#formError").inner_text())
    page.locator("#editor").wait_for(state="hidden")
-   page.locator("#toast").wait_for(state="visible")
+   page.locator("#toast.show").wait_for(state="visible")
+   page.get_by_text("qa-user@example.test", exact=True).wait_for(state="visible")
    found=page.evaluate("""async()=>{const t=sessionStorage.getItem('gf_admin_token');const r=await fetch('/api/v1/admin/accounts',{headers:{Authorization:'Bearer '+t}});return await r.json()}""")
    assert found["total"]==1,{"accounts":found,"toast":page.locator("#toast").inner_text(),"form_error":page.locator("#formError").inner_text()}
    account_id=found["items"][0]["id"]

@@ -55,6 +55,36 @@ def test_admin_login_uses_dummy_hash_for_missing_and_disabled_accounts(tmp_path,
     assert checked_hashes == [DUMMY, DUMMY]
 
 
+def test_admin_login_rejects_password_changed_during_hash_verification(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    with connect(path) as db:
+        sessions_before = db.execute('SELECT COUNT(*) FROM admin_sessions').fetchone()[0]
+
+    def rotate_password_while_verifying(password, stored_hash):
+        # Simulate a concurrent password reset after the login read but before
+        # the session-issuing transaction re-checks the account.
+        with connect(path) as db:
+            db.execute(
+                'UPDATE admin_accounts SET password_hash=? WHERE email=?',
+                (password_hash('new secure admin password'), 'root@growfit.test'),
+            )
+            db.commit()
+        return True
+
+    monkeypatch.setattr(admin_module, 'verify', rotate_password_while_verifying)
+    response = client.post('/api/v1/admin/login', json={
+        'email': 'root@growfit.test',
+        'password': 'a very strong admin password',
+    })
+
+    assert response.status_code == 401
+    with connect(path) as db:
+        sessions_after = db.execute('SELECT COUNT(*) FROM admin_sessions').fetchone()[0]
+    assert sessions_after == sessions_before
+
+
 def test_admin_login_successes_do_not_consume_failure_budget(tmp_path, monkeypatch):
     import admin as admin_module
 

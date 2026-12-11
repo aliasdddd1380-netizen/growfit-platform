@@ -615,6 +615,101 @@ def restore_backup(destination: Path) -> None:
     }, ensure_ascii=False, indent=2))
 
 
+
+def bootstrap_writer_from_backup() -> None:
+    """Safely prepare a new Codespace from the latest verified backup.
+
+    A missing database is restored from the encrypted snapshot. An existing
+    database is never overwritten: it must match the latest backup byte-for-byte
+    after a consistent SQLite snapshot before this Codespace can be authorized.
+    """
+    identity = writer_identity()
+    try:
+        require_writer()
+        print(json.dumps({
+            "status": "already-authorized",
+            "codespace": identity["codespace"],
+        }, ensure_ascii=False, indent=2))
+        return
+    except BackupError as exc:
+        if "BACKUP_WRITE_BLOCKED" not in str(exc):
+            raise
+
+    manifest, latest, encrypted = fetch_latest()
+    archive_bytes = decrypt_archive(encrypted)
+    verification = verify_archive(archive_bytes)
+    expected_hash = verification["database_sha256"]
+    manifest_hash = manifest.get("database_sha256")
+    if manifest_hash and manifest_hash != expected_hash:
+        raise BackupError("Backup manifest database hash does not match the verified archive.")
+
+    db_path = database_path()
+    if db_path.exists():
+        if not db_path.is_file():
+            raise BackupError("Database path exists but is not a regular file; refusing automatic restore.")
+        with tempfile.TemporaryDirectory(prefix="growfit-local-db-check-") as td:
+            snapshot = Path(td) / "local.sqlite3"
+            local_hash, _ = make_database_snapshot(db_path, snapshot)
+        if local_hash != expected_hash:
+            raise BackupError(
+                "Existing database differs from the latest verified backup. "
+                "It was not overwritten and this Codespace was not authorized."
+            )
+        outcome = "matched-existing-database"
+    else:
+        sidecars = (Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm"))
+        if any(path.exists() for path in sidecars):
+            raise BackupError("SQLite sidecar exists without the database; refusing automatic restore.")
+        with tempfile.TemporaryDirectory(prefix="growfit-bootstrap-restore-") as td:
+            restore_root = Path(td) / "snapshot"
+            safe_extract(archive_bytes, restore_root)
+            restored_db = restore_root / "backend" / "data" / "growfit.sqlite3"
+            validate_database(restored_db)
+            if sha256_file(restored_db) != expected_hash:
+                raise BackupError("Restored database hash does not match the verified backup.")
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            fd, temporary_name = tempfile.mkstemp(
+                prefix=".growfit-restore-", dir=str(db_path.parent)
+            )
+            temporary = Path(temporary_name)
+            try:
+                with os.fdopen(fd, "wb") as destination, restored_db.open("rb") as source:
+                    shutil.copyfileobj(source, destination)
+                    destination.flush()
+                    os.fsync(destination.fileno())
+                os.chmod(temporary, 0o600)
+                try:
+                    # A hard link is atomic and refuses to replace a database
+                    # that appeared after the initial existence check.
+                    os.link(temporary, db_path)
+                except FileExistsError as exc:
+                    raise BackupError(
+                        "A database appeared during restore; refusing to overwrite it."
+                    ) from exc
+            finally:
+                temporary.unlink(missing_ok=True)
+        validate_database(db_path)
+        outcome = "restored-from-verified-backup"
+
+    # Re-snapshot the installed database before creating the local writer marker.
+    with tempfile.TemporaryDirectory(prefix="growfit-bootstrap-final-check-") as td:
+        snapshot = Path(td) / "final.sqlite3"
+        final_hash, _ = make_database_snapshot(db_path, snapshot)
+    if final_hash != expected_hash:
+        raise BackupError("Installed database does not match the verified backup; writer authorization refused.")
+
+    authorize_writer(identity["codespace"])
+    print(json.dumps({
+        "status": outcome,
+        "codespace": identity["codespace"],
+        "database": str(db_path),
+        "database_sha256": expected_hash,
+        "backup_created_at": latest.get("created_at"),
+        "source_branch": latest.get("source_branch"),
+        "source_commit": latest.get("source_commit"),
+        "writer_authorized": True,
+    }, ensure_ascii=False, indent=2))
+
 def status() -> None:
     url = remote_url()
     sha = remote_branch_sha(url)

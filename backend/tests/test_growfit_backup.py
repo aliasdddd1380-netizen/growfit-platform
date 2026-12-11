@@ -16,6 +16,8 @@ class GrowFitBackupTests(unittest.TestCase):
         self.assertTrue(backup.excluded(Path(".env"), for_archive=True, db_path=db))
         self.assertTrue(backup.excluded(Path(".env.production"), for_archive=True, db_path=db))
         self.assertFalse(backup.excluded(Path(".env.example"), for_archive=True, db_path=db))
+        self.assertTrue(backup.excluded(Path("credentials.json"), for_archive=True, db_path=db))
+        self.assertTrue(backup.excluded(Path("certs/private.pem"), for_archive=True, db_path=db))
 
     def test_git_and_cache_directories_are_excluded(self):
         db = backup.ROOT / "backend" / "data" / "growfit.sqlite3"

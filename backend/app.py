@@ -6,7 +6,7 @@ import sqlite3
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse, HTMLResponse, FileResponse, RedirectResponse
 from db import connect, migrate, SCHEMA_VERSION
-from auth import router, current_user
+from auth import router, current_user, external_scheme
 from migration_api import router as migration_router
 from workspace import router as workspace_router
 from links import router as links_router
@@ -142,7 +142,7 @@ def create_app(db_path=None):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
-        if request.url.scheme == 'https':
+        if external_scheme(request) == 'https':
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
     return app

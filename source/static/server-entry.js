@@ -52,7 +52,12 @@ if (window.GF_SERVER_LOGIN) {
   }
   async function apiMessage(response, fallback) {
     const data = await response.json().catch(() => ({}));
-    if (typeof data.detail === 'string') return data.detail;
+    if (typeof data.detail === 'string') {
+      if (data.detail === 'Account unavailable') return 'ثبت‌نام انجام نشد؛ ممکن است ایمیل قبلاً ثبت شده باشد. اگر حساب داری وارد شو یا از ادمین بخواه وضعیت حساب را بررسی کند.';
+      if (data.detail === 'Origin rejected') return 'درخواست از آدرس فعلی Codespaces تأیید نشد؛ صفحه را از آدرس فعلی پورت باز کن و دوباره تلاش کن.';
+      if (data.detail === 'Role session mismatch') return 'نشست ورود با نقش حساب هماهنگ نیست؛ دوباره وارد شو.';
+      return data.detail;
+    }
     if (Array.isArray(data.detail) && data.detail[0]?.msg) return 'لطفاً اطلاعات فرم را کامل و درست وارد کنید.';
     return fallback;
   }
@@ -105,6 +110,7 @@ if (window.GF_SERVER_LOGIN) {
     event.preventDefault();
     if (busy) return;
     busy = true; $('submitBtn').disabled = true;
+    let accountCreated = false;
     try {
       const body = {email:$('email').value.trim(), password:$('password').value, role};
       if (register) {
@@ -120,13 +126,15 @@ if (window.GF_SERVER_LOGIN) {
         });
         const created = await fetch('/api/v1/auth/register', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         if (!created.ok) throw new Error(await apiMessage(created, 'ثبت‌نام ناموفق؛ اطلاعات را بررسی کنید.'));
+        accountCreated = true;
+        register = false; draw();
       }
       const response = await fetch('/api/v1/auth/browser-login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:body.email,password:body.password,role})});
-      if (!response.ok) throw new Error(response.status === 403 ? 'این حساب برای نقش انتخاب‌شده نیست؛ نقش درست را انتخاب کن.' : await apiMessage(response, 'ورود ناموفق؛ ایمیل، رمز یا محدودیت تلاش را بررسی کنید.'));
+      if (!response.ok) throw new Error(await apiMessage(response, 'ورود ناموفق؛ ایمیل، رمز یا محدودیت تلاش را بررسی کنید.'));
       const user = await response.json();
       location.replace('/' + user.role + '.html');
     } catch (error) {
-      show(error.message || 'ارتباط با سرور قطع است.');
+      show((accountCreated ? 'حساب ساخته شد؛ دوباره ثبت‌نام نکن. برای ورود تلاش کن. ' : '') + (error.message || 'ارتباط با سرور قطع است.'));
     } finally {
       busy = false; $('submitBtn').disabled = false; $('password').value = ''; $('confirmPin').value = '';
     }

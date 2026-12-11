@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel, Field
 from auth import password_hash, verify, email_key, clean_person_name, iran_mobile, limit
 from db import connect
+from proxy_policy import client_ip
 
 TTL = 4 * 3600
 
@@ -29,6 +30,9 @@ class AccountUpdate(BaseModel):
     phone: str | None = Field(default=None, min_length=10, max_length=16)
     gender: str | None = None
     disabled: bool | None = None
+
+class PermanentDelete(BaseModel):
+    confirm: bool = False
 
 class PasswordReset(BaseModel):
     password: str = Field(min_length=12, max_length=128)
@@ -61,7 +65,7 @@ def router(path):
     @r.post('/login')
     def login(body: AdminLogin, request: Request):
         email = email_key(body.email)
-        peer = request.client.host if request.client else 'unknown'
+        peer = client_ip(request)
         limit(path, 'admin-login:' + peer, 10)
         with connect(path) as c:
             row = c.execute('SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?', (email,)).fetchone()
@@ -163,10 +167,12 @@ def router(path):
             elif not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
                 raise HTTPException(404,'Account not found')
             if disabled is not None:
-                c.execute('UPDATE accounts SET disabled_at=? WHERE id=?',
-                          ('CURRENT_TIMESTAMP' if disabled else None, account_id)) if False else None
                 if disabled: c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=?',(account_id,))
                 else: c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=?',(account_id,))
+            # Revoke all existing sessions after security-sensitive account changes.
+            # Keep this in the same transaction as the account update so no stale
+            # session survives a role/email change if the transaction commits.
+            if revoke_sessions:
                 c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
             audit(c, admin, 'account.update', account_id, {'fields':sorted(list(fields.keys()) + (['disabled'] if disabled is not None else []))})
             c.commit()
@@ -195,6 +201,29 @@ def router(path):
             audit(c, admin, 'account.disable', account_id, {'mode':'reversible'})
             c.commit()
         return {'status':'disabled','recoverable':True}
+
+    @r.post('/accounts/{account_id}/delete-permanently')
+    def permanently_delete_account(account_id: str, body: PermanentDelete, admin=Depends(actor)):
+        # Keep the existing reversible DELETE endpoint unchanged. Restrict
+        # irreversible deletion to accounts without dependent business data.
+        if body.confirm is not True:
+            raise HTTPException(400, 'Explicit deletion confirmation required')
+        try:
+            with connect(path) as c:
+                c.execute('BEGIN IMMEDIATE')
+                if not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
+                    raise HTTPException(404, 'Account not found')
+                if c.execute('SELECT 1 FROM privacy_requests WHERE account_id=?',(account_id,)).fetchone():
+                    raise HTTPException(409, 'Account has dependent data; disable instead')
+                # Foreign keys block linked plans, documents, workspaces,
+                # assessments, messages and relationships. Sessions/reset tokens
+                # and consent records are removed by existing schema cascades.
+                c.execute('DELETE FROM accounts WHERE id=?',(account_id,))
+                audit(c, admin, 'account.delete_permanently', account_id)
+                c.commit()
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, 'Account has dependent data; disable instead')
+        return {'status':'deleted','recoverable':False}
 
     @r.post('/accounts/{account_id}/restore')
     def restore_account(account_id: str, admin=Depends(actor)):

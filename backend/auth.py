@@ -1,16 +1,137 @@
 """Server-side auth, opaque bearer sessions, local development scope."""
-import hashlib, hmac, secrets, time, uuid, sqlite3, re
+import hashlib, hmac, secrets, time, uuid, sqlite3, re, os
 from fastapi import APIRouter, HTTPException, Request, Depends, Response
 from pydantic import BaseModel, Field
 from typing import Literal
 from db import connect
 import reset_mail
 import logging
+from urllib.parse import urlsplit
 from fastapi import BackgroundTasks
+from proxy_policy import client_ip, trusted_proxy_peer, trusted_forwarded_value
 
 ITERATIONS=600_000
 TTL=8*3600
 PRIVACY_POLICY_VERSION="2026-11-27-v1"
+
+def external_host(request):
+    """Use a single valid forwarded host only from a trusted transport peer."""
+    forwarded = trusted_forwarded_value(request, 'x-forwarded-host')
+    if forwarded and _normalised_authority(forwarded, 'https'):
+        return forwarded
+    return request.headers.get('host', '')
+
+
+def external_scheme(request):
+    """Resolve HTTPS without blindly trusting proxy or Origin headers."""
+    expected = _codespaces_public_origin()
+    if expected:
+        authority = _normalised_authority(expected, 'https', is_origin=True)
+        if (_normalised_authority(request.headers.get('host', ''), 'https') == authority
+                or _normalised_authority(request.headers.get('origin', ''), 'https', is_origin=True) == authority
+                or _codespaces_rewritten_origin(request, expected)):
+            return 'https'
+    forwarded = trusted_forwarded_value(request, 'x-forwarded-proto').lower()
+    if forwarded in ('http', 'https'):
+        return forwarded
+    return request.url.scheme.lower()
+
+
+def _normalised_authority(value, scheme, is_origin=False):
+    try:
+        if not value or any(ord(c) < 33 or ord(c) == 127 for c in value) or ',' in value or '\\' in value:
+            return None
+        parsed = urlsplit(value if is_origin else '//' + value)
+        if is_origin:
+            if parsed.scheme.lower() != scheme or not parsed.netloc:
+                return None
+            if parsed.path not in ('', '/') or parsed.query or parsed.fragment:
+                return None
+        elif parsed.path or parsed.query or parsed.fragment:
+            return None
+        if parsed.username is not None or parsed.password is not None:
+            return None
+        hostname = (parsed.hostname or '').rstrip('.').lower()
+        if not hostname:
+            return None
+        port = parsed.port if parsed.port is not None else (443 if scheme == 'https' else 80)
+        if not 1 <= port <= 65535:
+            return None
+        return hostname, port
+    except (TypeError, ValueError):
+        return None
+
+
+def _codespaces_public_origin():
+    # GitHub supplies these environment values to the Codespace process.
+    # Derive exactly one origin, not a wildcard *.app.github.dev allowlist.
+    name = os.environ.get('CODESPACE_NAME', '').strip().lower()
+    domain = os.environ.get('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev').strip().lower()
+    port = os.environ.get('GROWFIT_PORT', '8010').strip()
+    if not name or not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?', name):
+        return None
+    if not re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+', domain):
+        return None
+    if not port.isdigit() or not 1 <= int(port) <= 65535:
+        return None
+    return f'https://{name}-{int(port)}.{domain}'
+
+
+def _codespaces_rewritten_origin(request, expected):
+    # Fetch Metadata is browser-controlled. A cross-site page cannot set
+    # Sec-Fetch-Site: same-origin. Keep this exception limited to the
+    # Codespaces proxy rewriting Origin to the internal port.
+    if not expected or not trusted_proxy_peer(request) or request.headers.get('sec-fetch-site') != 'same-origin':
+        return False
+    public = _normalised_authority(expected, 'https', is_origin=True)
+    public_host = _normalised_authority(request.headers.get('host', ''), 'https')
+    port = int(os.environ.get('GROWFIT_PORT', '8010').strip())
+    internal_host = _normalised_authority(request.headers.get('host', ''), 'http')
+    if public_host != public and internal_host not in (('localhost', port), ('127.0.0.1', port), ('::1', port)):
+        return False
+    origin = _normalised_authority(request.headers.get('origin', ''), 'http', is_origin=True)
+    return origin in (('localhost', port), ('127.0.0.1', port), ('::1', port))
+
+
+def same_browser_origin(request):
+    """Validate Origin against this request's externally visible host/scheme.
+
+    Forwarded headers require an allowlisted raw transport peer. Codespaces
+    public origin is derived from its environment, not arbitrary headers.
+    """
+    origin = request.headers.get('origin')
+    if not origin:
+        return False
+    expected = _codespaces_public_origin()
+    if expected:
+        site = request.headers.get('sec-fetch-site', '')
+        if site and site != 'same-origin':
+            return False
+        if _codespaces_rewritten_origin(request, expected):
+            return True
+        # The proxy may send an internal Host and HTTP even for public HTTPS.
+        # Never accept a different public origin based on forwarded headers.
+        if _normalised_authority(origin, 'https', is_origin=True) == _normalised_authority(expected, 'https', is_origin=True):
+            return True
+        # Keep direct loopback development and TestClient usable. No proxy
+        # headers participate in this fallback.
+        scheme = request.url.scheme.lower()
+        direct = _normalised_authority(request.headers.get('host', ''), scheme)
+        allowed = bool(direct and direct[0] in ('localhost', '127.0.0.1', '::1', 'testserver') and
+                    _normalised_authority(origin, scheme, is_origin=True) == direct)
+        if not allowed:
+            logging.getLogger('uvicorn.error').warning(
+                'GF_ORIGIN_REJECTED origin=%r host=%r fetch_site=%r forwarded_proto=%r expected=%r',
+                origin[:200], request.headers.get('host', '')[:200], site[:40],
+                request.headers.get('x-forwarded-proto', '')[:40], expected)
+        return allowed
+    scheme = external_scheme(request)
+    if scheme not in ('http', 'https'):
+        return False
+    origin_authority = _normalised_authority(origin, scheme, is_origin=True)
+    request_authority = _normalised_authority(external_host(request), scheme)
+    return bool(origin_authority and request_authority and origin_authority == request_authority)
+
 
 def digest(value): return hashlib.sha256(value.encode()).hexdigest()
 def password_hash(password):
@@ -113,7 +234,7 @@ def current_user(path, request, expected_role=None):
         # Keep compatibility with old clients and local scripts that still use gf_session.
         if not token:
             token=request.cookies.get('gf_session','')
-        if request.method not in ('GET','HEAD','OPTIONS') and request.headers.get('origin') != str(request.base_url).rstrip('/'):
+        if request.method not in ('GET','HEAD','OPTIONS') and not same_browser_origin(request):
             raise HTTPException(403,'Origin rejected')
     if not token or len(token)>128: raise HTTPException(401,'Authentication required')
     key=digest(token)
@@ -138,9 +259,11 @@ def current_user(path, request, expected_role=None):
 def router(path):
     r=APIRouter(prefix='/api/v1/auth')
     def current(request: Request): return current_user(path,request)
-    def peer(request): return request.client.host if request.client else 'unknown'
+    def peer(request): return client_ip(request)
     @r.post('/register',status_code=201)
     def register(body:Register,request:Request):
+        if request.headers.get('origin') is not None and not same_browser_origin(request):
+            raise HTTPException(403,'Origin rejected')
         if not body.privacy_consent:
             raise HTTPException(400,'Explicit privacy consent is required')
         limit(path,'register:'+peer(request),5)
@@ -171,7 +294,7 @@ def router(path):
         return {'access_token':token,'token_type':'bearer','expires_in':TTL}
     @r.post('/browser-login')
     def browser_login(body:BrowserLogin,request:Request,response:Response):
-        if request.headers.get('origin') != str(request.base_url).rstrip('/'):
+        if not same_browser_origin(request):
             raise HTTPException(403,'Origin rejected')
         result=login(body,request)
         token=result['access_token']
@@ -188,10 +311,10 @@ def router(path):
             if old:
                 c.execute('DELETE FROM sessions WHERE token_hash=?',(digest(old),))
                 c.commit()
-        response.set_cookie(cookie_name,token,httponly=True,secure=request.url.scheme=='https',samesite='strict',max_age=TTL,path='/')
+        response.set_cookie(cookie_name,token,httponly=True,secure=external_scheme(request)=='https',samesite='strict',max_age=TTL,path='/')
         # Compatibility cookie for older scripts/tests; authenticated app tabs select
         # their own role-specific cookie via X-GrowFit-Role.
-        response.set_cookie('gf_session',token,httponly=True,secure=request.url.scheme=='https',samesite='strict',max_age=TTL,path='/')
+        response.set_cookie('gf_session',token,httponly=True,secure=external_scheme(request)=='https',samesite='strict',max_age=TTL,path='/')
         return {'id':account_id,'role':actual_role}
     @r.get('/me')
     def me(user=Depends(current)): return {k:user[k] for k in ('id','email','role','first_name','last_name','phone','gender')}

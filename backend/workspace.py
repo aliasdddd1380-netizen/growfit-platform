@@ -44,11 +44,13 @@ def router(path):
     @r.get('/history')
     def history(request:Request):
         u=current_user(path,request)
+        if request.headers.get('x-growfit-owner',u['id'])!=u['id']: raise HTTPException(403,'Account changed')
         with connect(path) as c: rows=c.execute('SELECT revision,created_at FROM workspace_history WHERE owner_id=? ORDER BY revision DESC',(u['id'],)).fetchall()
         return [{'revision':a,'created_at':b} for a,b in rows]
     @r.get('/history/{revision}')
     def old(revision:int,request:Request):
         u=current_user(path,request)
+        if request.headers.get('x-growfit-owner',u['id'])!=u['id']: raise HTTPException(403,'Account changed')
         with connect(path) as c: row=c.execute('SELECT payload FROM workspace_history WHERE owner_id=? AND revision=?',(u['id'],revision)).fetchone()
         if not row: raise HTTPException(404,'Not found')
         return {'revision':revision,'data':json.loads(row[0])}

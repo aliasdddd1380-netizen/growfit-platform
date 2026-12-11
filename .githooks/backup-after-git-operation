@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -u
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$ROOT"
+
+# A missing key must never cause a plaintext backup or block a Git operation.
+printenv GROWFIT_BACKUP_KEY >/dev/null 2>&1 || exit 0
+
+LOG="/tmp/growfit-backup-hooks.log"
+REASON="$1"
+[ -n "$REASON" ] || REASON="git-operation"
+
+nohup python tools/backup/growfit_backup.py backup --reason "$REASON" \
+  >> "$LOG" 2>&1 < /dev/null &

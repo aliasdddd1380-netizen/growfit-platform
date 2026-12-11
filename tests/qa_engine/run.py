@@ -313,8 +313,14 @@ def main() -> int:
                 record("18 correct role can open its own panel", protected_role_pages)
 
                 def role_mismatch():
-                    student_page.goto(base + "/coach.html", wait_until="domcontentloaded")
-                    assert student_page.url.endswith("/student.html"), student_page.url
+                    response = student_page.goto(base + "/coach.html", wait_until="domcontentloaded")
+                    assert response and response.status == 200
+                    assert student_page.url == base + "/login.html?role=coach", student_page.url
+                    assert student_page.locator("#loginForm").is_visible()
+                    denied = student_ctx.request.get(base + "/api/v1/auth/coach-check")
+                    assert denied.status == 403
+                    student_page.goto(base + "/student.html", wait_until="domcontentloaded")
+                    assert student_page.url == base + "/student.html"
                 record("19 student cannot open coach panel", role_mismatch)
 
                 def unauthenticated_api():
@@ -503,26 +509,33 @@ def main() -> int:
 
                 def coach_chat_ui_opens():
                     coach_page.goto(base + "/athletes.html", wait_until="domcontentloaded")
-                    coach_page.wait_for_selector("#chatPanel", timeout=8000)
+                    coach_page.wait_for_selector("#chatPanel", state="attached", timeout=8000)
                     btn = coach_page.get_by_role("button", name=re.compile("گفتگو"))
+                    btn.wait_for(state="visible", timeout=8000)
                     assert btn.count() == 1
-                    btn.click()
-                    coach_page.wait_for_function("!document.querySelector('#chatPanel').hidden", timeout=5000)
-                    assert coach_page.locator("#chatMessages").get_by_text("پیام آزمایشی مربی").count() == 1
+                    btn.click(timeout=8000)
+                    coach_page.wait_for_selector("#chatPanel", state="visible", timeout=8000)
+                    message = coach_page.locator("#chatMessages").get_by_text("پیام آزمایشی مربی", exact=True)
+                    message.wait_for(state="visible", timeout=8000)
+                    assert message.count() == 1
                 record("50 coach can open the private chat in browser UI", coach_chat_ui_opens)
 
                 ui_message_sent = False
                 def student_chat_ui_sends():
                     nonlocal ui_message_sent
                     student_page.goto(base + "/athletes.html", wait_until="domcontentloaded")
-                    student_page.wait_for_selector("#chatPanel", timeout=8000)
+                    student_page.wait_for_selector("#chatPanel", state="attached", timeout=8000)
                     btn = student_page.get_by_role("button", name=re.compile("گفتگو"))
+                    btn.wait_for(state="visible", timeout=8000)
                     assert btn.count() == 1
-                    btn.click()
-                    student_page.wait_for_function("!document.querySelector('#chatPanel').hidden", timeout=5000)
+                    btn.click(timeout=8000)
+                    student_page.wait_for_selector("#chatPanel", state="visible", timeout=8000)
                     student_page.locator("#chatText").fill("پیام از رابط کاربری شاگرد")
                     student_page.get_by_role("button", name="ارسال پیام").click()
                     student_page.wait_for_function("document.querySelector('#chatMessages').innerText.includes('پیام از رابط کاربری شاگرد')", timeout=8000)
+                    history = coach_ctx.request.get(base + f"/api/v1/messages/{student_id}")
+                    assert history.status == 200
+                    assert any(m.get("text") == "پیام از رابط کاربری شاگرد" for m in response_json(history).get("messages", []))
                     ui_message_sent = True
                 record("51 student can send a message through browser UI", student_chat_ui_sends)
 

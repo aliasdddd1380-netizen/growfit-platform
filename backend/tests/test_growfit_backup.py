@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import io
+import json
+import os
 import sqlite3
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.backup import growfit_backup as backup
 
@@ -37,6 +40,34 @@ class GrowFitBackupTests(unittest.TestCase):
             self.assertEqual(version, 12)
             self.assertEqual(len(digest), 64)
             self.assertEqual(backup.validate_database(snapshot), 12)
+
+    def test_writer_guard_rejects_fresh_and_other_codespaces(self):
+        with tempfile.TemporaryDirectory() as td:
+            marker = Path(td) / "writer.json"
+            db = Path(td) / "growfit.sqlite3"
+            with patch.object(backup, "writer_marker", return_value=marker), \
+                 patch.object(backup, "database_path", return_value=db), \
+                 patch.dict(os.environ, {"CODESPACE_NAME": "original"}):
+                with self.assertRaisesRegex(backup.BackupError, "BACKUP_WRITE_BLOCKED"):
+                    backup.require_writer()
+                marker.write_text(json.dumps(backup.writer_identity()), encoding="utf-8")
+                backup.require_writer()
+                with patch.dict(os.environ, {"CODESPACE_NAME": "fresh"}):
+                    with self.assertRaisesRegex(backup.BackupError, "BACKUP_WRITE_BLOCKED"):
+                        backup.require_writer()
+                with patch.object(backup, "database_path", return_value=Path(td) / "other.sqlite3"):
+                    with self.assertRaisesRegex(backup.BackupError, "BACKUP_WRITE_BLOCKED"):
+                        backup.require_writer()
+
+    def test_unauthorized_writer_never_builds_or_publishes(self):
+        with patch.object(backup, "get_key"), \
+             patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+             patch.object(backup, "build_encrypted_archive") as build, \
+             patch.object(backup, "publish_encrypted_backup") as publish:
+            with self.assertRaisesRegex(backup.BackupError, "BACKUP_WRITE_BLOCKED"):
+                backup.do_backup("test", force=True)
+            build.assert_not_called()
+            publish.assert_not_called()
 
     def test_safe_extract_rejects_path_traversal(self):
         payload = io.BytesIO()

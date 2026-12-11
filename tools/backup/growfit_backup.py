@@ -35,6 +35,9 @@ REPOSITORY = os.environ.get(
 BACKUP_BRANCH = os.environ.get("GROWFIT_BACKUP_BRANCH", "backup/automatic")
 FORMAT = "growfit-full-backup-v1"
 MAX_ENCRYPTED_BYTES = 90 * 1024 * 1024
+MAX_ARCHIVE_MEMBERS = 50_000
+MAX_ARCHIVE_MEMBER_BYTES = 128 * 1024 * 1024
+MAX_ARCHIVE_TOTAL_BYTES = 512 * 1024 * 1024
 DEFAULT_RETENTION = 7
 # Previously authorized owner environment; other Codespaces require explicit handover.
 PRIMARY_CODESPACE = os.environ.get("GROWFIT_PRIMARY_CODESPACE", "effective-space-parakeet-wvr4rv9gwq4pf9px5")
@@ -550,6 +553,8 @@ def fetch_latest():
             raise BackupError("Remote backup manifest contains no snapshots.")
         latest = entries[0]
         data = git_bytes(["show", "FETCH_HEAD:" + latest["file"]], bare)
+        if len(data) > MAX_ENCRYPTED_BYTES:
+            raise BackupError("Encrypted backup exceeds the permitted download size.")
         if hashlib.sha256(data).hexdigest() != latest["sha256"]:
             raise BackupError("Encrypted backup checksum mismatch.")
         return manifest, latest, data
@@ -563,15 +568,48 @@ def decrypt_archive(data: bytes) -> bytes:
 
 
 def safe_extract(archive_bytes: bytes, destination: Path) -> None:
+    """Extract a verified backup while bounding paths, file types and disk use."""
+    destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
+    if any(destination.iterdir()):
+        raise BackupError("Restore destination must be empty before extraction.")
+
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
         members = archive.getmembers()
+        if len(members) > MAX_ARCHIVE_MEMBERS:
+            raise BackupError("Archive contains too many members.")
+
+        seen = set()
+        total_bytes = 0
         for member in members:
-            path = PurePosixPath(member.name)
-            if path.is_absolute() or ".." in path.parts:
+            raw_name = member.name
+            if (not raw_name or "\\\\" in raw_name or "\\x00" in raw_name
+                    or raw_name.startswith("/") or any(part in ("", ".", "..") for part in raw_name.split("/"))):
                 raise BackupError("Archive contains an unsafe path.")
-            if member.issym() or member.islnk() or member.isdev():
+            path = PurePosixPath(raw_name)
+            if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
+                raise BackupError("Archive contains an unsafe path.")
+
+            normalized = path.as_posix()
+            if normalized in seen:
+                raise BackupError("Archive contains duplicate paths.")
+            seen.add(normalized)
+
+            if not (member.isfile() or member.isdir()):
                 raise BackupError("Archive contains an unsupported link or device entry.")
+            if member.size < 0 or member.size > MAX_ARCHIVE_MEMBER_BYTES:
+                raise BackupError("Archive member exceeds the permitted size.")
+            if member.isdir() and member.size != 0:
+                raise BackupError("Archive directory entry has an invalid size.")
+
+            total_bytes += member.size
+            if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
+                raise BackupError("Archive exceeds the permitted total extracted size.")
+
+            target = (destination / Path(*path.parts)).resolve()
+            if not target.is_relative_to(destination):
+                raise BackupError("Archive contains a path outside the restore destination.")
+
         archive.extractall(destination, members=members, filter="data")
 
 

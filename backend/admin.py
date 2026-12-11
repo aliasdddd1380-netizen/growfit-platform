@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib, json, secrets, sqlite3, time, uuid
 from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel, Field
-from auth import password_hash, verify, email_key, clean_person_name, iran_mobile, limit
+from auth import password_hash, verify, email_key, clean_person_name, iran_mobile
 from db import connect
 from proxy_policy import client_ip
 
@@ -40,6 +40,78 @@ class PasswordReset(BaseModel):
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
+ADMIN_LOGIN_MAX_FAILURES = 10
+ADMIN_LOGIN_WINDOW_SECONDS = 900
+
+
+def _admin_login_scopes(email: str, peer: str) -> tuple[str, str]:
+    # Store a digest of the normalized email rather than the email itself.
+    return (
+        'admin-login-failed-ip:' + digest(peer),
+        'admin-login-failed-account:' + digest(email),
+    )
+
+
+def _reserve_admin_login_attempt(path, scopes):
+    """Atomically reserve one attempt against both limits before password hashing."""
+    now = int(time.time())
+    retry_after = 0
+    reservations = []
+    with connect(path) as c:
+        c.execute('BEGIN IMMEDIATE')
+        c.execute('DELETE FROM auth_limits WHERE reset_at<=?', (now,))
+        for scope in scopes:
+            row = c.execute(
+                'SELECT attempts,reset_at FROM auth_limits WHERE scope=?',
+                (scope,),
+            ).fetchone()
+            if row and row[0] >= ADMIN_LOGIN_MAX_FAILURES:
+                retry_after = max(retry_after, row[1] - now)
+            reservations.append((scope, row[1] if row else now + ADMIN_LOGIN_WINDOW_SECONDS))
+
+        if retry_after:
+            c.rollback()
+        else:
+            for scope, window_end in reservations:
+                c.execute(
+                    'INSERT INTO auth_limits(scope,attempts,reset_at) VALUES(?,1,?) '
+                    'ON CONFLICT(scope) DO UPDATE SET attempts=attempts+1',
+                    (scope, window_end),
+                )
+            c.commit()
+
+    if retry_after > 0:
+        raise HTTPException(
+            429,
+            'Try again later',
+            headers={'Retry-After': str(retry_after)},
+        )
+    return tuple(reservations)
+
+
+def _release_admin_login_attempt(path, reservations):
+    """Release only this successful request's reservation, never a later window."""
+    now = int(time.time())
+    with connect(path) as c:
+        c.execute('BEGIN IMMEDIATE')
+        for scope, reserved_window_end in reservations:
+            row = c.execute(
+                'SELECT attempts,reset_at FROM auth_limits WHERE scope=?',
+                (scope,),
+            ).fetchone()
+            if not row or row[1] != reserved_window_end:
+                continue
+            if row[1] <= now or row[0] <= 1:
+                c.execute('DELETE FROM auth_limits WHERE scope=?', (scope,))
+            else:
+                c.execute(
+                    'UPDATE auth_limits SET attempts=attempts-1 WHERE scope=?',
+                    (scope,),
+                )
+        c.commit()
+
+
+
 def router(path):
     r = APIRouter(prefix='/api/v1/admin', tags=['admin'])
 
@@ -64,21 +136,54 @@ def router(path):
 
     @r.post('/login')
     def login(body: AdminLogin, request: Request):
+        from auth import DUMMY
+
         email = email_key(body.email)
+        # Use the verified raw-peer-aware proxy policy, never X-Forwarded-For directly.
         peer = client_ip(request)
-        limit(path, 'admin-login:' + peer, 10)
+        scopes = _admin_login_scopes(email, peer)
+        reservations = _reserve_admin_login_attempt(path, scopes)
+
+        success = False
         with connect(path) as c:
-            row = c.execute('SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?', (email,)).fetchone()
-            if not row or row[2] or not verify(body.password, row[1]):
-                raise HTTPException(401, 'Invalid admin credentials')
-            token = secrets.token_urlsafe(48)
-            c.execute('BEGIN IMMEDIATE')
-            c.execute('DELETE FROM admin_sessions WHERE expires_at<=?', (int(time.time()),))
-            c.execute('INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)',
-                      (digest(token), row[0], int(time.time()) + TTL))
-            c.execute('UPDATE admin_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?', (row[0],))
-            audit(c, {'id': row[0]}, 'admin.login')
-            c.commit()
+            row = c.execute(
+                'SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?',
+                (email,),
+            ).fetchone()
+            # Unknown and disabled accounts run the same PBKDF2 work as active accounts.
+            stored_hash = row[1] if row and row[2] is None else DUMMY
+            valid_password = verify(body.password, stored_hash)
+
+            if row and row[2] is None and valid_password:
+                c.execute('BEGIN IMMEDIATE')
+                # Re-check status inside the write transaction before issuing a session.
+                active = c.execute(
+                    'SELECT 1 FROM admin_accounts WHERE id=? AND disabled_at IS NULL',
+                    (row[0],),
+                ).fetchone()
+                if active:
+                    token = secrets.token_urlsafe(48)
+                    c.execute('DELETE FROM admin_sessions WHERE expires_at<=?', (int(time.time()),))
+                    c.execute(
+                        'INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)',
+                        (digest(token), row[0], int(time.time()) + TTL),
+                    )
+                    c.execute(
+                        'UPDATE admin_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?',
+                        (row[0],),
+                    )
+                    audit(c, {'id': row[0]}, 'admin.login')
+                    c.commit()
+                    success = True
+                else:
+                    c.rollback()
+
+        if not success:
+            # Failed attempts keep their reservations and count toward both limits.
+            raise HTTPException(401, 'Invalid admin credentials')
+
+        # Only failed attempts remain in the counters; release this successful attempt.
+        _release_admin_login_attempt(path, reservations)
         return {'access_token': token, 'token_type': 'bearer', 'expires_in': TTL}
 
     @r.get('/me')

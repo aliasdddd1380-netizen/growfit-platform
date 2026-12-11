@@ -48,10 +48,12 @@ def _admin_login_scopes(email: str, peer: str) -> tuple[str, str]:
     )
 
 
-def _check_admin_login_limits(path, scopes):
+def _reserve_admin_login_attempt(path, scopes):
+    """Atomically reserve one attempt against both limits before password hashing."""
     now = int(time.time())
     retry_after = 0
     with connect(path) as c:
+        c.execute('BEGIN IMMEDIATE')
         c.execute('DELETE FROM auth_limits WHERE reset_at<=?', (now,))
         for scope in scopes:
             row = c.execute(
@@ -60,7 +62,18 @@ def _check_admin_login_limits(path, scopes):
             ).fetchone()
             if row and row[0] >= ADMIN_LOGIN_MAX_FAILURES:
                 retry_after = max(retry_after, row[1] - now)
-        c.commit()
+
+        if retry_after:
+            c.rollback()
+        else:
+            for scope in scopes:
+                c.execute(
+                    'INSERT INTO auth_limits(scope,attempts,reset_at) VALUES(?,1,?) '
+                    'ON CONFLICT(scope) DO UPDATE SET attempts=attempts+1',
+                    (scope, now + ADMIN_LOGIN_WINDOW_SECONDS),
+                )
+            c.commit()
+
     if retry_after > 0:
         raise HTTPException(
             429,
@@ -69,7 +82,8 @@ def _check_admin_login_limits(path, scopes):
         )
 
 
-def _record_admin_login_failure(path, scopes):
+def _release_admin_login_attempt(path, scopes):
+    """Remove the reservation for a successful login; failures remain counted."""
     now = int(time.time())
     with connect(path) as c:
         c.execute('BEGIN IMMEDIATE')
@@ -78,25 +92,17 @@ def _record_admin_login_failure(path, scopes):
                 'SELECT attempts,reset_at FROM auth_limits WHERE scope=?',
                 (scope,),
             ).fetchone()
-            if row and row[1] > now:
-                c.execute(
-                    'UPDATE auth_limits SET attempts=attempts+1 WHERE scope=?',
-                    (scope,),
-                )
+            if not row:
+                continue
+            if row[1] <= now or row[0] <= 1:
+                c.execute('DELETE FROM auth_limits WHERE scope=?', (scope,))
             else:
                 c.execute(
-                    'INSERT INTO auth_limits(scope,attempts,reset_at) VALUES(?,1,?) '
-                    'ON CONFLICT(scope) DO UPDATE SET attempts=1,reset_at=excluded.reset_at',
-                    (scope, now + ADMIN_LOGIN_WINDOW_SECONDS),
+                    'UPDATE auth_limits SET attempts=attempts-1 WHERE scope=?',
+                    (scope,),
                 )
         c.commit()
 
-
-def _clear_admin_account_failures(path, email):
-    scope = 'admin-login-failed-account:' + digest(email)
-    with connect(path) as c:
-        c.execute('DELETE FROM auth_limits WHERE scope=?', (scope,))
-        c.commit()
 
 def router(path):
     r = APIRouter(prefix='/api/v1/admin', tags=['admin'])
@@ -127,7 +133,7 @@ def router(path):
         email = email_key(body.email)
         peer = request.client.host if request.client else 'unknown'
         scopes = _admin_login_scopes(email, peer)
-        _check_admin_login_limits(path, scopes)
+        _reserve_admin_login_attempt(path, scopes)
 
         success = False
         with connect(path) as c:
@@ -166,12 +172,11 @@ def router(path):
                     c.rollback()
 
         if not success:
-            # Only failed attempts consume the IP/account budget. Successful
-            # authentication clears the account-specific failure history.
-            _record_admin_login_failure(path, scopes)
+            # Keep the reservation: this attempt failed and consumes the budget.
             raise HTTPException(401, 'Invalid admin credentials')
 
-        _clear_admin_account_failures(path, email)
+        # Successful attempts are released, so only failures remain in the counters.
+        _release_admin_login_attempt(path, scopes)
         return {'access_token': token, 'token_type': 'bearer', 'expires_in': TTL}
 
     @r.get('/me')

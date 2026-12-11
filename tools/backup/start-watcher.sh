@@ -20,20 +20,19 @@ chmod +x .githooks/* tools/backup/start-watcher.sh 2>/dev/null || true
 if [ -z "${GROWFIT_BACKUP_KEY:-}" ]; then
   echo "GROWFIT_BACKUP_KEY is not configured. Automatic backups are NOT active." | tee -a "$LOG"
   echo "Add the repository Codespaces secret, then restart this Codespace." | tee -a "$LOG"
-  exit 0
+  exit 2
 fi
 
-# A new Codespace may not have a local writer marker. Bootstrap is fail-closed:
-# it restores only a missing DB from a verified encrypted snapshot, or authorizes
-# an existing DB only when its consistent SQLite snapshot exactly matches it.
+# Only the previously designated primary Codespace can recreate a missing writer
+# marker automatically, after verified database recovery or an exact match.
 if ! python tools/backup/growfit_backup.py bootstrap-writer >> "$LOG" 2>&1; then
   echo "BACKUP_BOOTSTRAP_BLOCKED: watcher not started; local database was preserved." | tee -a "$LOG"
-  exit 0
+  exit 2
 fi
 
 if ! python tools/backup/growfit_backup.py writer-check >> "$LOG" 2>&1; then
   echo "BACKUP_WRITE_BLOCKED: writer validation failed; watcher not started." | tee -a "$LOG"
-  exit 0
+  exit 2
 fi
 
 if [ -f "$PID_FILE" ]; then
@@ -48,7 +47,7 @@ fi
 
 nohup python -u tools/backup/growfit_backup.py watch \
   --interval 10 --settle 45 --periodic 1800 --retention 7 \
-  >> "$LOG" 2>&1 < /dev/null &
+  >> "$LOG" 2>&1 < /dev/null 9>&- &
 
 echo $! > "$PID_FILE"
 echo "GrowFit backup watcher started (PID $(cat "$PID_FILE")). Log: $LOG"

@@ -4,6 +4,8 @@ import io
 import json
 import os
 import sqlite3
+import subprocess
+import signal
 import tarfile
 import tempfile
 import unittest
@@ -141,6 +143,7 @@ class GrowFitBackupTests(unittest.TestCase):
             }
             with patch.object(backup, "writer_identity", return_value=identity), \
                  patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+                 patch.object(backup, "PRIMARY_CODESPACE", "fresh-codespace"), \
                  patch.object(backup, "database_path", return_value=target), \
                  patch.object(backup, "fetch_latest", return_value=(
                      {"database_sha256": "0" * 64}, {"created_at": "test"}, b"encrypted"
@@ -166,6 +169,7 @@ class GrowFitBackupTests(unittest.TestCase):
             }
             with patch.object(backup, "writer_identity", return_value=identity), \
                  patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+                 patch.object(backup, "PRIMARY_CODESPACE", "fresh-codespace"), \
                  patch.object(backup, "database_path", return_value=target), \
                  patch.object(backup, "fetch_latest", return_value=(
                      {"database_sha256": expected_hash}, {"created_at": "test"}, b"encrypted"
@@ -177,6 +181,67 @@ class GrowFitBackupTests(unittest.TestCase):
                 backup.bootstrap_writer_from_backup()
             extract.assert_not_called()
             authorize.assert_called_once_with("fresh-codespace")
+
+
+    def test_bootstrap_cannot_grant_writer_to_another_codespace(self):
+        with patch.object(backup, "writer_identity", return_value={"codespace": "other"}), \
+             patch.object(backup, "PRIMARY_CODESPACE", "original"), \
+             patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+             patch.object(backup, "fetch_latest") as fetch, \
+             patch.object(backup, "authorize_writer") as authorize:
+            with self.assertRaisesRegex(backup.BackupError, "explicit handover"):
+                backup.bootstrap_writer_from_backup()
+            fetch.assert_not_called()
+            authorize.assert_not_called()
+
+    def test_startup_scripts_do_not_pass_locks_to_background_children(self):
+        # Isolate the real shell scripts in a scratch git repo; replace only
+        # runtime paths and mock Python/network commands with harmless stubs.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            fake_python = bin_dir / "python"
+            fake_python.write_text(
+                '#!/bin/bash\n'
+                'if [[ "$*" == *" watch "* || "$1" == "run_local.py" ]]; then\n'
+                '  echo "$BASHPID" >> "$MOCK_PIDS"\n'
+                '  exec sleep 30\n'
+                'fi\nexit 0\n', encoding="utf-8"
+            )
+            fake_python.chmod(0o755)
+            for cmd, result in (("curl", "0"), ("pgrep", "1")):
+                p = bin_dir / cmd
+                p.write_text("#!/bin/bash\nexit " + result + "\n", encoding="utf-8")
+                p.chmod(0o755)
+            env = dict(os.environ, PATH=str(bin_dir)+":"+os.environ["PATH"],
+                       GROWFIT_BACKUP_KEY="synthetic", MOCK_PIDS=str(root/"pids"),
+                       GROWFIT_DB_PATH=str(root/"db.sqlite3"))
+            (root/"db.sqlite3").write_bytes(b"synthetic")
+            for path in ("tools/backup/start-watcher.sh", "tools/codespaces/startup.sh"):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text((backup.ROOT/path).read_text().replace("/tmp/growfit-", str(root)+"/growfit-"))
+            # Run the watcher and server individually. The server's watcher call
+            # is replaced with a no-op after the watcher's lock has been checked.
+            try:
+                for path, lock in (
+                    ("tools/backup/start-watcher.sh", "growfit-backup-start.lock"),
+                    ("tools/codespaces/startup.sh", "growfit-server-start.lock"),
+                ):
+                    subprocess.run(["bash", path], cwd=root, env=env, check=True,
+                                   timeout=8, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    subprocess.run(["flock", "-n", str(root/lock), "true"], check=True, timeout=2)
+                    if "start-watcher" in path:
+                        (root/path).write_text("#!/bin/bash\nexit 0\n")
+            finally:
+                if (root/"pids").exists():
+                    for pid in (root/"pids").read_text().splitlines():
+                        try:
+                            os.kill(int(pid), signal.SIGTERM)
+                        except ProcessLookupError:
+                            pass
 
 
 if __name__ == "__main__":

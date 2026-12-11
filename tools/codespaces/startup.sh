@@ -14,7 +14,10 @@ fi
 # Restore/verify the database and start the backup watcher BEFORE the API.
 # This prevents FastAPI migrations from creating a fresh empty database first.
 if [[ -f tools/backup/start-watcher.sh ]]; then
-  bash tools/backup/start-watcher.sh || true
+  if ! bash tools/backup/start-watcher.sh; then
+    echo "GrowFit server not started: backup bootstrap requires attention." | tee -a "$LOG"
+    exit 0
+  fi
 fi
 
 if [[ ! -s "$DB_PATH" ]]; then
@@ -29,7 +32,7 @@ flock 8
 SERVER_PATTERN='[r]un_local.py --no-browser --port 8010 --host 0.0.0.0'
 if ! pgrep -af "$SERVER_PATTERN" >/dev/null 2>&1; then
   nohup python run_local.py --no-browser --port 8010 --host 0.0.0.0 \
-    >> "$LOG" 2>&1 < /dev/null &
+    >> "$LOG" 2>&1 < /dev/null 8>&- &
   echo "GrowFit server launch requested (PID $!)." | tee -a "$LOG"
 else
   echo "GrowFit server already running." | tee -a "$LOG"

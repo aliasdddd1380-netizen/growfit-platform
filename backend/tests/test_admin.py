@@ -174,6 +174,45 @@ def test_admin_login_failure_budget_is_per_account_across_ips(tmp_path, monkeypa
 
 
 
+def test_admin_logout_invalidates_existing_admin_session(tmp_path):
+    client, path, headers = next(setup(tmp_path))
+
+    response = client.post('/api/v1/admin/logout', headers=headers)
+    assert response.status_code == 200
+    assert client.get('/api/v1/admin/me', headers=headers).status_code == 401
+
+
+def test_admin_session_expiration_is_enforced(tmp_path):
+    from auth import digest
+
+    client, path, headers = next(setup(tmp_path))
+    token = headers['Authorization'][7:]
+
+    with connect(path) as db:
+        db.execute(
+            'UPDATE admin_sessions SET expires_at=0 WHERE token_hash=?',
+            (digest(token),),
+        )
+        db.commit()
+
+    assert client.get('/api/v1/admin/me', headers=headers).status_code == 401
+
+
+def test_disabling_user_account_revokes_existing_session(tmp_path):
+    client, path, admin_headers = next(setup(tmp_path))
+    account_id, payload, user_headers = _create_account_and_login(
+        client, admin_headers, 'disable-revokes@example.com'
+    )
+
+    changed = client.patch(
+        '/api/v1/admin/accounts/' + account_id,
+        headers=admin_headers,
+        json={'disabled': True},
+    )
+    assert changed.status_code == 200, changed.text
+    assert client.get('/api/v1/auth/me', headers=user_headers).status_code == 401
+
+
 def test_admin_auth_and_overview(tmp_path):
     c,p,h=next(setup(tmp_path))
     assert c.get('/api/v1/admin/overview',headers=h).json()=={'total':0,'coaches':0,'students':0,'active':0,'disabled':0}

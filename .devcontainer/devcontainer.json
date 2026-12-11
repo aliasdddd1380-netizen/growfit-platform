@@ -16,7 +16,7 @@
     }
   },
   "postCreateCommand": "python -m pip install --upgrade pip && python -m pip install -r backend/requirements-dev.txt && python source/build.py",
-  "postAttachCommand": "bash -lc 'if ! pgrep -f \"[r]un_local.py --no-browser --port 8010 --host 0.0.0.0\" >/dev/null; then nohup python run_local.py --no-browser --port 8010 --host 0.0.0.0 >/tmp/growfit-codespaces.log 2>&1 </dev/null & fi; bash tools/backup/start-watcher.sh'",
+  "postAttachCommand": "bash tools/codespaces/startup.sh",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -25,5 +25,5 @@
       ]
     }
   },
-  "postStartCommand": "bash tools/backup/start-watcher.sh"
+  "postStartCommand": "bash tools/codespaces/startup.sh"
 }

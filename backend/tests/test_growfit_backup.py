@@ -155,6 +155,52 @@ class GrowFitBackupTests(unittest.TestCase):
             digest, _ = backup.make_database_snapshot(path, snapshot)
         return digest
 
+    def test_verify_archive_enforces_member_and_total_limits_before_database_read(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            db = root / "growfit.sqlite3"
+            self._create_test_database(db)
+            db_bytes = db.read_bytes()
+
+            database = tarfile.TarInfo("backend/data/growfit.sqlite3")
+            oversized = tarfile.TarInfo("large.bin")
+            payload = self._tar_payload([
+                (database, db_bytes),
+                (oversized, b"x" * 1024),
+            ])
+            with patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 2048):
+                with self.assertRaisesRegex(backup.BackupError, "total extracted size"):
+                    with patch.object(backup, "MAX_ARCHIVE_TOTAL_BYTES", len(db_bytes) + 100):
+                        backup.verify_archive(payload)
+
+            with patch.object(backup, "MAX_ARCHIVE_MEMBERS", 1):
+                with self.assertRaisesRegex(backup.BackupError, "too many members"):
+                    backup.verify_archive(payload)
+
+    def test_verify_archive_rejects_unsafe_members_before_database_read(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "growfit.sqlite3"
+            self._create_test_database(db)
+            database = tarfile.TarInfo("backend/data/growfit.sqlite3")
+            traversal = tarfile.TarInfo("../escape.txt")
+            payload = self._tar_payload([
+                (database, db.read_bytes()),
+                (traversal, b"unsafe"),
+            ])
+            with self.assertRaisesRegex(backup.BackupError, "unsafe path"):
+                backup.verify_archive(payload)
+
+    def test_archive_validator_accepts_normal_tar_directory_names(self):
+        directory = tarfile.TarInfo("backend/data/")
+        directory.type = tarfile.DIRTYPE
+        file_info = tarfile.TarInfo("backend/data/example.txt")
+        payload = self._tar_payload([
+            (directory, None),
+            (file_info, b"growfit"),
+        ])
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+            self.assertEqual(len(backup.validated_archive_members(archive)), 2)
+
     def _auth_counts(self, path: Path) -> dict[str, int]:
         with sqlite3.connect(path) as con:
             return {

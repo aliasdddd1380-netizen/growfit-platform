@@ -24,5 +24,6 @@
         "ms-python.vscode-pylance"
       ]
     }
-  }
+  },
+  "postStartCommand": "bash .devcontainer/start-watcher.sh"
 }

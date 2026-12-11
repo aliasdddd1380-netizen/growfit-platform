@@ -6,6 +6,7 @@ on:
       - feature/admin-panel
   pull_request:
     branches:
+      - main
       - qa/integrated-phase7.1-staging
   workflow_dispatch:
 
@@ -39,6 +40,10 @@ jobs:
           python build.py
       - name: Compile Python
         run: python -m compileall -q backend
+      - name: Admin API tests
+        run: python -m pytest -q backend/tests/test_admin.py
+      - name: Full backend regression
+        run: python -m pytest -q backend/tests
       - name: Exercise energy engine
         run: node tests/exercise-energy-engine.js
       - name: Domain and integrated regression checks
@@ -55,10 +60,6 @@ jobs:
             node "$test_file"
             echo "::endgroup::"
           done
-      - name: Admin API tests
-        run: python -m pytest -q backend/tests/test_admin.py
-      - name: Full backend regression
-        run: python -m pytest -q backend/tests
       - name: Full GrowFit Chromium regression (66 scenarios; baseline comparison)
         continue-on-error: true
         run: python tests/qa_engine/run.py

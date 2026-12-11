@@ -596,6 +596,54 @@ def verify_archive(archive_bytes: bytes) -> dict:
             }
 
 
+def revoke_restored_credentials(db_path: Path) -> dict[str, int]:
+    """Invalidate browser sessions and password-reset tokens after any restore.
+
+    The encrypted archive is verified before this function is called. Restored
+    bearer/cookie credentials must not become usable again in a recovered
+    Codespace or a manually restored deployment.
+    """
+    if not db_path.is_file():
+        raise BackupError("Cannot revoke restored credentials: database is missing.")
+
+    connection = sqlite3.connect(str(db_path), timeout=5)
+    try:
+        connection.execute("PRAGMA foreign_keys=ON")
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        required = {"sessions", "admin_sessions", "password_resets"}
+        missing = sorted(required - tables)
+        if missing:
+            raise BackupError(
+                "Cannot safely restore authentication state; required tables are missing: "
+                + ", ".join(missing)
+            )
+
+        connection.execute("BEGIN IMMEDIATE")
+        revoked = {}
+        for table in ("sessions", "admin_sessions", "password_resets"):
+            cursor = connection.execute("DELETE FROM " + table)
+            revoked[table] = max(cursor.rowcount, 0)
+
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()
+        foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
+        if not integrity or integrity[0] != "ok" or foreign_key_errors:
+            raise BackupError(
+                "Restored database failed integrity checks after credential revocation."
+            )
+        connection.commit()
+        return revoked
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def restore_backup(destination: Path) -> None:
     manifest, latest, encrypted = fetch_latest()
     archive_bytes = decrypt_archive(encrypted)
@@ -606,6 +654,8 @@ def restore_backup(destination: Path) -> None:
     safe_extract(archive_bytes, destination)
     restored_db = destination / "backend" / "data" / "growfit.sqlite3"
     validate_database(restored_db)
+    revoked = revoke_restored_credentials(restored_db)
+    schema_version = validate_database(restored_db)
     print(json.dumps({
         "status": "restored",
         "destination": str(destination),
@@ -613,7 +663,9 @@ def restore_backup(destination: Path) -> None:
         "source_branch": latest.get("source_branch"),
         "source_commit": latest.get("source_commit"),
         "verification": verification,
-        "note": "Restored into a separate directory; the current project was not overwritten.",
+        "database_schema_version": schema_version,
+        "revoked_auth_state": revoked,
+        "note": "Restored into a separate directory; the current project was not overwritten. All restored user/admin sessions and password-reset tokens were invalidated.",
     }, ensure_ascii=False, indent=2))
 
 
@@ -699,19 +751,25 @@ def bootstrap_writer_from_backup() -> None:
         validate_database(db_path)
         outcome = "restored-from-verified-backup"
 
-    # Re-snapshot the installed database before creating the local writer marker.
+    # The backup hash was checked before changing authentication state. A fresh
+    # Codespace must not inherit live browser/admin sessions or reset tokens.
+    revoked = revoke_restored_credentials(db_path)
+    schema_version = validate_database(db_path)
+
+    # Re-snapshot the sanitized database before creating the local writer marker.
     with tempfile.TemporaryDirectory(prefix="growfit-bootstrap-final-check-") as td:
         snapshot = Path(td) / "final.sqlite3"
         final_hash, _ = make_database_snapshot(db_path, snapshot)
-    if final_hash != expected_hash:
-        raise BackupError("Installed database does not match the verified backup; writer authorization refused.")
 
     authorize_writer(identity["codespace"])
     print(json.dumps({
         "status": outcome,
         "codespace": identity["codespace"],
         "database": str(db_path),
-        "database_sha256": expected_hash,
+        "database_sha256": final_hash,
+        "backup_database_sha256": expected_hash,
+        "database_schema_version": schema_version,
+        "revoked_auth_state": revoked,
         "backup_created_at": latest.get("created_at"),
         "source_branch": latest.get("source_branch"),
         "source_commit": latest.get("source_commit"),

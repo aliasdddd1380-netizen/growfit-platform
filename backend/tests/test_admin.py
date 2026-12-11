@@ -71,6 +71,38 @@ def test_admin_login_successes_do_not_consume_failure_budget(tmp_path):
     assert rows == []
 
 
+def test_admin_login_success_release_does_not_decrement_new_window(tmp_path):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    scopes = admin_module._admin_login_scopes('root@growfit.test', 'test-peer')
+    old_reservation = admin_module._reserve_admin_login_attempt(path, scopes)
+
+    # Simulate the original reservation window expiring while a request is in flight.
+    with connect(path) as db:
+        db.execute(
+            "UPDATE auth_limits SET reset_at=1 WHERE scope LIKE 'admin-login-failed-%'"
+        )
+        db.commit()
+
+    new_reservation = admin_module._reserve_admin_login_attempt(path, scopes)
+    admin_module._release_admin_login_attempt(path, old_reservation)
+
+    with connect(path) as db:
+        rows = db.execute(
+            "SELECT attempts,reset_at FROM auth_limits WHERE scope LIKE 'admin-login-failed-%'"
+        ).fetchall()
+    assert len(rows) == 2
+    assert all(attempts == 1 and reset_at > 1 for attempts, reset_at in rows)
+
+    admin_module._release_admin_login_attempt(path, new_reservation)
+    with connect(path) as db:
+        rows = db.execute(
+            "SELECT scope FROM auth_limits WHERE scope LIKE 'admin-login-failed-%'"
+        ).fetchall()
+    assert rows == []
+
+
 def test_admin_login_failure_budget_is_per_account_across_ips(tmp_path):
     path = tmp_path / 'admin-rate-limit.sqlite'
     with TestClient(

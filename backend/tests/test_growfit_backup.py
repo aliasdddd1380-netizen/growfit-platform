@@ -108,7 +108,7 @@ class GrowFitBackupTests(unittest.TestCase):
             def extract(_archive, destination):
                 restored = destination / "backend" / "data" / "growfit.sqlite3"
                 restored.parent.mkdir(parents=True, exist_ok=True)
-                restored.write_bytes(source.read_bytes())
+                backup.make_database_snapshot(source, restored)
 
             with patch.object(backup, "writer_identity", return_value=identity), \
                  patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \

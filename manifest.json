@@ -1,0 +1,79 @@
+{
+  "format": "growfit-full-backup-v1",
+  "repository": "aliasdddd1380-netizen/growfit-platform",
+  "branch": "backup/automatic",
+  "created_at": "2026-12-11T12:25:48.445809+00:00",
+  "reason": "codespace-start",
+  "source_branch": "feature/automatic-backup-system",
+  "source_commit": "f3bc6b122c2467d7a4893ae4638cbfb9ee158495",
+  "source_fingerprint": "0b72d9b0ce1528ba5fc57185ae5e9badd5a864ba4bbbbaf018f412e80e64a3e3",
+  "database_sha256": "a368b0b2998d6ba984cd7f42c895a53c98c924348f276941071e6d5df1574cef",
+  "database_schema_version": 12,
+  "project_file_count": 394,
+  "retention": 7,
+  "snapshots": [
+    {
+      "file": "snapshots/20261211T122602820050Z.gfbak",
+      "created_at": "2026-12-11T12:25:48.445809+00:00",
+      "sha256": "7b5928b4fb5356442b5bfeb0f3be62dd533e4679a039ea954717130dee18d934",
+      "bytes": 18239224,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "f3bc6b122c2467d7a4893ae4638cbfb9ee158495",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261211T104530953081Z.gfbak",
+      "created_at": "2026-12-11T10:45:21.164983+00:00",
+      "sha256": "4444010f18e9e18e55235a69fd3001e118c837bbcfd5755d1ed302c7d7122524",
+      "bytes": 18239224,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "f3bc6b122c2467d7a4893ae4638cbfb9ee158495",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261211T101754864097Z.gfbak",
+      "created_at": "2026-12-11T10:17:47.310779+00:00",
+      "sha256": "7943467ebc36400ffee620c22399d0b7c1bbfcb1d8eb666ca74d9bc6c9b5dfc9",
+      "bytes": 18237752,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "a2483ffe5714f6a0d4baa08a4d4d473ab385f3f4",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261211T101040973468Z.gfbak",
+      "created_at": "2026-12-11T10:10:35.896634+00:00",
+      "sha256": "08bd7378ba55d5bd1380a1cf91836597c9a1889991cd488f6056014ef69810db",
+      "bytes": 18237732,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "a2483ffe5714f6a0d4baa08a4d4d473ab385f3f4",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261211T091715947154Z.gfbak",
+      "created_at": "2026-12-11T09:17:11.728815+00:00",
+      "sha256": "20ea29dea5af646e317a08e0facf14f7d82e9b45409dec6e691c710e97a6358c",
+      "bytes": 18237796,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "70a7e779a075d07479bbc6e8d454de47c7d54432",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261211T091425180453Z.gfbak",
+      "created_at": "2026-12-11T09:14:21.704553+00:00",
+      "sha256": "c2bede9c288aec8b4387b8127dab2e2564e364fb63181376772720bad00f6713",
+      "bytes": 18237772,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "70a7e779a075d07479bbc6e8d454de47c7d54432",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261211T091006630927Z.gfbak",
+      "created_at": "2026-12-11T09:10:02.580576+00:00",
+      "sha256": "33c67d1661e8b269407b4c31bb35dcb83351d97db29c35047f62a6bee6dc05c4",
+      "bytes": 18237772,
+      "source_branch": "feature/automatic-backup-system",
+      "source_commit": "70a7e779a075d07479bbc6e8d454de47c7d54432",
+      "database_schema_version": 12
+    }
+  ]
+}

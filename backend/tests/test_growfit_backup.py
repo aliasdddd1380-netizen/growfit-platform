@@ -71,16 +71,70 @@ class GrowFitBackupTests(unittest.TestCase):
             build.assert_not_called()
             publish.assert_not_called()
 
-    def test_safe_extract_rejects_path_traversal(self):
+    def _tar_payload(self, entries):
         payload = io.BytesIO()
         with tarfile.open(fileobj=payload, mode="w:gz") as archive:
-            info = tarfile.TarInfo("../escape.txt")
-            data = b"unsafe"
-            info.size = len(data)
-            archive.addfile(info, io.BytesIO(data))
+            for info, data in entries:
+                if data is not None:
+                    info.size = len(data)
+                    archive.addfile(info, io.BytesIO(data))
+                else:
+                    archive.addfile(info)
+        return payload.getvalue()
+
+    def test_safe_extract_rejects_path_traversal(self):
+        info = tarfile.TarInfo("../escape.txt")
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(backup.BackupError):
+                backup.safe_extract(self._tar_payload([(info, b"unsafe")]), Path(td))
+
+    def test_safe_extract_rejects_links_and_duplicate_paths(self):
+        link = tarfile.TarInfo("linked.txt")
+        link.type = tarfile.SYMTYPE
+        link.linkname = "/tmp/outside"
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(backup.BackupError):
+                backup.safe_extract(self._tar_payload([(link, None)]), Path(td))
+
+        first = tarfile.TarInfo("same.txt")
+        second = tarfile.TarInfo("same.txt")
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(backup.BackupError):
+                backup.safe_extract(
+                    self._tar_payload([(first, b"one"), (second, b"two")]),
+                    Path(td),
+                )
+
+    def test_safe_extract_rejects_oversized_member_before_writing(self):
+        info = tarfile.TarInfo("oversized.bin")
+        info.size = backup.MAX_ARCHIVE_MEMBER_BYTES + 1
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode="w:gz") as archive:
+            archive.addfile(info)
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaisesRegex(backup.BackupError, "permitted size"):
                 backup.safe_extract(payload.getvalue(), Path(td))
+            self.assertEqual(list(Path(td).iterdir()), [])
+
+    def test_safe_extract_rejects_archive_exceeding_total_size(self):
+        entries = []
+        content = b"x" * (backup.MAX_ARCHIVE_MEMBER_BYTES // 2 + 1)
+        for name in ("first.bin", "second.bin"):
+            info = tarfile.TarInfo(name)
+            entries.append((info, content))
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaisesRegex(backup.BackupError, "total extracted size"):
+                backup.safe_extract(self._tar_payload(entries), Path(td))
+            self.assertEqual(list(Path(td).iterdir()), [])
+
+    def test_safe_extract_requires_empty_destination(self):
+        with tempfile.TemporaryDirectory() as td:
+            destination = Path(td)
+            (destination / "pre-existing.txt").write_text("keep")
+            info = tarfile.TarInfo("new.txt")
+            with self.assertRaisesRegex(backup.BackupError, "must be empty"):
+                backup.safe_extract(self._tar_payload([(info, b"new")]), destination)
+            self.assertEqual((destination / "pre-existing.txt").read_text(), "keep")
 
 
     def _create_test_database(self, path: Path) -> str:

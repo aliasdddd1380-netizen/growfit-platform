@@ -88,11 +88,79 @@ class GrowFitBackupTests(unittest.TestCase):
         with sqlite3.connect(path) as con:
             con.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY, value TEXT)")
             con.execute("INSERT INTO sample(value) VALUES ('trusted-growfit')")
+            con.execute("CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, account_id TEXT, expires_at INTEGER)")
+            con.execute("CREATE TABLE admin_sessions (token_hash TEXT PRIMARY KEY, admin_id TEXT, expires_at INTEGER)")
+            con.execute("CREATE TABLE password_resets (token_hash TEXT PRIMARY KEY, account_id TEXT, expires_at INTEGER)")
+            con.execute("INSERT INTO sessions VALUES ('user-session-hash', 'user-1', 9999999999)")
+            con.execute("INSERT INTO admin_sessions VALUES ('admin-session-hash', 'admin-1', 9999999999)")
+            con.execute("INSERT INTO password_resets VALUES ('reset-token-hash', 'user-1', 9999999999)")
             con.execute("PRAGMA user_version=12")
         with tempfile.TemporaryDirectory() as td:
             snapshot = Path(td) / "snapshot.sqlite3"
             digest, _ = backup.make_database_snapshot(path, snapshot)
         return digest
+
+    def _auth_counts(self, path: Path) -> dict[str, int]:
+        with sqlite3.connect(path) as con:
+            return {
+                table: con.execute("SELECT COUNT(*) FROM " + table).fetchone()[0]
+                for table in ("sessions", "admin_sessions", "password_resets")
+            }
+
+    def test_revoke_restored_credentials_clears_all_restored_auth_tokens(self):
+        with tempfile.TemporaryDirectory() as td:
+            db_path = Path(td) / "growfit.sqlite3"
+            self._create_test_database(db_path)
+
+            revoked = backup.revoke_restored_credentials(db_path)
+
+            self.assertEqual(revoked, {
+                "sessions": 1,
+                "admin_sessions": 1,
+                "password_resets": 1,
+            })
+            self.assertEqual(self._auth_counts(db_path), {
+                "sessions": 0,
+                "admin_sessions": 0,
+                "password_resets": 0,
+            })
+            self.assertEqual(backup.validate_database(db_path), 12)
+
+    def test_manual_restore_revokes_restored_sessions_and_password_reset_tokens(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "source.sqlite3"
+            self._create_test_database(source)
+            destination = root / "restored"
+
+            def extract(_archive, target):
+                restored = target / "backend" / "data" / "growfit.sqlite3"
+                restored.parent.mkdir(parents=True, exist_ok=True)
+                restored.write_bytes(source.read_bytes())
+
+            with (
+                patch.object(backup, "fetch_latest", return_value=(
+                    {"database_sha256": "verified"},
+                    {"created_at": "2026-12-11T00:00:00Z", "source_branch": "main", "source_commit": "abc123"},
+                    b"encrypted",
+                )),
+                patch.object(backup, "decrypt_archive", return_value=b"archive"),
+                patch.object(backup, "verify_archive", return_value={
+                    "archive_members": 1,
+                    "database_integrity": "ok",
+                    "database_schema_version": 12,
+                }),
+                patch.object(backup, "safe_extract", side_effect=extract),
+            ):
+                backup.restore_backup(destination)
+
+            restored_db = destination / "backend" / "data" / "growfit.sqlite3"
+            self.assertEqual(self._auth_counts(restored_db), {
+                "sessions": 0,
+                "admin_sessions": 0,
+                "password_resets": 0,
+            })
+            self.assertEqual(backup.validate_database(restored_db), 12)
 
     def test_bootstrap_restores_missing_database_and_authorizes_only_verified_snapshot(self):
         with tempfile.TemporaryDirectory() as td:
@@ -128,6 +196,11 @@ class GrowFitBackupTests(unittest.TestCase):
 
             self.assertTrue(target.is_file())
             self.assertEqual(backup.validate_database(target), 12)
+            self.assertEqual(self._auth_counts(target), {
+                "sessions": 0,
+                "admin_sessions": 0,
+                "password_resets": 0,
+            })
             authorize.assert_called_once_with("fresh-codespace")
 
     def test_bootstrap_never_overwrites_an_existing_database_that_differs(self):
@@ -180,8 +253,38 @@ class GrowFitBackupTests(unittest.TestCase):
                  patch.object(backup, "authorize_writer") as authorize:
                 backup.bootstrap_writer_from_backup()
             extract.assert_not_called()
+            self.assertEqual(self._auth_counts(target), {
+                "sessions": 0,
+                "admin_sessions": 0,
+                "password_resets": 0,
+            })
             authorize.assert_called_once_with("fresh-codespace")
 
+
+    def test_bootstrap_preserves_sessions_for_already_authorized_writer(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "growfit.sqlite3"
+            self._create_test_database(target)
+            identity = {
+                "codespace": "authorized-codespace",
+                "database": str(target),
+                "repository": backup.REPOSITORY,
+                "branch": backup.BACKUP_BRANCH,
+            }
+            with (
+                patch.object(backup, "writer_identity", return_value=identity),
+                patch.object(backup, "require_writer", return_value=None),
+                patch.object(backup, "database_path", return_value=target),
+                patch.object(backup, "fetch_latest") as fetch,
+            ):
+                backup.bootstrap_writer_from_backup()
+
+            self.assertEqual(self._auth_counts(target), {
+                "sessions": 1,
+                "admin_sessions": 1,
+                "password_resets": 1,
+            })
+            fetch.assert_not_called()
 
     def test_bootstrap_cannot_grant_writer_to_another_codespace(self):
         with patch.object(backup, "writer_identity", return_value={"codespace": "other"}), \

@@ -19,6 +19,239 @@ def setup(tmp_path):
         headers={'Authorization':'Bearer '+login.json()['access_token']}
         yield client,path,headers
 
+def test_admin_login_uses_dummy_hash_for_missing_and_disabled_accounts(tmp_path, monkeypatch):
+    import admin as admin_module
+    from auth import DUMMY
+
+    client, path, _ = next(setup(tmp_path))
+    checked_hashes = []
+    original_verify = admin_module.verify
+
+    def capture_verify(password, stored_hash):
+        checked_hashes.append(stored_hash)
+        return original_verify(password, stored_hash)
+
+    monkeypatch.setattr(admin_module, 'verify', capture_verify)
+
+    missing = client.post('/api/v1/admin/login', json={
+        'email': 'missing@growfit.test',
+        'password': 'incorrect password',
+    })
+    assert missing.status_code == 401
+
+    with connect(path) as db:
+        db.execute(
+            'UPDATE admin_accounts SET disabled_at=CURRENT_TIMESTAMP WHERE email=?',
+            ('root@growfit.test',),
+        )
+        db.commit()
+
+    disabled = client.post('/api/v1/admin/login', json={
+        'email': 'root@growfit.test',
+        'password': 'incorrect password',
+    })
+    assert disabled.status_code == 401
+    assert missing.json() == disabled.json()
+    assert checked_hashes == [DUMMY, DUMMY]
+
+
+def test_admin_login_rejects_password_changed_during_hash_verification(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    with connect(path) as db:
+        sessions_before = db.execute('SELECT COUNT(*) FROM admin_sessions').fetchone()[0]
+
+    def rotate_password_while_verifying(password, stored_hash):
+        # Simulate a concurrent password reset after the login read but before
+        # the session-issuing transaction re-checks the account.
+        with connect(path) as db:
+            db.execute(
+                'UPDATE admin_accounts SET password_hash=? WHERE email=?',
+                (password_hash('new secure admin password'), 'root@growfit.test'),
+            )
+            db.commit()
+        return True
+
+    monkeypatch.setattr(admin_module, 'verify', rotate_password_while_verifying)
+    response = client.post('/api/v1/admin/login', json={
+        'email': 'root@growfit.test',
+        'password': 'a very strong admin password',
+    })
+
+    assert response.status_code == 401
+    with connect(path) as db:
+        sessions_after = db.execute('SELECT COUNT(*) FROM admin_sessions').fetchone()[0]
+    assert sessions_after == sessions_before
+
+
+def test_admin_login_successes_do_not_consume_failure_budget(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    monkeypatch.setattr(admin_module, 'verify', lambda password, stored_hash: True)
+    for _ in range(12):
+        response = client.post('/api/v1/admin/login', json={
+            'email': 'root@growfit.test',
+            'password': 'a very strong admin password',
+        })
+        assert response.status_code == 200, response.text
+
+    with connect(path) as db:
+        rows = db.execute(
+            "SELECT scope FROM auth_limits WHERE scope LIKE 'admin-login-failed-%'"
+        ).fetchall()
+    assert rows == []
+
+
+def test_admin_login_success_release_does_not_decrement_new_window(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    scopes = admin_module._admin_login_scopes('root@growfit.test', 'test-peer')
+    real_time = admin_module.time.time
+    old_reservation = admin_module._reserve_admin_login_attempt(path, scopes)
+
+    # Simulate the original 15-minute window expiring while a request is in flight.
+    with connect(path) as db:
+        db.execute(
+            "UPDATE auth_limits SET reset_at=? WHERE scope LIKE 'admin-login-failed-%'",
+            (int(real_time()) - 1,),
+        )
+        db.commit()
+
+    monkeypatch.setattr(admin_module.time, 'time', lambda: real_time() + 901)
+    new_reservation = admin_module._reserve_admin_login_attempt(path, scopes)
+    admin_module._release_admin_login_attempt(path, old_reservation)
+
+    with connect(path) as db:
+        rows = db.execute(
+            "SELECT attempts,reset_at FROM auth_limits WHERE scope LIKE 'admin-login-failed-%'"
+        ).fetchall()
+    assert len(rows) == 2
+    assert all(attempts == 1 and reset_at > 1 for attempts, reset_at in rows)
+
+    admin_module._release_admin_login_attempt(path, new_reservation)
+    with connect(path) as db:
+        rows = db.execute(
+            "SELECT scope FROM auth_limits WHERE scope LIKE 'admin-login-failed-%'"
+        ).fetchall()
+    assert rows == []
+
+
+def test_admin_login_failure_budget_is_per_ip_across_accounts(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    monkeypatch.setattr(admin_module, 'verify', lambda password, stored_hash: False)
+
+    for index in range(10):
+        response = client.post('/api/v1/admin/login', json={
+            'email': f'missing-{index}@growfit.test',
+            'password': 'wrong password',
+        })
+        assert response.status_code == 401
+
+    blocked = client.post('/api/v1/admin/login', json={
+        'email': 'another-missing@growfit.test',
+        'password': 'wrong password',
+    })
+    assert blocked.status_code == 429
+
+
+def test_admin_login_failure_budget_is_per_account_across_ips(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    monkeypatch.setattr(admin_module, 'verify', lambda password, stored_hash: False)
+    path = tmp_path / 'admin-rate-limit.sqlite'
+    with TestClient(
+        create_app(path),
+        client=('198.51.100.10', 10001),
+    ) as first:
+        with connect(path) as db:
+            db.execute(
+                'INSERT INTO admin_accounts(id,email,password_hash) VALUES(?,?,?)',
+                (
+                    str(uuid.uuid4()),
+                    'root@growfit.test',
+                    password_hash('a very strong admin password'),
+                ),
+            )
+            db.commit()
+
+        with TestClient(
+            create_app(path),
+            client=('198.51.100.11', 10002),
+        ) as second:
+            for _ in range(5):
+                response = first.post('/api/v1/admin/login', json={
+                    'email': 'root@growfit.test',
+                    'password': 'wrong password',
+                })
+                assert response.status_code == 401
+
+                response = second.post('/api/v1/admin/login', json={
+                    'email': 'root@growfit.test',
+                    'password': 'wrong password',
+                })
+                assert response.status_code == 401
+
+            blocked = first.post('/api/v1/admin/login', json={
+                'email': 'root@growfit.test',
+                'password': 'a very strong admin password',
+            })
+            assert blocked.status_code == 429
+
+
+
+def test_admin_logout_invalidates_existing_admin_session(tmp_path):
+    client, path, headers = next(setup(tmp_path))
+
+    response = client.post('/api/v1/admin/logout', headers=headers)
+    assert response.status_code == 200
+    assert client.get('/api/v1/admin/me', headers=headers).status_code == 401
+
+
+def test_admin_session_expiration_is_enforced(tmp_path):
+    from auth import digest
+
+    client, path, headers = next(setup(tmp_path))
+    token = headers['Authorization'][7:]
+
+    with connect(path) as db:
+        db.execute(
+            'UPDATE admin_sessions SET expires_at=0 WHERE token_hash=?',
+            (digest(token),),
+        )
+        db.commit()
+
+    assert client.get('/api/v1/admin/me', headers=headers).status_code == 401
+
+
+def test_disabling_user_account_revokes_existing_session(tmp_path):
+    client, path, admin_headers = next(setup(tmp_path))
+    account_id, payload, user_headers = _create_account_and_login(
+        client, admin_headers, 'disable-revokes@example.com'
+    )
+
+    changed = client.patch(
+        '/api/v1/admin/accounts/' + account_id,
+        headers=admin_headers,
+        json={'disabled': True},
+    )
+    assert changed.status_code == 200, changed.text
+    assert client.get('/api/v1/auth/me', headers=user_headers).status_code == 401
+
+
+def test_regular_user_session_cannot_access_admin_api(tmp_path):
+    client, path, admin_headers = next(setup(tmp_path))
+    _, _, user_headers = _create_account_and_login(
+        client, admin_headers, 'non-admin-access@example.com'
+    )
+
+    assert client.get('/api/v1/admin/overview', headers=user_headers).status_code == 401
+
+
 def test_admin_auth_and_overview(tmp_path):
     c,p,h=next(setup(tmp_path))
     assert c.get('/api/v1/admin/overview',headers=h).json()=={'total':0,'coaches':0,'students':0,'active':0,'disabled':0}

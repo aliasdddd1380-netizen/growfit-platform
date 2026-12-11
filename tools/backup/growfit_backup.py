@@ -567,47 +567,71 @@ def decrypt_archive(data: bytes) -> bytes:
         raise BackupError("Backup decryption failed. Check GROWFIT_BACKUP_KEY; do not generate a new key.") from exc
 
 
-def validated_archive_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
-    """Validate all archive metadata before reading or writing any member data."""
-    members = archive.getmembers()
-    if len(members) > MAX_ARCHIVE_MEMBERS:
+def _validate_archive_member(
+    member: tarfile.TarInfo, seen: set[str], total_bytes: int, member_count: int
+) -> int:
+    """Validate one TAR header and return the updated aggregate file size."""
+    if member_count > MAX_ARCHIVE_MEMBERS:
         raise BackupError("Archive contains too many members.")
 
-    seen = set()
+    raw_name = member.name
+    # Tar directory names may end in one slash; normalize that conventional form.
+    normalized_name = raw_name[:-1] if member.isdir() and raw_name.endswith("/") else raw_name
+    if (not normalized_name or "\\" in normalized_name or "\x00" in normalized_name
+            or normalized_name.startswith("/")
+            or any(part in ("", ".", "..") for part in normalized_name.split("/"))):
+        raise BackupError("Archive contains an unsafe path.")
+    path = PurePosixPath(normalized_name)
+    if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
+        raise BackupError("Archive contains an unsafe path.")
+
+    normalized = path.as_posix()
+    if normalized in seen:
+        raise BackupError("Archive contains duplicate paths.")
+    seen.add(normalized)
+
+    if not (member.isfile() or member.isdir()):
+        raise BackupError("Archive contains an unsupported link or device entry.")
+    if member.size < 0 or member.size > MAX_ARCHIVE_MEMBER_BYTES:
+        raise BackupError("Archive member exceeds the permitted size.")
+    if member.isdir() and member.size != 0:
+        raise BackupError("Archive directory entry has an invalid size.")
+
+    total_bytes += member.size
+    if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
+        raise BackupError("Archive exceeds the permitted total extracted size.")
+    return total_bytes
+
+
+def validate_archive_stream(archive_bytes: bytes) -> None:
+    """Preflight TAR headers in streaming mode, without caching an unbounded member list."""
+    seen: set[str] = set()
     total_bytes = 0
-    for member in members:
-        raw_name = member.name
-        # Tar directory names may end in one slash; normalize that conventional form.
-        normalized_name = raw_name[:-1] if member.isdir() and raw_name.endswith("/") else raw_name
-        if (not normalized_name or "\\" in normalized_name or "\x00" in normalized_name
-                or normalized_name.startswith("/")
-                or any(part in ("", ".", "..") for part in normalized_name.split("/"))):
-            raise BackupError("Archive contains an unsafe path.")
-        path = PurePosixPath(normalized_name)
-        if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
-            raise BackupError("Archive contains an unsafe path.")
+    member_count = 0
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r|gz") as archive:
+            for member in archive:
+                member_count += 1
+                total_bytes = _validate_archive_member(
+                    member, seen, total_bytes, member_count
+                )
+    except (tarfile.TarError, OSError, EOFError) as exc:
+        raise BackupError("Backup archive is malformed or truncated.") from exc
 
-        normalized = path.as_posix()
-        if normalized in seen:
-            raise BackupError("Archive contains duplicate paths.")
-        seen.add(normalized)
 
-        if not (member.isfile() or member.isdir()):
-            raise BackupError("Archive contains an unsupported link or device entry.")
-        if member.size < 0 or member.size > MAX_ARCHIVE_MEMBER_BYTES:
-            raise BackupError("Archive member exceeds the permitted size.")
-        if member.isdir() and member.size != 0:
-            raise BackupError("Archive directory entry has an invalid size.")
-
-        total_bytes += member.size
-        if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
-            raise BackupError("Archive exceeds the permitted total extracted size.")
-
+def validated_archive_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
+    """Validate members after a bounded streaming preflight has completed."""
+    members = archive.getmembers()
+    seen: set[str] = set()
+    total_bytes = 0
+    for index, member in enumerate(members, start=1):
+        total_bytes = _validate_archive_member(member, seen, total_bytes, index)
     return members
 
 
 def safe_extract(archive_bytes: bytes, destination: Path) -> None:
     """Extract a verified backup while bounding paths, file types and disk use."""
+    validate_archive_stream(archive_bytes)
     destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     if any(destination.iterdir()):
@@ -625,6 +649,7 @@ def safe_extract(archive_bytes: bytes, destination: Path) -> None:
 
 
 def verify_archive(archive_bytes: bytes) -> dict:
+    validate_archive_stream(archive_bytes)
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
         members = validated_archive_members(archive)
         database_members = [

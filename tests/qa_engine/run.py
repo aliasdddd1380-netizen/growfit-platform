@@ -801,7 +801,14 @@ def main() -> int:
 
     print("\n===== GROWFIT QA SUMMARY =====")
     print(f"Total: {len(result_rows)} | PASS: {passed} | FAIL: {failed} | BLOCKED: {blocked}")
+    csp_counts: dict[str, int] = {}
+    for violation in csp_violations:
+        normalized = re.sub(r"\\s+", " ", violation).strip()
+        csp_counts[normalized] = csp_counts.get(normalized, 0) + 1
     print(f"CSP Report-Only violations: {len(csp_violations)}")
+    print("CSP Report-Only unique messages:")
+    for message, count in sorted(csp_counts.items(), key=lambda item: (-item[1], item[0]))[:80]:
+        print(f"  [{count}] {message}")
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")

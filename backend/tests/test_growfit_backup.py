@@ -271,10 +271,12 @@ class GrowFitBackupTests(unittest.TestCase):
                 "repository": backup.REPOSITORY,
                 "branch": backup.BACKUP_BRANCH,
             }
-            with patch.object(backup, "writer_identity", return_value=identity), \\
-                 patch.object(backup, "require_writer", return_value=None), \\
-                 patch.object(backup, "database_path", return_value=target), \\
-                 patch.object(backup, "fetch_latest") as fetch:
+            with (
+                patch.object(backup, "writer_identity", return_value=identity),
+                patch.object(backup, "require_writer", return_value=None),
+                patch.object(backup, "database_path", return_value=target),
+                patch.object(backup, "fetch_latest") as fetch,
+            ):
                 backup.bootstrap_writer_from_backup()
 
             self.assertEqual(self._auth_counts(target), {

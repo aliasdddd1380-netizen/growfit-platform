@@ -25,5 +25,5 @@
       ]
     }
   },
-  "postStartCommand": "bash .devcontainer/start-watcher.sh"
+  "postStartCommand": "bash tools/backup/start-watcher.sh"
 }

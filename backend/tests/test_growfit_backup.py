@@ -111,7 +111,7 @@ class GrowFitBackupTests(unittest.TestCase):
                 backup.make_database_snapshot(source, restored)
 
             with patch.object(backup, "writer_identity", return_value=identity), \
-                 patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+                 patch.object(backup, "require_writer", return_value=None), \
                  patch.object(backup, "database_path", return_value=target), \
                  patch.object(backup, "fetch_latest", return_value=(
                      {"database_sha256": expected_hash},

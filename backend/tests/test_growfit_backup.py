@@ -106,26 +106,25 @@ class GrowFitBackupTests(unittest.TestCase):
                 )
 
     def test_safe_extract_rejects_oversized_member_before_writing(self):
-        info = tarfile.TarInfo("oversized.bin")
-        info.size = backup.MAX_ARCHIVE_MEMBER_BYTES + 1
-        payload = io.BytesIO()
-        with tarfile.open(fileobj=payload, mode="w:gz") as archive:
-            archive.addfile(info)
-        with tempfile.TemporaryDirectory() as td:
-            with self.assertRaisesRegex(backup.BackupError, "permitted size"):
-                backup.safe_extract(payload.getvalue(), Path(td))
-            self.assertEqual(list(Path(td).iterdir()), [])
+        with patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 8):
+            info = tarfile.TarInfo("oversized.bin")
+            payload = self._tar_payload([(info, b"x" * 9)])
+            with tempfile.TemporaryDirectory() as td:
+                with self.assertRaisesRegex(backup.BackupError, "permitted size"):
+                    backup.safe_extract(payload, Path(td))
+                self.assertEqual(list(Path(td).iterdir()), [])
 
     def test_safe_extract_rejects_archive_exceeding_total_size(self):
         entries = []
-        content = b"x" * (backup.MAX_ARCHIVE_MEMBER_BYTES // 2 + 1)
-        for index in range(9):
-            info = tarfile.TarInfo(f"part-{index}.bin")
-            entries.append((info, content))
-        with tempfile.TemporaryDirectory() as td:
-            with self.assertRaisesRegex(backup.BackupError, "total extracted size"):
-                backup.safe_extract(self._tar_payload(entries), Path(td))
-            self.assertEqual(list(Path(td).iterdir()), [])
+        for name in ("first.bin", "second.bin"):
+            info = tarfile.TarInfo(name)
+            entries.append((info, b"x" * 6))
+        with patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 8), \\
+             patch.object(backup, "MAX_ARCHIVE_TOTAL_BYTES", 10):
+            with tempfile.TemporaryDirectory() as td:
+                with self.assertRaisesRegex(backup.BackupError, "total extracted size"):
+                    backup.safe_extract(self._tar_payload(entries), Path(td))
+                self.assertEqual(list(Path(td).iterdir()), [])
 
     def test_safe_extract_requires_empty_destination(self):
         with tempfile.TemporaryDirectory() as td:

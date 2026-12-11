@@ -52,6 +52,7 @@ def _reserve_admin_login_attempt(path, scopes):
     """Atomically reserve one attempt against both limits before password hashing."""
     now = int(time.time())
     retry_after = 0
+    reservations = []
     with connect(path) as c:
         c.execute('BEGIN IMMEDIATE')
         c.execute('DELETE FROM auth_limits WHERE reset_at<=?', (now,))
@@ -62,15 +63,16 @@ def _reserve_admin_login_attempt(path, scopes):
             ).fetchone()
             if row and row[0] >= ADMIN_LOGIN_MAX_FAILURES:
                 retry_after = max(retry_after, row[1] - now)
+            reservations.append((scope, row[1] if row else now + ADMIN_LOGIN_WINDOW_SECONDS))
 
         if retry_after:
             c.rollback()
         else:
-            for scope in scopes:
+            for scope, window_end in reservations:
                 c.execute(
                     'INSERT INTO auth_limits(scope,attempts,reset_at) VALUES(?,1,?) '
                     'ON CONFLICT(scope) DO UPDATE SET attempts=attempts+1',
-                    (scope, now + ADMIN_LOGIN_WINDOW_SECONDS),
+                    (scope, window_end),
                 )
             c.commit()
 
@@ -80,19 +82,20 @@ def _reserve_admin_login_attempt(path, scopes):
             'Try again later',
             headers={'Retry-After': str(retry_after)},
         )
+    return tuple(reservations)
 
 
-def _release_admin_login_attempt(path, scopes):
-    """Remove the reservation for a successful login; failures remain counted."""
+def _release_admin_login_attempt(path, reservations):
+    """Release only this successful request's reservation, never a later window."""
     now = int(time.time())
     with connect(path) as c:
         c.execute('BEGIN IMMEDIATE')
-        for scope in scopes:
+        for scope, reserved_window_end in reservations:
             row = c.execute(
                 'SELECT attempts,reset_at FROM auth_limits WHERE scope=?',
                 (scope,),
             ).fetchone()
-            if not row:
+            if not row or row[1] != reserved_window_end:
                 continue
             if row[1] <= now or row[0] <= 1:
                 c.execute('DELETE FROM auth_limits WHERE scope=?', (scope,))
@@ -133,7 +136,7 @@ def router(path):
         email = email_key(body.email)
         peer = request.client.host if request.client else 'unknown'
         scopes = _admin_login_scopes(email, peer)
-        _reserve_admin_login_attempt(path, scopes)
+        reservations = _reserve_admin_login_attempt(path, scopes)
 
         success = False
         with connect(path) as c:
@@ -176,7 +179,7 @@ def router(path):
             raise HTTPException(401, 'Invalid admin credentials')
 
         # Successful attempts are released, so only failures remain in the counters.
-        _release_admin_login_attempt(path, scopes)
+        _release_admin_login_attempt(path, reservations)
         return {'access_token': token, 'token_type': 'bearer', 'expires_in': TTL}
 
     @r.get('/me')

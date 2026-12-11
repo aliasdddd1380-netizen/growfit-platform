@@ -116,6 +116,53 @@ def database_path() -> Path:
     return path.resolve()
 
 
+def writer_identity() -> dict:
+    name = os.environ.get("CODESPACE_NAME", "").strip()
+    if not name:
+        raise BackupError("CODESPACE_NAME is required to authorize an automatic backup writer.")
+    return {"codespace": name, "database": str(database_path()), "repository": REPOSITORY,
+            "branch": BACKUP_BRANCH}
+
+
+def writer_marker() -> Path:
+    raw = Path(run_git(["rev-parse", "--git-path", "growfit-backup-writer.json"]))
+    return (raw if raw.is_absolute() else ROOT / raw).resolve()
+
+
+def require_writer() -> None:
+    identity = writer_identity()
+    try:
+        saved = json.loads(writer_marker().read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise BackupError("BACKUP_WRITE_BLOCKED: this Codespace is not authorized. Restore first, then authorize-writer explicitly.") from exc
+    if saved != identity:
+        raise BackupError("BACKUP_WRITE_BLOCKED: writer identity or database path does not match. Restore and authorize explicitly.")
+
+
+def authorize_writer(confirmation: str) -> None:
+    identity = writer_identity()
+    if confirmation != identity["codespace"]:
+        raise BackupError("Writer authorization requires the exact current Codespace name.")
+    get_key()
+    validate_database(database_path())
+    # Validate any existing remote backup with the same encryption key before allowing writes.
+    if remote_branch_sha(remote_url()):
+        _, _, encrypted = fetch_latest()
+        verify_archive(decrypt_archive(encrypted))
+    marker = writer_marker()
+    with backup_lock():
+        fd, temporary = tempfile.mkstemp(prefix="growfit-writer-", dir=marker.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(identity, stream)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, marker)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+    print("BACKUP_WRITER_AUTHORIZED: " + identity["codespace"])
+
+
 def validate_database(path: Path) -> int:
     if not path.is_file():
         raise BackupError("GrowFit SQLite database was not found: " + str(path))
@@ -464,6 +511,7 @@ def do_backup(reason: str, retention: int = DEFAULT_RETENTION, force: bool = Fal
     key = get_key()
     db_path = database_path()
     with backup_lock():
+        require_writer()
         temp, encrypted, metadata = build_encrypted_archive(reason, db_path, key)
         try:
             if not force:
@@ -669,6 +717,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("keygen", help="Generate a Fernet key; store it only in Codespaces Secrets.")
+    authorize_parser = commands.add_parser("authorize-writer", help="Authorize this Codespace after confirming its database is the authoritative copy.")
+    authorize_parser.add_argument("--codespace", required=True)
+    commands.add_parser("writer-check", help="Check whether this Codespace may publish backups.")
     backup_parser = commands.add_parser("backup", help="Create and upload a full encrypted backup.")
     backup_parser.add_argument("--reason", default="manual")
     backup_parser.add_argument("--retention", type=int, default=DEFAULT_RETENTION)
@@ -690,11 +741,17 @@ def main() -> int:
     try:
         if args.command == "keygen":
             print(Fernet.generate_key().decode("ascii"))
+        elif args.command == "authorize-writer":
+            authorize_writer(args.codespace)
+        elif args.command == "writer-check":
+            require_writer()
+            print("BACKUP_WRITER_AUTHORIZED")
         elif args.command == "backup":
             do_backup(args.reason, args.retention, args.force)
         elif args.command == "watch":
             if args.interval < 2 or args.settle < 5 or args.periodic < 0:
                 raise BackupError("Invalid watcher timing values.")
+            require_writer()
             watch(args.interval, args.settle, args.periodic, args.retention)
         elif args.command == "status":
             status()

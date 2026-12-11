@@ -132,6 +132,7 @@ class GrowFitBackupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             target = Path(td) / "growfit.sqlite3"
             local_hash = self._create_test_database(target)
+            original_file_hash = backup.sha256_file(target)
             identity = {
                 "codespace": "fresh-codespace",
                 "database": str(target),
@@ -149,7 +150,7 @@ class GrowFitBackupTests(unittest.TestCase):
                  patch.object(backup, "authorize_writer") as authorize:
                 with self.assertRaisesRegex(backup.BackupError, "Existing database differs"):
                     backup.bootstrap_writer_from_backup()
-            self.assertEqual(backup.sha256_file(target), backup.sha256_file(target))
+            self.assertEqual(backup.sha256_file(target), original_file_hash)
             self.assertNotEqual(local_hash, "0" * 64)
             authorize.assert_not_called()
 

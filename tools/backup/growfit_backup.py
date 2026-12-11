@@ -198,6 +198,11 @@ def project_files(*, for_archive: bool, db_path: Path):
 
 def source_fingerprint(db_path: Path) -> str:
     digest = hashlib.sha256()
+    try:
+        digest.update(run_git(["branch", "--show-current"]).encode("utf-8"))
+        digest.update(run_git(["rev-parse", "HEAD"]).encode("ascii"))
+    except BackupError:
+        pass
     for path, relative in project_files(for_archive=False, db_path=db_path):
         try:
             stat = path.stat()
@@ -315,7 +320,7 @@ def remote_branch_sha(url: str) -> str:
     return line[0].split()[0] if line else ""
 
 
-def read_remote_snapshot(url: str, branch_sha: str, *, include_files: bool = True):
+def read_remote_snapshot(url: str, branch_sha: str, *, include_files: bool = True, max_files: int | None = None):
     if not branch_sha:
         return None, {}
     with tempfile.TemporaryDirectory(prefix="growfit-backup-fetch-") as td:
@@ -337,7 +342,10 @@ def read_remote_snapshot(url: str, branch_sha: str, *, include_files: bool = Tru
             raise BackupError("Remote backup branch belongs to another format or repository; refusing to overwrite.")
         snapshots = {}
         if include_files:
-            for entry in manifest.get("snapshots", []):
+            entries = manifest.get("snapshots", [])
+            if max_files is not None:
+                entries = entries[:max_files]
+            for entry in entries:
                 name = entry.get("file", "")
                 safe = PurePosixPath(name)
                 if safe.is_absolute() or ".." in safe.parts or not name.startswith("snapshots/"):
@@ -351,7 +359,7 @@ def publish_encrypted_backup(encrypted: bytes, metadata: dict, retention: int, *
         raise BackupError("Retention must be between 1 and 14 snapshots.")
     url = remote_url()
     old_sha = remote_branch_sha(url)
-    old_manifest, old_files = read_remote_snapshot(url, old_sha)
+    old_manifest, old_files = read_remote_snapshot(url, old_sha, max_files=max(0, retention - 1))
     if not force and old_manifest and old_manifest.get("source_fingerprint") == metadata["source_fingerprint"]:
         return {"status": "unchanged", "created_at": old_manifest.get("created_at"), "branch": BACKUP_BRANCH}
     stamp = timestamp()
@@ -608,9 +616,11 @@ def watch(interval: int, settle: int, periodic: int, retention: int) -> None:
         % (interval, settle, periodic),
         flush=True,
     )
-    attempt("codespace-start")
+    initial_ok = attempt("codespace-start")
     baseline = file_fingerprint()
     last_attempt = time.monotonic()
+    if not initial_ok:
+        dirty_since = time.monotonic()
 
     while not stop_event.wait(interval):
         current = file_fingerprint()

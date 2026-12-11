@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel, Field
 from auth import password_hash, verify, email_key, clean_person_name, iran_mobile, limit
 from db import connect
+from proxy_policy import client_ip
 
 TTL = 4 * 3600
 
@@ -64,7 +65,7 @@ def router(path):
     @r.post('/login')
     def login(body: AdminLogin, request: Request):
         email = email_key(body.email)
-        peer = request.client.host if request.client else 'unknown'
+        peer = client_ip(request)
         limit(path, 'admin-login:' + peer, 10)
         with connect(path) as c:
             row = c.execute('SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?', (email,)).fetchone()

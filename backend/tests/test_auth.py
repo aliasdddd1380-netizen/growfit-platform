@@ -135,9 +135,9 @@ def test_browser_sessions_are_isolated_by_role_in_one_browser(tmp_path):
 
 def test_browser_login_accepts_dynamic_codespaces_origin_from_forwarded_headers(tmp_path, monkeypatch):
     monkeypatch.delenv("CODESPACE_NAME", raising=False)
-    monkeypatch.setenv("GROWFIT_TRUST_PROXY_HEADERS", "true")
+    monkeypatch.setenv("GROWFIT_TRUSTED_PROXY_IPS", "127.0.0.1")
     app = create_app(tmp_path/'codespaces-origin.sqlite3')
-    with TestClient(app, base_url="http://127.0.0.1:8010") as c:
+    with TestClient(app, base_url="http://127.0.0.1:8010", client=('127.0.0.1', 50000)) as c:
         assert reg(c, "coach", "codespaces-origin@example.com").status_code == 201
         public_host = "growfit-dynamic-8010.app.github.dev"
         headers = {
@@ -154,7 +154,7 @@ def test_browser_login_accepts_dynamic_codespaces_origin_from_forwarded_headers(
         assert "Secure" in response.headers.get("set-cookie", "")
 
 
-def test_codespaces_uses_https_when_forwarded_proto_is_missing(tmp_path, monkeypatch):
+def test_codespaces_rejects_unverified_host_when_forwarded_proto_is_missing(tmp_path, monkeypatch):
     monkeypatch.delenv("CODESPACE_NAME", raising=False)
     monkeypatch.setenv("CODESPACES", "true")
     monkeypatch.delenv("GROWFIT_TRUST_PROXY_HEADERS", raising=False)
@@ -170,15 +170,15 @@ def test_codespaces_uses_https_when_forwarded_proto_is_missing(tmp_path, monkeyp
             },
             json={"email":"codespaces-no-proto@example.com", "password":"correct horse battery", "role":"coach"},
         )
-        assert response.status_code == 200, response.text
-        assert "Secure" in response.headers.get("set-cookie", "")
+        assert response.status_code == 403
+        assert "set-cookie" not in response.headers
 
 
 def test_browser_login_rejects_foreign_origin_even_when_proxy_headers_are_present(tmp_path, monkeypatch):
     monkeypatch.delenv("CODESPACE_NAME", raising=False)
-    monkeypatch.setenv("GROWFIT_TRUST_PROXY_HEADERS", "true")
+    monkeypatch.setenv("GROWFIT_TRUSTED_PROXY_IPS", "127.0.0.1")
     app = create_app(tmp_path/'foreign-origin.sqlite3')
-    with TestClient(app, base_url="http://127.0.0.1:8010") as c:
+    with TestClient(app, base_url="http://127.0.0.1:8010", client=('127.0.0.1', 50000)) as c:
         assert reg(c, "coach", "foreign-origin@example.com").status_code == 201
         response = c.post(
             "/api/v1/auth/browser-login",
@@ -195,9 +195,9 @@ def test_browser_login_rejects_foreign_origin_even_when_proxy_headers_are_presen
 
 def test_cookie_mutation_accepts_current_forwarded_codespaces_origin(tmp_path, monkeypatch):
     monkeypatch.delenv("CODESPACE_NAME", raising=False)
-    monkeypatch.setenv("GROWFIT_TRUST_PROXY_HEADERS", "true")
+    monkeypatch.setenv("GROWFIT_TRUSTED_PROXY_IPS", "127.0.0.1")
     app = create_app(tmp_path/'codespaces-mutation.sqlite3')
-    with TestClient(app, base_url="https://127.0.0.1:8010") as c:
+    with TestClient(app, base_url="https://127.0.0.1:8010", client=('127.0.0.1', 50000)) as c:
         assert reg(c, "student", "codespaces-student@example.com").status_code == 201
         public_host = "new-dynamic-name-8010.app.github.dev"
         headers = {
@@ -254,11 +254,12 @@ def test_codespaces_exact_env_origin_with_internal_proxy(tmp_path, monkeypatch):
 
 
 def test_v3_codespaces_rewritten_browser_origin(tmp_path, monkeypatch):
+    monkeypatch.setenv('GROWFIT_TRUSTED_PROXY_IPS', '127.0.0.1')
     monkeypatch.setenv('CODESPACE_NAME', 'growfit-v3-test')
     monkeypatch.setenv('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev')
     monkeypatch.setenv('GROWFIT_PORT', '8010')
     public = 'https://growfit-v3-test-8010.app.github.dev'
-    with TestClient(create_app(tmp_path/'v3.sqlite'), base_url=public) as c:
+    with TestClient(create_app(tmp_path/'v3.sqlite'), base_url=public, client=('127.0.0.1', 50000)) as c:
         h = {'Origin':'http://localhost:8010','Sec-Fetch-Site':'same-origin','X-Forwarded-Proto':'http'}
         for role in ('coach', 'student'):
             email = role+'@v3.example.com'

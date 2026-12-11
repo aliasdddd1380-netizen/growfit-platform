@@ -8,56 +8,39 @@ import reset_mail
 import logging
 from urllib.parse import urlsplit
 from fastapi import BackgroundTasks
+from proxy_policy import client_ip, trusted_proxy_peer, trusted_forwarded_value
 
 ITERATIONS=600_000
 TTL=8*3600
 PRIVACY_POLICY_VERSION="2026-11-27-v1"
 
-def _first_forwarded(value):
-    """Return the first value in a proxy header chain."""
-    return str(value or '').split(',', 1)[0].strip()
-
-
-def _trust_proxy_headers():
-    """Trust forwarding headers only in Codespaces or explicit proxy deployments."""
-    return (
-        str(os.environ.get('CODESPACES', '')).lower() == 'true'
-        or str(os.environ.get('GROWFIT_TRUST_PROXY_HEADERS', '')).lower() == 'true'
-    )
-
-
 def external_host(request):
-    """Return the current public host when a trusted reverse proxy supplies it."""
-    if _trust_proxy_headers():
-        forwarded = _first_forwarded(request.headers.get('x-forwarded-host'))
-        if forwarded:
-            return forwarded
+    """Use a single valid forwarded host only from a trusted transport peer."""
+    forwarded = trusted_forwarded_value(request, 'x-forwarded-host')
+    if forwarded and _normalised_authority(forwarded, 'https'):
+        return forwarded
     return request.headers.get('host', '')
 
 
 def external_scheme(request):
-    """Resolve the browser-facing scheme behind the Codespaces proxy."""
+    """Resolve HTTPS without blindly trusting proxy or Origin headers."""
     expected = _codespaces_public_origin()
-    if expected and (_normalised_authority(request.headers.get('origin', ''), 'https', is_origin=True) == _normalised_authority(expected, 'https', is_origin=True) or _codespaces_rewritten_origin(request, expected)):
-        return 'https'
-    if _trust_proxy_headers():
-        forwarded = _first_forwarded(request.headers.get('x-forwarded-proto'))
-        if forwarded.lower() in ('http', 'https'):
-            return forwarded.lower()
-    # Codespaces serves forwarded browser traffic over HTTPS even though the
-    # app process may receive plain HTTP. Keep local/TestClient HTTP working.
-    if str(os.environ.get('CODESPACES', '')).lower() == 'true':
-        try:
-            host = (urlsplit('//' + external_host(request)).hostname or '').lower()
-        except ValueError:
-            host = ''
-        if host not in ('localhost', '127.0.0.1', '::1', 'testserver'):
+    if expected:
+        authority = _normalised_authority(expected, 'https', is_origin=True)
+        if (_normalised_authority(request.headers.get('host', ''), 'https') == authority
+                or _normalised_authority(request.headers.get('origin', ''), 'https', is_origin=True) == authority
+                or _codespaces_rewritten_origin(request, expected)):
             return 'https'
+    forwarded = trusted_forwarded_value(request, 'x-forwarded-proto').lower()
+    if forwarded in ('http', 'https'):
+        return forwarded
     return request.url.scheme.lower()
 
 
 def _normalised_authority(value, scheme, is_origin=False):
     try:
+        if not value or any(ord(c) < 33 or ord(c) == 127 for c in value) or ',' in value or '\\' in value:
+            return None
         parsed = urlsplit(value if is_origin else '//' + value)
         if is_origin:
             if parsed.scheme.lower() != scheme or not parsed.netloc:
@@ -71,7 +54,9 @@ def _normalised_authority(value, scheme, is_origin=False):
         hostname = (parsed.hostname or '').rstrip('.').lower()
         if not hostname:
             return None
-        port = parsed.port or (443 if scheme == 'https' else 80)
+        port = parsed.port if parsed.port is not None else (443 if scheme == 'https' else 80)
+        if not 1 <= port <= 65535:
+            return None
         return hostname, port
     except (TypeError, ValueError):
         return None
@@ -96,9 +81,14 @@ def _codespaces_rewritten_origin(request, expected):
     # Fetch Metadata is browser-controlled. A cross-site page cannot set
     # Sec-Fetch-Site: same-origin. Keep this exception limited to the
     # Codespaces proxy rewriting Origin to the internal port.
-    if not expected or request.headers.get('sec-fetch-site') != 'same-origin':
+    if not expected or not trusted_proxy_peer(request) or request.headers.get('sec-fetch-site') != 'same-origin':
         return False
+    public = _normalised_authority(expected, 'https', is_origin=True)
+    public_host = _normalised_authority(request.headers.get('host', ''), 'https')
     port = int(os.environ.get('GROWFIT_PORT', '8010').strip())
+    internal_host = _normalised_authority(request.headers.get('host', ''), 'http')
+    if public_host != public and internal_host not in (('localhost', port), ('127.0.0.1', port), ('::1', port)):
+        return False
     origin = _normalised_authority(request.headers.get('origin', ''), 'http', is_origin=True)
     return origin in (('localhost', port), ('127.0.0.1', port), ('::1', port))
 
@@ -106,9 +96,8 @@ def _codespaces_rewritten_origin(request, expected):
 def same_browser_origin(request):
     """Validate Origin against this request's externally visible host/scheme.
 
-    Forwarded headers are trusted only behind Codespaces or when the deployment
-    explicitly sets GROWFIT_TRUST_PROXY_HEADERS=true. The current hostname is
-    resolved per request; no temporary Codespaces URL is hard-coded.
+    Forwarded headers require an allowlisted raw transport peer. Codespaces
+    public origin is derived from its environment, not arbitrary headers.
     """
     origin = request.headers.get('origin')
     if not origin:
@@ -270,7 +259,7 @@ def current_user(path, request, expected_role=None):
 def router(path):
     r=APIRouter(prefix='/api/v1/auth')
     def current(request: Request): return current_user(path,request)
-    def peer(request): return request.client.host if request.client else 'unknown'
+    def peer(request): return client_ip(request)
     @r.post('/register',status_code=201)
     def register(body:Register,request:Request):
         if request.headers.get('origin') is not None and not same_browser_origin(request):

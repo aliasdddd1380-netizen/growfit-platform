@@ -29,6 +29,11 @@ def reserve_port(preferred):
     raise RuntimeError("No free port in the selected range. Close unused servers or choose --port.")
 
 
+def server_config(host, port):
+    # Keep the raw TCP peer intact. GrowFit validates forwarded headers itself.
+    return uvicorn.Config("app:app", host=host, port=port, proxy_headers=False, forwarded_allow_ips="")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
@@ -49,7 +54,7 @@ def main():
     url = f"http://{display_host}:{port}"
     if port != args.port:
         print("Using a different browser origin. Local browser-only data from the old port is not automatically transferred.", flush=True)
-    server = uvicorn.Server(uvicorn.Config("app:app", host=args.host, port=port, proxy_headers=True, forwarded_allow_ips="*"))
+    server = uvicorn.Server(server_config(args.host, port))
     done = threading.Event()
 
     def open_when_ready():

@@ -17,6 +17,11 @@ if ! printenv GROWFIT_BACKUP_KEY >/dev/null 2>&1; then
   exit 0
 fi
 
+if ! python tools/backup/growfit_backup.py writer-check >> "$LOG" 2>&1; then
+  echo "BACKUP_WRITE_BLOCKED: restore and authorize this Codespace before automatic uploads." | tee -a "$LOG"
+  exit 0
+fi
+
 if [ -f "$PID_FILE" ]; then
   OLD_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
   if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
@@ -27,7 +32,7 @@ if [ -f "$PID_FILE" ]; then
   fi
 fi
 
-nohup python tools/backup/growfit_backup.py watch \
+nohup python -u tools/backup/growfit_backup.py watch \
   --interval 10 --settle 45 --periodic 1800 --retention 7 \
   >> "$LOG" 2>&1 < /dev/null &
 

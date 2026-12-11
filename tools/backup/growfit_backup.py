@@ -626,11 +626,15 @@ def bootstrap_writer_from_backup() -> None:
     identity = writer_identity()
     try:
         require_writer()
-        print(json.dumps({
-            "status": "already-authorized",
-            "codespace": identity["codespace"],
-        }, ensure_ascii=False, indent=2))
-        return
+        # A valid marker can outlive a deleted database after a workspace
+        # rebuild. Rehydrate the DB before declaring this Codespace ready.
+        if database_path().is_file():
+            validate_database(database_path())
+            print(json.dumps({
+                "status": "already-authorized",
+                "codespace": identity["codespace"],
+            }, ensure_ascii=False, indent=2))
+            return
     except BackupError as exc:
         if "BACKUP_WRITE_BLOCKED" not in str(exc):
             raise

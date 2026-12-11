@@ -74,20 +74,23 @@ def test_admin_login_successes_do_not_consume_failure_budget(tmp_path, monkeypat
     assert rows == []
 
 
-def test_admin_login_success_release_does_not_decrement_new_window(tmp_path):
+def test_admin_login_success_release_does_not_decrement_new_window(tmp_path, monkeypatch):
     import admin as admin_module
 
     client, path, _ = next(setup(tmp_path))
     scopes = admin_module._admin_login_scopes('root@growfit.test', 'test-peer')
+    real_time = admin_module.time.time
     old_reservation = admin_module._reserve_admin_login_attempt(path, scopes)
 
-    # Simulate the original reservation window expiring while a request is in flight.
+    # Simulate the original 15-minute window expiring while a request is in flight.
     with connect(path) as db:
         db.execute(
-            "UPDATE auth_limits SET reset_at=1 WHERE scope LIKE 'admin-login-failed-%'"
+            "UPDATE auth_limits SET reset_at=? WHERE scope LIKE 'admin-login-failed-%'",
+            (int(real_time()) - 1,),
         )
         db.commit()
 
+    monkeypatch.setattr(admin_module.time, 'time', lambda: real_time() + 901)
     new_reservation = admin_module._reserve_admin_login_attempt(path, scopes)
     admin_module._release_admin_login_attempt(path, old_reservation)
 

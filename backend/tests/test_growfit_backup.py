@@ -119,8 +119,8 @@ class GrowFitBackupTests(unittest.TestCase):
     def test_safe_extract_rejects_archive_exceeding_total_size(self):
         entries = []
         content = b"x" * (backup.MAX_ARCHIVE_MEMBER_BYTES // 2 + 1)
-        for name in ("first.bin", "second.bin"):
-            info = tarfile.TarInfo(name)
+        for index in range(9):
+            info = tarfile.TarInfo(f"part-{index}.bin")
             entries.append((info, content))
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaisesRegex(backup.BackupError, "total extracted size"):

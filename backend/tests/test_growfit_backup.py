@@ -166,9 +166,9 @@ class GrowFitBackupTests(unittest.TestCase):
             oversized = tarfile.TarInfo("large.bin")
             payload = self._tar_payload([
                 (database, db_bytes),
-                (oversized, b"x" * 1024),
+                (oversized, b"x" * (2 * 1024 * 1024 + 1)),
             ])
-            with patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 2048):
+            with patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 3 * 1024 * 1024):
                 with self.assertRaisesRegex(backup.BackupError, "total extracted size"):
                     with patch.object(backup, "MAX_ARCHIVE_TOTAL_BYTES", len(db_bytes) + 100):
                         backup.verify_archive(payload)

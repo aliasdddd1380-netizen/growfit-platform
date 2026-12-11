@@ -214,6 +214,11 @@ def source_fingerprint(db_path: Path) -> str:
         digest.update(b":")
         digest.update(str(stat.st_mtime_ns).encode("ascii"))
         digest.update(b"\n")
+    if db_path.is_file() and not db_path.is_relative_to(ROOT):
+        stat = db_path.stat()
+        digest.update(str(db_path).encode("utf-8"))
+        digest.update(str(stat.st_size).encode())
+        digest.update(str(stat.st_mtime_ns).encode())
     for sidecar in (Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm")):
         if sidecar.is_file():
             stat = sidecar.stat()
@@ -598,6 +603,9 @@ def watch(interval: int, settle: int, periodic: int, retention: int) -> None:
     def attempt(reason: str) -> bool:
         nonlocal last_attempt, last_success_fingerprint
         last_attempt = time.monotonic()
+        if not database_path().is_file():
+            print("BACKUP_WAITING: GrowFit database is not present yet; waiting for restore.", flush=True)
+            return False
         before = file_fingerprint()
         try:
             result = do_backup(reason, retention=retention)
@@ -616,11 +624,14 @@ def watch(interval: int, settle: int, periodic: int, retention: int) -> None:
         % (interval, settle, periodic),
         flush=True,
     )
-    initial_ok = attempt("codespace-start")
+    if database_path().is_file():
+        initial_ok = attempt("codespace-start")
+        if not initial_ok:
+            dirty_since = time.monotonic()
+    else:
+        print("BACKUP_WAITING: no database yet; watcher will back up after database restore.", flush=True)
     baseline = file_fingerprint()
     last_attempt = time.monotonic()
-    if not initial_ok:
-        dirty_since = time.monotonic()
 
     while not stop_event.wait(interval):
         current = file_fingerprint()
@@ -629,9 +640,13 @@ def watch(interval: int, settle: int, periodic: int, retention: int) -> None:
             baseline = current
             dirty_since = now
         if dirty_since is not None and now - dirty_since >= settle:
-            ok = attempt("filesystem-change")
-            baseline = file_fingerprint()
-            dirty_since = None if ok else time.monotonic()
+            if not database_path().is_file():
+                print("BACKUP_WAITING: database is missing; waiting instead of retrying repeatedly.", flush=True)
+                dirty_since = None
+            else:
+                ok = attempt("filesystem-change")
+                baseline = file_fingerprint()
+                dirty_since = None if ok else time.monotonic()
         if periodic > 0 and now - last_attempt >= periodic:
             ok = attempt("periodic")
             baseline = file_fingerprint()

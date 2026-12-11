@@ -567,6 +567,45 @@ def decrypt_archive(data: bytes) -> bytes:
         raise BackupError("Backup decryption failed. Check GROWFIT_BACKUP_KEY; do not generate a new key.") from exc
 
 
+def validated_archive_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
+    """Validate all archive metadata before reading or writing any member data."""
+    members = archive.getmembers()
+    if len(members) > MAX_ARCHIVE_MEMBERS:
+        raise BackupError("Archive contains too many members.")
+
+    seen = set()
+    total_bytes = 0
+    for member in members:
+        raw_name = member.name
+        # Tar directory names may end in one slash; normalize that conventional form.
+        normalized_name = raw_name[:-1] if member.isdir() and raw_name.endswith("/") else raw_name
+        if (not normalized_name or "\\" in normalized_name or "\x00" in normalized_name
+                or normalized_name.startswith("/")
+                or any(part in ("", ".", "..") for part in normalized_name.split("/"))):
+            raise BackupError("Archive contains an unsafe path.")
+        path = PurePosixPath(normalized_name)
+        if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
+            raise BackupError("Archive contains an unsafe path.")
+
+        normalized = path.as_posix()
+        if normalized in seen:
+            raise BackupError("Archive contains duplicate paths.")
+        seen.add(normalized)
+
+        if not (member.isfile() or member.isdir()):
+            raise BackupError("Archive contains an unsupported link or device entry.")
+        if member.size < 0 or member.size > MAX_ARCHIVE_MEMBER_BYTES:
+            raise BackupError("Archive member exceeds the permitted size.")
+        if member.isdir() and member.size != 0:
+            raise BackupError("Archive directory entry has an invalid size.")
+
+        total_bytes += member.size
+        if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
+            raise BackupError("Archive exceeds the permitted total extracted size.")
+
+    return members
+
+
 def safe_extract(archive_bytes: bytes, destination: Path) -> None:
     """Extract a verified backup while bounding paths, file types and disk use."""
     destination = destination.expanduser().resolve()
@@ -575,38 +614,10 @@ def safe_extract(archive_bytes: bytes, destination: Path) -> None:
         raise BackupError("Restore destination must be empty before extraction.")
 
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
-        members = archive.getmembers()
-        if len(members) > MAX_ARCHIVE_MEMBERS:
-            raise BackupError("Archive contains too many members.")
-
-        seen = set()
-        total_bytes = 0
+        members = validated_archive_members(archive)
         for member in members:
-            raw_name = member.name
-            if (not raw_name or "\\" in raw_name or "\x00" in raw_name
-                    or raw_name.startswith("/") or any(part in ("", ".", "..") for part in raw_name.split("/"))):
-                raise BackupError("Archive contains an unsafe path.")
-            path = PurePosixPath(raw_name)
-            if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
-                raise BackupError("Archive contains an unsafe path.")
-
-            normalized = path.as_posix()
-            if normalized in seen:
-                raise BackupError("Archive contains duplicate paths.")
-            seen.add(normalized)
-
-            if not (member.isfile() or member.isdir()):
-                raise BackupError("Archive contains an unsupported link or device entry.")
-            if member.size < 0 or member.size > MAX_ARCHIVE_MEMBER_BYTES:
-                raise BackupError("Archive member exceeds the permitted size.")
-            if member.isdir() and member.size != 0:
-                raise BackupError("Archive directory entry has an invalid size.")
-
-            total_bytes += member.size
-            if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
-                raise BackupError("Archive exceeds the permitted total extracted size.")
-
-            target = (destination / Path(*path.parts)).resolve()
+            raw_name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
+            target = (destination / Path(*PurePosixPath(raw_name).parts)).resolve()
             if not target.is_relative_to(destination):
                 raise BackupError("Archive contains a path outside the restore destination.")
 
@@ -615,19 +626,26 @@ def safe_extract(archive_bytes: bytes, destination: Path) -> None:
 
 def verify_archive(archive_bytes: bytes) -> dict:
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
-        try:
-            member = archive.getmember("backend/data/growfit.sqlite3")
-        except KeyError as exc:
-            raise BackupError("Database snapshot is missing from the archive.") from exc
+        members = validated_archive_members(archive)
+        database_members = [
+            member for member in members
+            if member.name.rstrip("/") == "backend/data/growfit.sqlite3"
+        ]
+        if len(database_members) != 1 or not database_members[0].isfile():
+            raise BackupError("Database snapshot is missing or invalid in the archive.")
+        member = database_members[0]
         stream = archive.extractfile(member)
         if stream is None:
             raise BackupError("Cannot read database snapshot from archive.")
         with tempfile.TemporaryDirectory(prefix="growfit-backup-verify-") as td:
             db = Path(td) / "verify.sqlite3"
-            db.write_bytes(stream.read())
+            data = stream.read(MAX_ARCHIVE_MEMBER_BYTES + 1)
+            if len(data) > MAX_ARCHIVE_MEMBER_BYTES:
+                raise BackupError("Database snapshot exceeds the permitted size.")
+            db.write_bytes(data)
             schema = validate_database(db)
             return {
-                "archive_members": len(archive.getmembers()),
+                "archive_members": len(members),
                 "database_integrity": "ok",
                 "database_schema_version": schema,
                 "database_sha256": sha256_file(db),

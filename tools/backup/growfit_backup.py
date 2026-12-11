@@ -286,9 +286,24 @@ def remote_url() -> str:
     return run_git(["remote", "get-url", "origin"])
 
 
+def git_auth_args() -> list[str]:
+    """Reuse this Codespace clone's GitHub credential configuration in temp repos."""
+    args = []
+    for key in ("credential.helper", "http.https://github.com/.extraheader"):
+        result = subprocess.run(
+            ["git", "config", "--get-all", key],
+            cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, check=False,
+        )
+        if result.returncode == 0:
+            for value in result.stdout.splitlines():
+                args.extend(["-c", key + "=" + value])
+    return args
+
+
 def remote_branch_sha(url: str) -> str:
     result = subprocess.run(
-        ["git", "ls-remote", url, "refs/heads/" + BACKUP_BRANCH],
+        ["git", *git_auth_args(), "ls-remote", url, "refs/heads/" + BACKUP_BRANCH],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -307,7 +322,7 @@ def read_remote_snapshot(url: str, branch_sha: str, *, include_files: bool = Tru
         bare = Path(td) / "backup.git"
         subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
         result = subprocess.run(
-            ["git", "--git-dir=" + str(bare), "fetch", "--depth=1", url,
+            ["git", *git_auth_args(), "--git-dir=" + str(bare), "fetch", "--depth=1", url,
              "refs/heads/" + BACKUP_BRANCH],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
         )
@@ -397,7 +412,7 @@ def publish_encrypted_backup(encrypted: bytes, metadata: dict, retention: int, *
         new_commit = run_git(["rev-parse", "HEAD"], cwd=work)
         lease = "refs/heads/" + BACKUP_BRANCH + ":" + old_sha
         result = subprocess.run(
-            ["git", "push", "--force-with-lease=" + lease, url,
+            ["git", *git_auth_args(), "push", "--force-with-lease=" + lease, url,
              "HEAD:refs/heads/" + BACKUP_BRANCH],
             cwd=str(work), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, check=False,
@@ -454,7 +469,7 @@ def fetch_latest():
         bare = Path(td) / "backup.git"
         subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
         result = subprocess.run(
-            ["git", "--git-dir=" + str(bare), "fetch", "--depth=1", url,
+            ["git", *git_auth_args(), "--git-dir=" + str(bare), "fetch", "--depth=1", url,
              "refs/heads/" + BACKUP_BRANCH],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
         )

@@ -36,6 +36,68 @@ class PasswordReset(BaseModel):
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
+ADMIN_LOGIN_MAX_FAILURES = 10
+ADMIN_LOGIN_WINDOW_SECONDS = 900
+
+
+def _admin_login_scopes(email: str, peer: str) -> tuple[str, str]:
+    # Store a digest of the normalized email rather than the email itself.
+    return (
+        'admin-login-failed-ip:' + peer,
+        'admin-login-failed-account:' + digest(email),
+    )
+
+
+def _check_admin_login_limits(path, scopes):
+    now = int(time.time())
+    retry_after = 0
+    with connect(path) as c:
+        c.execute('DELETE FROM auth_limits WHERE reset_at<=?', (now,))
+        for scope in scopes:
+            row = c.execute(
+                'SELECT attempts,reset_at FROM auth_limits WHERE scope=?',
+                (scope,),
+            ).fetchone()
+            if row and row[0] >= ADMIN_LOGIN_MAX_FAILURES:
+                retry_after = max(retry_after, row[1] - now)
+        c.commit()
+    if retry_after > 0:
+        raise HTTPException(
+            429,
+            'Try again later',
+            headers={'Retry-After': str(retry_after)},
+        )
+
+
+def _record_admin_login_failure(path, scopes):
+    now = int(time.time())
+    with connect(path) as c:
+        c.execute('BEGIN IMMEDIATE')
+        for scope in scopes:
+            row = c.execute(
+                'SELECT attempts,reset_at FROM auth_limits WHERE scope=?',
+                (scope,),
+            ).fetchone()
+            if row and row[1] > now:
+                c.execute(
+                    'UPDATE auth_limits SET attempts=attempts+1 WHERE scope=?',
+                    (scope,),
+                )
+            else:
+                c.execute(
+                    'INSERT INTO auth_limits(scope,attempts,reset_at) VALUES(?,1,?) '
+                    'ON CONFLICT(scope) DO UPDATE SET attempts=1,reset_at=excluded.reset_at',
+                    (scope, now + ADMIN_LOGIN_WINDOW_SECONDS),
+                )
+        c.commit()
+
+
+def _clear_admin_account_failures(path, email):
+    scope = 'admin-login-failed-account:' + digest(email)
+    with connect(path) as c:
+        c.execute('DELETE FROM auth_limits WHERE scope=?', (scope,))
+        c.commit()
+
 def router(path):
     r = APIRouter(prefix='/api/v1/admin', tags=['admin'])
 
@@ -60,21 +122,56 @@ def router(path):
 
     @r.post('/login')
     def login(body: AdminLogin, request: Request):
+        from auth import DUMMY
+
         email = email_key(body.email)
         peer = request.client.host if request.client else 'unknown'
-        limit(path, 'admin-login:' + peer, 10)
+        scopes = _admin_login_scopes(email, peer)
+        _check_admin_login_limits(path, scopes)
+
+        success = False
         with connect(path) as c:
-            row = c.execute('SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?', (email,)).fetchone()
-            if not row or row[2] or not verify(body.password, row[1]):
-                raise HTTPException(401, 'Invalid admin credentials')
-            token = secrets.token_urlsafe(48)
-            c.execute('BEGIN IMMEDIATE')
-            c.execute('DELETE FROM admin_sessions WHERE expires_at<=?', (int(time.time()),))
-            c.execute('INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)',
-                      (digest(token), row[0], int(time.time()) + TTL))
-            c.execute('UPDATE admin_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?', (row[0],))
-            audit(c, {'id': row[0]}, 'admin.login')
-            c.commit()
+            row = c.execute(
+                'SELECT id,password_hash,disabled_at FROM admin_accounts WHERE email=?',
+                (email,),
+            ).fetchone()
+            # Missing and disabled accounts perform the same PBKDF2 verification
+            # as active accounts, preventing a cheap timing-based email oracle.
+            stored_hash = row[1] if row and row[2] is None else DUMMY
+            valid_password = verify(body.password, stored_hash)
+
+            if row and row[2] is None and valid_password:
+                c.execute('BEGIN IMMEDIATE')
+                # Re-check status inside the write transaction to avoid issuing
+                # a session if another administrator disabled the account meanwhile.
+                active = c.execute(
+                    'SELECT 1 FROM admin_accounts WHERE id=? AND disabled_at IS NULL',
+                    (row[0],),
+                ).fetchone()
+                if active:
+                    token = secrets.token_urlsafe(48)
+                    c.execute('DELETE FROM admin_sessions WHERE expires_at<=?', (int(time.time()),))
+                    c.execute(
+                        'INSERT INTO admin_sessions(token_hash,admin_id,expires_at) VALUES(?,?,?)',
+                        (digest(token), row[0], int(time.time()) + TTL),
+                    )
+                    c.execute(
+                        'UPDATE admin_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?',
+                        (row[0],),
+                    )
+                    audit(c, {'id': row[0]}, 'admin.login')
+                    c.commit()
+                    success = True
+                else:
+                    c.rollback()
+
+        if not success:
+            # Only failed attempts consume the IP/account budget. Successful
+            # authentication clears the account-specific failure history.
+            _record_admin_login_failure(path, scopes)
+            raise HTTPException(401, 'Invalid admin credentials')
+
+        _clear_admin_account_failures(path, email)
         return {'access_token': token, 'token_type': 'bearer', 'expires_in': TTL}
 
     @r.get('/me')

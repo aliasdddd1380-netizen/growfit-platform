@@ -664,6 +664,7 @@ def restore_backup(destination: Path) -> None:
         "source_commit": latest.get("source_commit"),
         "verification": verification,
         "database_schema_version": schema_version,
+        "restored_database_sha256": sha256_file(restored_db),
         "revoked_auth_state": revoked,
         "note": "Restored into a separate directory; the current project was not overwritten. All restored user/admin sessions and password-reset tokens were invalidated.",
     }, ensure_ascii=False, indent=2))

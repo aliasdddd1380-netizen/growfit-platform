@@ -1,0 +1,33 @@
+name: GrowFit F01 Security Regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "run_local.py"
+      - ".github/workflows/growfit-f01-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install test dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Build frontend
+        run: python source/build.py
+      - name: Compile backend
+        run: python -m compileall -q backend run_local.py
+      - name: F01 focused tests
+        run: python -m pytest -q backend/tests/test_proxy_policy.py backend/tests/test_run_local.py backend/tests/test_auth.py
+      - name: Full backend regression
+        run: python -m pytest -q backend/tests

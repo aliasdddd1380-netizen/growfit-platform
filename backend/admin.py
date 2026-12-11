@@ -158,8 +158,9 @@ def router(path):
                 c.execute('BEGIN IMMEDIATE')
                 # Re-check status inside the write transaction before issuing a session.
                 active = c.execute(
-                    'SELECT 1 FROM admin_accounts WHERE id=? AND disabled_at IS NULL',
-                    (row[0],),
+                    'SELECT 1 FROM admin_accounts '
+                    'WHERE id=? AND disabled_at IS NULL AND password_hash=?',
+                    (row[0], row[1]),
                 ).fetchone()
                 if active:
                     token = secrets.token_urlsafe(48)

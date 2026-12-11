@@ -206,7 +206,7 @@ class GrowFitBackupTests(unittest.TestCase):
             fake_python.write_text(
                 '#!/bin/bash\n'
                 'if [[ "$*" == *" watch "* || "$1" == "run_local.py" ]]; then\n'
-                '  echo $ >> "$MOCK_PIDS"\n'
+                '  echo "$BASHPID" >> "$MOCK_PIDS"\n'
                 '  exec sleep 30\n'
                 'fi\nexit 0\n', encoding="utf-8"
             )

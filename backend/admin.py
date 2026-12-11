@@ -265,23 +265,28 @@ def router(path):
         disabled = fields.pop('disabled', None)
         revoke_sessions = disabled is not None or 'email' in fields or 'role' in fields
         assignments = ','.join(k+'=?' for k in fields)
-        with connect(path) as c:
-            c.execute('BEGIN IMMEDIATE')
-            if fields:
-                result = c.execute('UPDATE accounts SET '+assignments+' WHERE id=?', list(fields.values())+[account_id])
-                if not result.rowcount: raise HTTPException(404,'Account not found')
-            elif not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
-                raise HTTPException(404,'Account not found')
-            if disabled is not None:
-                if disabled: c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=?',(account_id,))
-                else: c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=?',(account_id,))
-            # Revoke all existing sessions after security-sensitive account changes.
-            # Keep this in the same transaction as the account update so no stale
-            # session survives a role/email change if the transaction commits.
-            if revoke_sessions:
-                c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
-            audit(c, admin, 'account.update', account_id, {'fields':sorted(list(fields.keys()) + (['disabled'] if disabled is not None else []))})
-            c.commit()
+        try:
+            with connect(path) as c:
+                c.execute('BEGIN IMMEDIATE')
+                if fields:
+                    result = c.execute('UPDATE accounts SET '+assignments+' WHERE id=?', list(fields.values())+[account_id])
+                    if not result.rowcount: raise HTTPException(404,'Account not found')
+                elif not c.execute('SELECT 1 FROM accounts WHERE id=?',(account_id,)).fetchone():
+                    raise HTTPException(404,'Account not found')
+                if disabled is not None:
+                    if disabled: c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=?',(account_id,))
+                    else: c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=?',(account_id,))
+                # Revoke all existing sessions after security-sensitive account changes.
+                # Keep this in the same transaction as the account update so no stale
+                # session survives a role/email change if the transaction commits.
+                if revoke_sessions:
+                    c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+                audit(c, admin, 'account.update', account_id, {'fields':sorted(list(fields.keys()) + (['disabled'] if disabled is not None else []))})
+                c.commit()
+        except sqlite3.IntegrityError:
+            # Unique-email and role-bound relationship constraints are expected
+            # conflicts, not server errors. The transaction is rolled back.
+            raise HTTPException(409, 'Account update conflicts with existing account or relationship data')
         return {'status':'updated'}
 
     @r.post('/accounts/{account_id}/reset-password')
@@ -292,6 +297,8 @@ def router(path):
                 raise HTTPException(404,'Account not found')
             c.execute('UPDATE accounts SET password_hash=? WHERE id=?',(password_hash(body.password),account_id))
             c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+            # A privileged reset invalidates every outstanding self-service token.
+            c.execute('DELETE FROM password_resets WHERE account_id=?',(account_id,))
             audit(c, admin, 'account.password_reset', account_id)
             c.commit()
         return {'status':'password_reset'}

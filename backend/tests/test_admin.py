@@ -418,3 +418,117 @@ def test_non_security_profile_change_keeps_existing_user_session(tmp_path):
     me = c.get('/api/v1/auth/me', headers=user_headers)
     assert me.status_code == 200, me.text
     assert me.json()['first_name'] == 'سامان'
+
+def test_admin_password_reset_invalidates_pending_user_reset_tokens(tmp_path):
+    from auth import issue_reset
+
+    client, path, admin_headers = next(setup(tmp_path))
+    account_id, payload, _ = _create_account_and_login(
+        client, admin_headers, 'reset-token-revoke@example.com'
+    )
+    pending_token = issue_reset(path, payload['email'])
+
+    changed = client.post(
+        '/api/v1/admin/accounts/' + account_id + '/reset-password',
+        headers=admin_headers,
+        json={'password': 'admin selected secure password'},
+    )
+    assert changed.status_code == 200, changed.text
+
+    replay = client.post('/api/v1/auth/reset-password', json={
+        'token': pending_token,
+        'new_password': 'attacker selected secure password',
+    })
+    assert replay.status_code == 400
+
+    assert client.post('/api/v1/auth/login', json={
+        'email': payload['email'],
+        'password': 'admin selected secure password',
+    }).status_code == 200
+    assert client.post('/api/v1/auth/login', json={
+        'email': payload['email'],
+        'password': 'attacker selected secure password',
+    }).status_code == 401
+
+    with connect(path) as db:
+        assert db.execute(
+            'SELECT count(*) FROM password_resets WHERE account_id=?',
+            (account_id,),
+        ).fetchone()[0] == 0
+
+
+def test_role_change_with_existing_relationship_returns_conflict_without_mutation(tmp_path):
+    client, path, admin_headers = next(setup(tmp_path))
+
+    def create_account(email, role):
+        return client.post('/api/v1/admin/accounts', headers=admin_headers, json={
+            'email': email,
+            'password': 'initial secure password',
+            'role': role,
+            'first_name': 'مینا',
+            'last_name': 'رضایی',
+            'phone': '09121234567',
+            'gender': 'female',
+        }).json()['id']
+
+    coach_id = create_account('linked-coach@example.com', 'coach')
+    student_id = create_account('linked-student@example.com', 'student')
+
+    with connect(path) as db:
+        db.execute(
+            "INSERT INTO coach_student_links(coach_id,student_id,status) VALUES(?,?,'active')",
+            (coach_id, student_id),
+        )
+        db.commit()
+
+    student_to_coach = client.patch(
+        '/api/v1/admin/accounts/' + student_id,
+        headers=admin_headers,
+        json={'role': 'coach'},
+    )
+    coach_to_student = client.patch(
+        '/api/v1/admin/accounts/' + coach_id,
+        headers=admin_headers,
+        json={'role': 'student'},
+    )
+
+    assert student_to_coach.status_code == 409, student_to_coach.text
+    assert coach_to_student.status_code == 409, coach_to_student.text
+
+    with connect(path) as db:
+        assert db.execute(
+            'SELECT role FROM accounts WHERE id=?', (student_id,)
+        ).fetchone()[0] == 'student'
+        assert db.execute(
+            'SELECT role FROM accounts WHERE id=?', (coach_id,)
+        ).fetchone()[0] == 'coach'
+        assert db.execute(
+            'SELECT status FROM coach_student_links WHERE coach_id=? AND student_id=?',
+            (coach_id, student_id),
+        ).fetchone()[0] == 'active'
+
+
+def test_admin_account_update_duplicate_email_returns_conflict_without_mutation(tmp_path):
+    client, path, admin_headers = next(setup(tmp_path))
+    first_id, _, _ = _create_account_and_login(
+        client, admin_headers, 'existing-email@example.com'
+    )
+    second_id, _, _ = _create_account_and_login(
+        client, admin_headers, 'other-email@example.com'
+    )
+
+    response = client.patch(
+        '/api/v1/admin/accounts/' + second_id,
+        headers=admin_headers,
+        json={'email': 'EXISTING-EMAIL@example.com'},
+    )
+
+    assert response.status_code == 409, response.text
+    with connect(path) as db:
+        assert db.execute(
+            'SELECT email FROM accounts WHERE id=?', (first_id,)
+        ).fetchone()[0] == 'existing-email@example.com'
+        assert db.execute(
+            'SELECT email FROM accounts WHERE id=?', (second_id,)
+        ).fetchone()[0] == 'other-email@example.com'
+

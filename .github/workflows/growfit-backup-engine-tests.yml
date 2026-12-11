@@ -39,6 +39,10 @@ jobs:
 
       - name: Compile backup engine
         run: python -m py_compile tools/backup/growfit_backup.py
+      - name: Validate Codespaces startup configuration
+        run: |
+          python -m json.tool .devcontainer/devcontainer.json >/dev/null
+          bash -n tools/backup/start-watcher.sh tools/codespaces/startup.sh
 
       - name: Test backup safety and SQLite snapshots
         run: python -m pytest -q backend/tests/test_growfit_backup.py

@@ -6,6 +6,7 @@ on:
       - feature/automatic-backup-system
     paths:
       - "tools/backup/**"
+      - "tools/codespaces/**"
       - ".githooks/**"
       - ".devcontainer/devcontainer.json"
       - "backend/tests/test_growfit_backup.py"
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - "tools/backup/**"
+      - "tools/codespaces/**"
       - ".githooks/**"
       - ".devcontainer/devcontainer.json"
       - "backend/tests/test_growfit_backup.py"
@@ -42,7 +44,8 @@ jobs:
       - name: Validate Codespaces startup configuration
         run: |
           python -m json.tool .devcontainer/devcontainer.json >/dev/null
-          bash -n tools/backup/start-watcher.sh tools/codespaces/startup.sh
+          bash -n tools/backup/start-watcher.sh
+          bash -n tools/codespaces/startup.sh
 
       - name: Test backup safety and SQLite snapshots
         run: python -m pytest -q backend/tests/test_growfit_backup.py

@@ -36,6 +36,8 @@ BACKUP_BRANCH = os.environ.get("GROWFIT_BACKUP_BRANCH", "backup/automatic")
 FORMAT = "growfit-full-backup-v1"
 MAX_ENCRYPTED_BYTES = 90 * 1024 * 1024
 DEFAULT_RETENTION = 7
+# Previously authorized owner environment; other Codespaces require explicit handover.
+PRIMARY_CODESPACE = os.environ.get("GROWFIT_PRIMARY_CODESPACE", "effective-space-parakeet-wvr4rv9gwq4pf9px5")
 EXCLUDED_DIRS = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".cache", ".idea",
@@ -617,7 +619,7 @@ def restore_backup(destination: Path) -> None:
 
 
 def bootstrap_writer_from_backup() -> None:
-    """Safely prepare a new Codespace from the latest verified backup.
+    """Safely recover the designated or previously authorized Codespace.
 
     A missing database is restored from the encrypted snapshot. An existing
     database is never overwritten: it must match the latest backup byte-for-byte
@@ -638,6 +640,8 @@ def bootstrap_writer_from_backup() -> None:
     except BackupError as exc:
         if "BACKUP_WRITE_BLOCKED" not in str(exc):
             raise
+        if identity["codespace"] != PRIMARY_CODESPACE:
+            raise BackupError("BACKUP_WRITE_BLOCKED: automatic writer recovery is restricted to the designated primary Codespace; explicit handover is required.") from exc
 
     manifest, latest, encrypted = fetch_latest()
     archive_bytes = decrypt_archive(encrypted)

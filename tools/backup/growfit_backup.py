@@ -40,8 +40,9 @@ EXCLUDED_DIRS = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".cache", ".idea",
     ".vscode-server", ".next", ".nuxt", ".turbo", ".coverage", "coverage",
+    ".ssh", ".aws", ".azure", ".kube",
 }
-EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", ".netrc", "id_rsa", "id_ed25519"}
+EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", ".netrc", ".git-credentials", ".npmrc", ".pypirc", "id_rsa", "id_ed25519", "credentials.json", "service-account.json", "secrets.json"}
 DB_DEFAULT = ROOT / "backend" / "data" / "growfit.sqlite3"
 LOCK_PATH = Path(tempfile.gettempdir()) / "growfit-auto-backup.lock"
 
@@ -164,6 +165,8 @@ def excluded(relative: Path, *, for_archive: bool, db_path: Path) -> bool:
     if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
         return True
     if name.endswith((".pyc", ".pyo", ".log", ".pid", ".pid.lock")):
+        return True
+    if relative.suffix.lower() in {".pem", ".p12", ".pfx", ".key", ".kdbx"}:
         return True
     if for_archive:
         candidate = (ROOT / relative).resolve()

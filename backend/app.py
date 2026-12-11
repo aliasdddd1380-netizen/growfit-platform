@@ -142,6 +142,24 @@ def create_app(db_path=None):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        # F-03 rollout starts in report-only mode: current application templates
+        # intentionally contain inline scripts and event handlers. This strict
+        # candidate policy records violations without breaking existing flows.
+        response.headers["Content-Security-Policy-Report-Only"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob: https:; "
+            "font-src 'self' data:; "
+            "connect-src 'self' https: wss:; "
+            "media-src 'self' data: blob: https:; "
+            "worker-src 'self' blob:; "
+            "manifest-src 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "frame-ancestors 'none'; "
+            "form-action 'self'"
+        )
         if external_scheme(request) == 'https':
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response

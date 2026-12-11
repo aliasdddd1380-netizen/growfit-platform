@@ -119,8 +119,10 @@ class GrowFitBackupTests(unittest.TestCase):
         for name in ("first.bin", "second.bin"):
             info = tarfile.TarInfo(name)
             entries.append((info, b"x" * 6))
-        with patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 8), \\
-             patch.object(backup, "MAX_ARCHIVE_TOTAL_BYTES", 10):
+        with (
+            patch.object(backup, "MAX_ARCHIVE_MEMBER_BYTES", 8),
+            patch.object(backup, "MAX_ARCHIVE_TOTAL_BYTES", 10),
+        ):
             with tempfile.TemporaryDirectory() as td:
                 with self.assertRaisesRegex(backup.BackupError, "total extracted size"):
                     backup.safe_extract(self._tar_payload(entries), Path(td))

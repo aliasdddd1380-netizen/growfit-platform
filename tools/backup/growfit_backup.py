@@ -815,6 +815,7 @@ def main() -> int:
     authorize_parser = commands.add_parser("authorize-writer", help="Authorize this Codespace after confirming its database is the authoritative copy.")
     authorize_parser.add_argument("--codespace", required=True)
     commands.add_parser("writer-check", help="Check whether this Codespace may publish backups.")
+    commands.add_parser("bootstrap-writer", help="Restore or verify the trusted database snapshot, then authorize this Codespace.")
     backup_parser = commands.add_parser("backup", help="Create and upload a full encrypted backup.")
     backup_parser.add_argument("--reason", default="manual")
     backup_parser.add_argument("--retention", type=int, default=DEFAULT_RETENTION)
@@ -841,6 +842,8 @@ def main() -> int:
         elif args.command == "writer-check":
             require_writer()
             print("BACKUP_WRITER_AUTHORIZED")
+        elif args.command == "bootstrap-writer":
+            bootstrap_writer_from_backup()
         elif args.command == "backup":
             do_backup(args.reason, args.retention, args.force)
         elif args.command == "watch":

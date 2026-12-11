@@ -583,7 +583,7 @@ def safe_extract(archive_bytes: bytes, destination: Path) -> None:
         total_bytes = 0
         for member in members:
             raw_name = member.name
-            if (not raw_name or "\\\\" in raw_name or "\\x00" in raw_name
+            if (not raw_name or "\\" in raw_name or "\x00" in raw_name
                     or raw_name.startswith("/") or any(part in ("", ".", "..") for part in raw_name.split("/"))):
                 raise BackupError("Archive contains an unsafe path.")
             path = PurePosixPath(raw_name)

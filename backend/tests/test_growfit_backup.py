@@ -138,18 +138,20 @@ class GrowFitBackupTests(unittest.TestCase):
                 restored.parent.mkdir(parents=True, exist_ok=True)
                 restored.write_bytes(source.read_bytes())
 
-            with patch.object(backup, "fetch_latest", return_value=(
-                {"database_sha256": "verified"},
-                {"created_at": "2026-12-11T00:00:00Z", "source_branch": "main", "source_commit": "abc123"},
-                b"encrypted",
-            )), \\
-                 patch.object(backup, "decrypt_archive", return_value=b"archive"), \\
-                 patch.object(backup, "verify_archive", return_value={
-                     "archive_members": 1,
-                     "database_integrity": "ok",
-                     "database_schema_version": 12,
-                 }), \\
-                 patch.object(backup, "safe_extract", side_effect=extract):
+            with (
+                patch.object(backup, "fetch_latest", return_value=(
+                    {"database_sha256": "verified"},
+                    {"created_at": "2026-12-11T00:00:00Z", "source_branch": "main", "source_commit": "abc123"},
+                    b"encrypted",
+                )),
+                patch.object(backup, "decrypt_archive", return_value=b"archive"),
+                patch.object(backup, "verify_archive", return_value={
+                    "archive_members": 1,
+                    "database_integrity": "ok",
+                    "database_schema_version": 12,
+                }),
+                patch.object(backup, "safe_extract", side_effect=extract),
+            ):
                 backup.restore_backup(destination)
 
             restored_db = destination / "backend" / "data" / "growfit.sqlite3"

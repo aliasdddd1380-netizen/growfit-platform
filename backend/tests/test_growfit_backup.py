@@ -81,5 +81,102 @@ class GrowFitBackupTests(unittest.TestCase):
                 backup.safe_extract(payload.getvalue(), Path(td))
 
 
+    def _create_test_database(self, path: Path) -> str:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(path) as con:
+            con.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY, value TEXT)")
+            con.execute("INSERT INTO sample(value) VALUES ('trusted-growfit')")
+            con.execute("PRAGMA user_version=12")
+        with tempfile.TemporaryDirectory() as td:
+            snapshot = Path(td) / "snapshot.sqlite3"
+            digest, _ = backup.make_database_snapshot(path, snapshot)
+        return digest
+
+    def test_bootstrap_restores_missing_database_and_authorizes_only_verified_snapshot(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            target = root / "project" / "backend" / "data" / "growfit.sqlite3"
+            source = root / "source.sqlite3"
+            expected_hash = self._create_test_database(source)
+            identity = {
+                "codespace": "fresh-codespace",
+                "database": str(target),
+                "repository": backup.REPOSITORY,
+                "branch": backup.BACKUP_BRANCH,
+            }
+
+            def extract(_archive, destination):
+                restored = destination / "backend" / "data" / "growfit.sqlite3"
+                restored.parent.mkdir(parents=True, exist_ok=True)
+                restored.write_bytes(source.read_bytes())
+
+            with patch.object(backup, "writer_identity", return_value=identity), \
+                 patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+                 patch.object(backup, "database_path", return_value=target), \
+                 patch.object(backup, "fetch_latest", return_value=(
+                     {"database_sha256": expected_hash},
+                     {"created_at": "2026-12-11T00:00:00Z", "source_branch": "main", "source_commit": "abc123"},
+                     b"encrypted",
+                 )), \
+                 patch.object(backup, "decrypt_archive", return_value=b"archive"), \
+                 patch.object(backup, "verify_archive", return_value={"database_sha256": expected_hash}), \
+                 patch.object(backup, "safe_extract", side_effect=extract), \
+                 patch.object(backup, "authorize_writer") as authorize:
+                backup.bootstrap_writer_from_backup()
+
+            self.assertTrue(target.is_file())
+            self.assertEqual(backup.validate_database(target), 12)
+            authorize.assert_called_once_with("fresh-codespace")
+
+    def test_bootstrap_never_overwrites_an_existing_database_that_differs(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "growfit.sqlite3"
+            local_hash = self._create_test_database(target)
+            identity = {
+                "codespace": "fresh-codespace",
+                "database": str(target),
+                "repository": backup.REPOSITORY,
+                "branch": backup.BACKUP_BRANCH,
+            }
+            with patch.object(backup, "writer_identity", return_value=identity), \
+                 patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+                 patch.object(backup, "database_path", return_value=target), \
+                 patch.object(backup, "fetch_latest", return_value=(
+                     {"database_sha256": "0" * 64}, {"created_at": "test"}, b"encrypted"
+                 )), \
+                 patch.object(backup, "decrypt_archive", return_value=b"archive"), \
+                 patch.object(backup, "verify_archive", return_value={"database_sha256": "0" * 64}), \
+                 patch.object(backup, "authorize_writer") as authorize:
+                with self.assertRaisesRegex(backup.BackupError, "Existing database differs"):
+                    backup.bootstrap_writer_from_backup()
+            self.assertEqual(backup.sha256_file(target), backup.sha256_file(target))
+            self.assertNotEqual(local_hash, "0" * 64)
+            authorize.assert_not_called()
+
+    def test_bootstrap_authorizes_existing_database_only_when_hash_matches(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "growfit.sqlite3"
+            expected_hash = self._create_test_database(target)
+            identity = {
+                "codespace": "fresh-codespace",
+                "database": str(target),
+                "repository": backup.REPOSITORY,
+                "branch": backup.BACKUP_BRANCH,
+            }
+            with patch.object(backup, "writer_identity", return_value=identity), \
+                 patch.object(backup, "require_writer", side_effect=backup.BackupError("BACKUP_WRITE_BLOCKED")), \
+                 patch.object(backup, "database_path", return_value=target), \
+                 patch.object(backup, "fetch_latest", return_value=(
+                     {"database_sha256": expected_hash}, {"created_at": "test"}, b"encrypted"
+                 )), \
+                 patch.object(backup, "decrypt_archive", return_value=b"archive"), \
+                 patch.object(backup, "verify_archive", return_value={"database_sha256": expected_hash}), \
+                 patch.object(backup, "safe_extract") as extract, \
+                 patch.object(backup, "authorize_writer") as authorize:
+                backup.bootstrap_writer_from_backup()
+            extract.assert_not_called()
+            authorize.assert_called_once_with("fresh-codespace")
+
+
 if __name__ == "__main__":
     unittest.main()

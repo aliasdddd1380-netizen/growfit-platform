@@ -23,6 +23,26 @@ def test_health_and_ready(database):
         assert c.get('/api/v1/health').json()=={'status':'ok'}
         assert c.get('/api/v1/ready').json()=={'status':'ready','schema_version':12}
 
+def test_csp_report_only_policy_is_present_without_replacing_enforced_baseline(database):
+    with TestClient(create_app(database)) as c:
+        response = c.get('/api/v1/health')
+        assert response.status_code == 200
+        enforced = response.headers['content-security-policy']
+        candidate = response.headers['content-security-policy-report-only']
+        assert "frame-ancestors 'none'" in enforced
+        assert "object-src 'none'" in enforced
+        for directive in (
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob: https:",
+            "connect-src 'self' https: wss:",
+            "worker-src 'self' blob:",
+            "form-action 'self'",
+        ):
+            assert directive in candidate
+        assert "unsafe-eval" not in candidate
+
 def test_no_private_endpoint(database):
     with TestClient(create_app(database)) as c:
         for p in ['accounts','documents','students','register','login']:

@@ -213,6 +213,15 @@ def test_disabling_user_account_revokes_existing_session(tmp_path):
     assert client.get('/api/v1/auth/me', headers=user_headers).status_code == 401
 
 
+def test_regular_user_session_cannot_access_admin_api(tmp_path):
+    client, path, admin_headers = next(setup(tmp_path))
+    _, _, user_headers = _create_account_and_login(
+        client, admin_headers, 'non-admin-access@example.com'
+    )
+
+    assert client.get('/api/v1/admin/overview', headers=user_headers).status_code == 401
+
+
 def test_admin_auth_and_overview(tmp_path):
     c,p,h=next(setup(tmp_path))
     assert c.get('/api/v1/admin/overview',headers=h).json()=={'total':0,'coaches':0,'students':0,'active':0,'disabled':0}

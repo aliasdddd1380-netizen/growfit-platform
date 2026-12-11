@@ -55,8 +55,11 @@ def test_admin_login_uses_dummy_hash_for_missing_and_disabled_accounts(tmp_path,
     assert checked_hashes == [DUMMY, DUMMY]
 
 
-def test_admin_login_successes_do_not_consume_failure_budget(tmp_path):
+def test_admin_login_successes_do_not_consume_failure_budget(tmp_path, monkeypatch):
+    import admin as admin_module
+
     client, path, _ = next(setup(tmp_path))
+    monkeypatch.setattr(admin_module, 'verify', lambda password, stored_hash: True)
     for _ in range(12):
         response = client.post('/api/v1/admin/login', json={
             'email': 'root@growfit.test',
@@ -103,7 +106,30 @@ def test_admin_login_success_release_does_not_decrement_new_window(tmp_path):
     assert rows == []
 
 
-def test_admin_login_failure_budget_is_per_account_across_ips(tmp_path):
+def test_admin_login_failure_budget_is_per_ip_across_accounts(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    client, path, _ = next(setup(tmp_path))
+    monkeypatch.setattr(admin_module, 'verify', lambda password, stored_hash: False)
+
+    for index in range(10):
+        response = client.post('/api/v1/admin/login', json={
+            'email': f'missing-{index}@growfit.test',
+            'password': 'wrong password',
+        })
+        assert response.status_code == 401
+
+    blocked = client.post('/api/v1/admin/login', json={
+        'email': 'another-missing@growfit.test',
+        'password': 'wrong password',
+    })
+    assert blocked.status_code == 429
+
+
+def test_admin_login_failure_budget_is_per_account_across_ips(tmp_path, monkeypatch):
+    import admin as admin_module
+
+    monkeypatch.setattr(admin_module, 'verify', lambda password, stored_hash: False)
     path = tmp_path / 'admin-rate-limit.sqlite'
     with TestClient(
         create_app(path),

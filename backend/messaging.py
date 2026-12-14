@@ -13,7 +13,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from auth import current_user, limit
+from auth import current_user, limit, PRIVACY_POLICY_VERSION
 from db import connect
 
 
@@ -51,8 +51,10 @@ def _require_thread(c, user: dict[str, Any], peer_id: str) -> tuple[str, str]:
         "JOIN accounts coach ON coach.id=l.coach_id AND coach.role='coach' AND coach.disabled_at IS NULL "
         "JOIN accounts student ON student.id=l.student_id AND student.role='student' AND student.disabled_at IS NULL "
         "JOIN athlete_grants g ON g.coach_id=l.coach_id AND g.student_id=l.student_id AND g.scope='messages' "
+        "JOIN privacy_consents cp ON cp.account_id=l.coach_id AND cp.policy_version=? "
+        "JOIN privacy_consents sp ON sp.account_id=l.student_id AND sp.policy_version=? "
         "WHERE l.coach_id=? AND l.student_id=? AND l.status='active'",
-        (coach_id, student_id),
+        (PRIVACY_POLICY_VERSION, PRIVACY_POLICY_VERSION, coach_id, student_id),
     ).fetchone()
     if not row:
         # A single not-found response avoids exposing whether a relationship exists.
@@ -82,21 +84,24 @@ def router(path):
         user = actor(request)
         uid = user['id']
         with connect(path) as c:
+            c.execute('BEGIN')
             if user['role'] == 'coach':
                 rows = c.execute(
                     "SELECT l.student_id,a.email "
                     "FROM coach_student_links l JOIN accounts a ON a.id=l.student_id "
                     "JOIN athlete_grants g ON g.coach_id=l.coach_id AND g.student_id=l.student_id AND g.scope='messages' "
-                    "WHERE l.coach_id=? AND l.status='active' AND a.disabled_at IS NULL ORDER BY a.email COLLATE NOCASE",
-                    (uid,),
+                    "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
+                    "WHERE l.coach_id=? AND l.status='active' AND a.role='student' AND a.disabled_at IS NULL ORDER BY a.email COLLATE NOCASE",
+                    (PRIVACY_POLICY_VERSION, uid),
                 ).fetchall()
             else:
                 rows = c.execute(
                     "SELECT l.coach_id,a.email "
                     "FROM coach_student_links l JOIN accounts a ON a.id=l.coach_id "
                     "JOIN athlete_grants g ON g.coach_id=l.coach_id AND g.student_id=l.student_id AND g.scope='messages' "
-                    "WHERE l.student_id=? AND l.status='active' AND a.disabled_at IS NULL ORDER BY a.email COLLATE NOCASE",
-                    (uid,),
+                    "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
+                    "WHERE l.student_id=? AND l.status='active' AND a.role='coach' AND a.disabled_at IS NULL ORDER BY a.email COLLATE NOCASE",
+                    (PRIVACY_POLICY_VERSION, uid),
                 ).fetchall()
             result = []
             for peer_id, email in rows:
@@ -128,6 +133,7 @@ def router(path):
         user = actor(request)
         coach_id, student_id = _pair(user, peer_id)
         with connect(path) as c:
+            c.execute('BEGIN')
             _require_thread(c, user, peer_id)
             rows = c.execute(
                 "SELECT m.id,m.sender_id,a.role,m.body,m.created_at,m.read_at "

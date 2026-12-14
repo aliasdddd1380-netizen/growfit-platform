@@ -15,7 +15,11 @@ class DeleteBody(BaseModel):
 
 def router(path):
     r=APIRouter(prefix='/api/v1/privacy', tags=['privacy'])
-    def actor(request: Request): return current_user(path, request)
+    def actor(request: Request):
+        u=current_user(path, request)
+        if request.headers.get('x-growfit-owner', u['id']) != u['id']:
+            raise HTTPException(403, 'Account changed')
+        return u
 
     @r.get('/status')
     def status(request: Request):
@@ -47,6 +51,7 @@ def router(path):
     def export(request: Request):
         u=actor(request); uid=u['id']
         with connect(path) as c:
+            c.execute('BEGIN')
             account=c.execute('SELECT id,email,role,first_name,last_name,phone,gender,created_at,disabled_at FROM accounts WHERE id=?',(uid,)).fetchone()
             def rows(sql,args=(uid,)):
                 cur=c.execute(sql,args); names=[d[0] for d in cur.description]; return [dict(zip(names,row)) for row in cur.fetchall()]
@@ -67,6 +72,7 @@ def router(path):
     def delete_request(body: DeleteBody, request: Request):
         u=actor(request); rid=str(uuid.uuid4())
         with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
             existing=c.execute("SELECT id FROM privacy_requests WHERE account_id=? AND request_type='delete' AND status IN ('pending','processing')",(u['id'],)).fetchone()
             if existing: return {'status':'pending','request_id':existing[0]}
             c.execute('INSERT INTO privacy_requests(id,account_id,request_type,reason) VALUES(?,?,?,?)',(rid,u['id'],'delete',body.reason.strip()))

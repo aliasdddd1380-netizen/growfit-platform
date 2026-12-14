@@ -8,7 +8,7 @@ import json, uuid
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from auth import current_user, limit
+from auth import current_user, limit, PRIVACY_POLICY_VERSION
 from db import connect
 
 
@@ -88,9 +88,10 @@ def permitted(c, u, sid, scope):
         return
     if u['role'] == 'coach' and c.execute(
         "SELECT 1 FROM athlete_grants g JOIN coach_student_links l USING(coach_id,student_id) "
-        "JOIN accounts a ON a.id=g.student_id WHERE g.coach_id=? AND g.student_id=? "
-        "AND g.scope=? AND l.status='active' AND a.disabled_at IS NULL",
-        (u['id'], sid, scope)
+        "JOIN accounts a ON a.id=g.student_id "
+        "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
+        "WHERE g.coach_id=? AND g.student_id=? AND g.scope=? AND l.status='active' AND a.role='student' AND a.disabled_at IS NULL",
+        (PRIVACY_POLICY_VERSION, u['id'], sid, scope)
     ).fetchone():
         return
     raise HTTPException(404, 'Not found')
@@ -117,6 +118,7 @@ def router(path):
     def connections(request: Request):
         u = actor(request)
         with connect(path) as c:
+            c.execute('BEGIN')
             rows = c.execute(
                 "SELECT l.coach_id,l.student_id,l.status,a.email FROM coach_student_links l "
                 "JOIN accounts a ON a.id=CASE WHEN l.coach_id=? THEN l.student_id ELSE l.coach_id END "
@@ -195,8 +197,9 @@ def router(path):
                 "JOIN athlete_grants read_g ON read_g.coach_id=l.coach_id AND read_g.student_id=l.student_id AND read_g.scope='assessments' "
                 "JOIN athlete_grants write_g ON write_g.coach_id=l.coach_id AND write_g.student_id=l.student_id AND write_g.scope='assessment_write' "
                 "JOIN accounts s ON s.id=l.student_id "
+                "JOIN privacy_consents pc ON pc.account_id=s.id AND pc.policy_version=? "
                 "WHERE l.coach_id=? AND l.student_id=? AND l.status='active' AND s.role='student' AND s.disabled_at IS NULL",
-                (u['id'], sid)
+                (PRIVACY_POLICY_VERSION, u['id'], sid)
             ).fetchone()
             if not allowed:
                 raise HTTPException(404, 'Not found')
@@ -254,8 +257,9 @@ def router(path):
             c.execute('BEGIN IMMEDIATE')
             if not c.execute(
                 "SELECT 1 FROM coach_student_links l JOIN accounts a ON a.id=l.coach_id "
-                "WHERE coach_id=? AND student_id=? AND status='active' AND a.disabled_at IS NULL",
-                (coach_id, sid)
+                "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
+                "WHERE coach_id=? AND student_id=? AND status='active' AND a.role='coach' AND a.disabled_at IS NULL",
+                (PRIVACY_POLICY_VERSION, coach_id, sid)
             ).fetchone():
                 raise HTTPException(404, 'Not found')
             c.execute('DELETE FROM athlete_grants WHERE coach_id=? AND student_id=?', (coach_id, sid))

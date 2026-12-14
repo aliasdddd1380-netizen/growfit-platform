@@ -282,13 +282,13 @@ def router(path):
     def login(body:Login,request:Request):
         email=email_key(body.email); limit(path,'login-ip:'+peer(request),30); limit(path,'login-account:'+digest(email),10)
         with connect(path) as c:
-            row=c.execute('SELECT id,password_hash,disabled_at FROM accounts WHERE email=?',(email,)).fetchone()
+            row=c.execute('SELECT id,password_hash,disabled_at,role FROM accounts WHERE email=?',(email,)).fetchone()
             valid=verify(body.password,row[1] if row else DUMMY)
             if not valid or not row or row[2]: raise HTTPException(401,'Invalid credentials')
             token=secrets.token_urlsafe(32); now=int(time.time())
             c.execute('BEGIN IMMEDIATE')
-            check=c.execute('SELECT password_hash,disabled_at FROM accounts WHERE id=?',(row[0],)).fetchone()
-            if not check or check[0]!=row[1] or check[1]: raise HTTPException(401,'Invalid credentials')
+            check=c.execute('SELECT password_hash,disabled_at,email,role FROM accounts WHERE id=?',(row[0],)).fetchone()
+            if not check or check[0]!=row[1] or check[1] or check[2]!=email or check[3]!=row[3]: raise HTTPException(401,'Invalid credentials')
             c.execute('DELETE FROM sessions WHERE expires_at<=?',(now,))
             c.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(token),row[0],now+TTL)); c.commit()
         return {'access_token':token,'token_type':'bearer','expires_in':TTL}

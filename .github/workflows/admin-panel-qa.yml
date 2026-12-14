@@ -61,7 +61,16 @@ jobs:
             echo "::endgroup::"
           done
       - name: Full GrowFit Chromium regression (66 scenarios; baseline comparison)
-        continue-on-error: true
         run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test
         run: python tests/admin-browser-smoke.py
+      - name: Upload browser QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growfit-pr-browser-qa-${{ github.run_number }}
+          path: |
+            qa-reports/latest.json
+            qa-reports/latest.html
+          if-no-files-found: warn
+          retention-days: 14

@@ -274,3 +274,20 @@ def test_v3_codespaces_rewritten_browser_origin(tmp_path, monkeypatch):
             assert 'Secure' in r.headers['set-cookie']
             r = c.patch('/api/v1/auth/profile',headers={**h,'X-GrowFit-Role':role},json=dict(first_name='آرمان',last_name='آزادی',phone='09121234567',gender='male'))
             assert r.status_code == 200, r.text
+
+
+def test_login_rejects_identity_change_during_password_verification(env, monkeypatch):
+    import auth
+    c,p=env
+    assert reg(c).status_code==201
+    original=auth.verify
+    def verify_and_change(password, stored):
+        result=original(password,stored)
+        with connect(p) as db:
+            db.execute("UPDATE accounts SET email='changed@example.com' WHERE email='a@example.com'")
+            db.commit()
+        return result
+    monkeypatch.setattr(auth,'verify',verify_and_change)
+    assert login(c).status_code==401
+    with connect(p) as db:
+        assert db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]==0

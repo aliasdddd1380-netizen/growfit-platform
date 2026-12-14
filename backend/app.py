@@ -16,6 +16,50 @@ from privacy import router as privacy_router, PRIVACY_POLICY_VERSION
 from admin import router as admin_router
 from training_plans import router as training_plans_router
 import json
+import secrets
+from html.parser import HTMLParser
+
+
+ADMIN_CSP = (
+    "default-src 'none'; script-src 'self'; script-src-attr 'none'; "
+    "style-src 'self'; img-src 'self' data:; font-src 'self'; "
+    "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; "
+    "base-uri 'none'; object-src 'none'"
+)
+
+
+def script_json(value):
+    # JSON embedded in an HTML script element must never contain a closing tag.
+    return json.dumps(value).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+
+
+class _TrustedScriptTags(HTMLParser):
+    """Locate inline scripts in server-controlled HTML, not in user HTML."""
+    def __init__(self, text):
+        super().__init__(convert_charrefs=False)
+        self.offsets = [0]
+        for line in text.split("\n")[:-1]:
+            self.offsets.append(self.offsets[-1] + len(line) + 1)
+        self.inserts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and not any(k in ("src", "nonce") for k, _ in attrs):
+            line, column = self.getpos()
+            self.inserts.append(self.offsets[line - 1] + column + len("<script"))
+
+
+def trusted_html(text, request):
+    # Only call on built templates and the escaped server bootstrap.
+    parser = _TrustedScriptTags(text)
+    parser.feed(text)
+    parser.close()
+    parts = []
+    previous = 0
+    for pos in parser.inserts:
+        parts.extend((text[previous:pos], ' nonce="' + request.state.csp_nonce + '"'))
+        previous = pos
+    parts.append(text[previous:])
+    return HTMLResponse("".join(parts))
 
 
 def create_app(db_path=None):
@@ -78,7 +122,7 @@ def create_app(db_path=None):
                     expected_role=inferred['role']
                 except HTTPException:
                     text=(dist/name).read_text(encoding='utf-8')
-                    return HTMLResponse(text)
+                    return trusted_html(text, request)
             if expected_role not in ('coach','student'):
                 # Older single-session bookmarks can still infer their role.
                 try:
@@ -110,7 +154,7 @@ def create_app(db_path=None):
                     from urllib.parse import quote
                     return RedirectResponse('/privacy.html?role='+u['role']+'&next='+quote('/'+name),status_code=302)
             text=(dist/name).read_text(encoding='utf-8')
-            data=json.dumps({'id':u['id'],'role':u['role'],'first_name':u['first_name'],'last_name':u['last_name'],'phone':u['phone'],'gender':u['gender']})
+            data=script_json({'id':u['id'],'role':u['role'],'first_name':u['first_name'],'last_name':u['last_name'],'phone':u['phone'],'gender':u['gender']})
             bootstrap = (
                 '<script>window.GF_SERVER='+data+';document.documentElement.dataset.gfRole=window.GF_SERVER.role;document.documentElement.dataset.gfGender=window.GF_SERVER.gender||"unspecified";'
                 '(()=>{const role=window.GF_SERVER.role, nativeFetch=window.fetch.bind(window);'
@@ -121,21 +165,24 @@ def create_app(db_path=None):
                 'return nativeFetch(input,init);};})();</script>'
             )
             profile_script = '<script src="/profile-completion.js" defer></script>' if name in ('coach.html','student.html') else ''
-            return HTMLResponse(text.replace('<head>','<head>'+bootstrap+profile_script,1))
+            return trusted_html(text.replace('<head>','<head>'+bootstrap+profile_script,1), request)
         if name=='admin.html':
             return HTMLResponse((dist/name).read_text(encoding='utf-8'))
         if name=='login.html':
             text=(dist/name).read_text(encoding='utf-8')
-            return HTMLResponse(text.replace('<head>','<head><script>window.GF_SERVER_LOGIN=true;</script>',1))
+            return trusted_html(text.replace('<head>','<head><script>window.GF_SERVER_LOGIN=true;</script>',1), request)
+        if name in ('index.html','form.html','sport.html'):
+            return trusted_html((dist/name).read_text(encoding='utf-8'), request)
         if name=='sw.js':
             from fastapi.responses import Response
             return Response("self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('growfit-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));",media_type='application/javascript')
-        if name in ('index.html','form.html','sport.html','admin.css','admin.js','next-entry.css','growfit-fonts.css','gf-persian-regular.ttf','gf-persian-bold.ttf','space-men-strength.webp','space-women-fitness.webp','space-outdoor-running.webp','space-coaching-studio.webp','dashboard-men.webp','dashboard-women.webp','coach-men.webp','coach-women.webp','profile-completion.js','sw.js','manifest-coach.json','manifest-student.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','server-entry.js','plan-sharing.js','workspace-ui.js','auto-sync.js','athletes-ui.js','gf-body-heat-assets.js','gf-body-heat-data.js','gf-body-heat-map.js','gf-body-heat-map.css','gf-exercise-workspace.js','gf-exercise-workspace.css','gf-exercise-workspace-rules.js','gf-schematic-map-assets.js','gf-schematic-map-data.js','gf-schematic-map-core.js','gf-schematic-map-picker.js','gf-schematic-engine.js','growfit-exercise-timer-v9.js'):
+        if name in ('admin.css','admin.js','next-entry.css','growfit-fonts.css','gf-persian-regular.ttf','gf-persian-bold.ttf','space-men-strength.webp','space-women-fitness.webp','space-outdoor-running.webp','space-coaching-studio.webp','dashboard-men.webp','dashboard-women.webp','coach-men.webp','coach-women.webp','profile-completion.js','sw.js','manifest-coach.json','manifest-student.json','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','server-entry.js','plan-sharing.js','workspace-ui.js','auto-sync.js','athletes-ui.js','gf-body-heat-assets.js','gf-body-heat-data.js','gf-body-heat-map.js','gf-body-heat-map.css','gf-exercise-workspace.js','gf-exercise-workspace.css','gf-exercise-workspace-rules.js','gf-schematic-map-assets.js','gf-schematic-map-data.js','gf-schematic-map-core.js','gf-schematic-map-picker.js','gf-schematic-engine.js','growfit-exercise-timer-v9.js'):
             media = 'font/ttf' if name.endswith('.ttf') else 'image/webp' if name.endswith('.webp') else 'application/javascript' if name.endswith('.js') else 'text/css' if name.endswith('.css') else None
             return FileResponse(dist/name, media_type=media)
         raise HTTPException(404,'Not found')
     @app.middleware("http")
     async def no_cache(request, call_next):
+        request.state.csp_nonce = secrets.token_urlsafe(24)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -145,9 +192,12 @@ def create_app(db_path=None):
         # F-03 rollout starts in report-only mode: current application templates
         # intentionally contain inline scripts and event handlers. This strict
         # candidate policy records violations without breaking existing flows.
+        if request.url.path == "/admin.html" and response.status_code == 200:
+            response.headers["Content-Security-Policy"] = ADMIN_CSP
         response.headers["Content-Security-Policy-Report-Only"] = (
             "default-src 'self'; "
-            "script-src 'self'; "
+            f"script-src 'self' 'nonce-{request.state.csp_nonce}'; "
+            "script-src-attr 'none'; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: blob: https:; "
             "font-src 'self' data:; "

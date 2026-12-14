@@ -75,6 +75,7 @@ def main() -> int:
     result_rows: list[dict] = []
     console_errors: list[str] = []
     csp_violations: list[str] = []
+    csp_enforced_violations: list[str] = []
     page_errors: list[str] = []
     request_failures: list[str] = []
     request_cancellations: list[str] = []
@@ -142,8 +143,36 @@ def main() -> int:
                 def monitor_page(pg):
                     tracked_pages.append(pg)
                     pg.on("pageerror", lambda exc: page_errors.append(str(exc)))
-                    pg.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-                    pg.on("console", lambda msg: csp_violations.append(msg.text) if "Content Security Policy" in msg.text else None)
+                    def on_console(msg):
+                        if msg.type == "error" and "content security policy" not in msg.text.lower():
+                            console_errors.append(msg.text)
+                    pg.on("console", on_console)
+                    def on_csp(source, payload):
+                        if not isinstance(payload, dict):
+                            return
+                        directive = payload.get("directive", "unknown")
+                        if not isinstance(directive, str) or not re.fullmatch(r"[a-z-]{1,48}", directive):
+                            directive = "unknown"
+                        page_name = payload.get("page", "other")
+                        if page_name not in ("/index.html", "/login.html", "/coach.html", "/student.html", "/form.html", "/sport.html", "/privacy.html", "/athletes.html", "/migration.html", "/admin.html"):
+                            page_name = "other"
+                        kind = payload.get("kind", "other")
+                        if kind not in ("inline", "eval", "wasm-eval", "self", "https", "http", "blob", "data", "other"):
+                            kind = "other"
+                        message = f"{page_name} | {directive} | {kind}"
+                        if payload.get("disposition") == "report":
+                            csp_violations.append(message)
+                        elif payload.get("disposition") == "enforce":
+                            csp_enforced_violations.append(message)
+                    pg.expose_binding("__gfQaCsp", on_csp)
+                    pg.add_init_script("""document.addEventListener('securitypolicyviolation', e => {
+                        let kind = e.blockedURI;
+                        if (!['inline','eval','wasm-eval'].includes(kind)) {
+                            try { const u = new URL(kind); kind = u.origin === location.origin ? 'self' : u.protocol.slice(0,-1); }
+                            catch { kind = 'other'; }
+                        }
+                        window.__gfQaCsp({directive:e.effectiveDirective, disposition:e.disposition, page:location.pathname, kind}).catch(()=>{});
+                    });""")
                     def on_request_failed(req):
                         detail = f"{req.method} {req.url}: {req.failure}"
                         # Navigation commonly cancels an in-flight request (ERR_ABORTED).
@@ -770,6 +799,7 @@ def main() -> int:
         "browser_page_errors": page_errors,
         "browser_console_errors": console_errors,
         "csp_report_only_violations": csp_violations,
+        "csp_enforced_violations": csp_enforced_violations,
         "failed_requests": request_failures,
         "cancelled_requests": request_cancellations,
     }
@@ -795,7 +825,7 @@ def main() -> int:
     for trace in trace_paths:
         artifact_links.append(f"<li>فایل Trace: <a href='{html.escape(trace)}'>{html.escape(trace)}</a></li>")
     artifacts_html = "".join(artifact_links) or "<li>در این اجرا فایل خطا/Trace ثبت نشده است.</li>"
-    page_html = f"""<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>گزارش GrowFit QA</title><style>body{{font:14px/1.8 Tahoma,Arial;background:#101510;color:#edf3e8;margin:0;padding:24px}}main{{max-width:1100px;margin:auto}}h1,h2{{color:#d4fc79}}.summary{{display:flex;gap:12px;flex-wrap:wrap}}.box{{background:#1c261d;padding:14px 20px;border-radius:14px}}table{{width:100%;border-collapse:collapse;background:#182019;margin:16px 0}}td,th{{padding:9px;border-bottom:1px solid #39463a;text-align:right;vertical-align:top}}.pass{{color:#a9e67c;font-weight:bold}}.fail{{color:#ff9d91;font-weight:bold}}.blocked{{color:#ffd479;font-weight:bold}}pre{{white-space:pre-wrap;max-width:560px;overflow-wrap:anywhere;margin:0}}small{{color:#aebaaa}}a{{color:#c5ee83}}</style><main><h1>گزارش خودکار GrowFit QA</h1><small>{html.escape(report['created_at'])} · دیتابیس آزمایشی موقت · Chromium {html.escape(browser_version)}</small><div class='summary'><div class='box'>کل سناریوها: <b>{len(result_rows)}</b></div><div class='box pass'>موفق: <b>{passed}</b></div><div class='box fail'>ناموفق: <b>{failed}</b></div><div class='box blocked'>مسدود محیط اجرا: <b>{blocked}</b></div></div><h2>سناریوها</h2><table><thead><tr><th>سناریو</th><th>نتیجه</th><th>زمان</th><th>جزئیات</th></tr></thead><tbody>{rows}</tbody></table><h2>بررسی اندازه نمایشگر</h2><table><thead><tr><th>صفحه</th><th>عرض</th><th>عرض سند</th><th>عرض بدنه</th><th>نتیجه</th></tr></thead><tbody>{view_rows}</tbody></table><h2>فایل‌های بررسی خطا</h2><ul>{artifacts_html}</ul><h2>نقض‌های CSP در حالت Report-Only</h2><pre>{html.escape(chr(10).join(csp_violations) or 'موردی ثبت نشد')}</pre><h2>خطاهای واقعی مرورگر و شبکه</h2><pre>{html.escape(chr(10).join(page_errors + console_errors + request_failures) or 'موردی ثبت نشد')}</pre><h2>درخواست‌های لغوشده هنگام جابه‌جایی صفحه</h2><pre>{html.escape(chr(10).join(request_cancellations) or 'موردی ثبت نشد')}</pre></main></html>"""
+    page_html = f"""<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>گزارش GrowFit QA</title><style>body{{font:14px/1.8 Tahoma,Arial;background:#101510;color:#edf3e8;margin:0;padding:24px}}main{{max-width:1100px;margin:auto}}h1,h2{{color:#d4fc79}}.summary{{display:flex;gap:12px;flex-wrap:wrap}}.box{{background:#1c261d;padding:14px 20px;border-radius:14px}}table{{width:100%;border-collapse:collapse;background:#182019;margin:16px 0}}td,th{{padding:9px;border-bottom:1px solid #39463a;text-align:right;vertical-align:top}}.pass{{color:#a9e67c;font-weight:bold}}.fail{{color:#ff9d91;font-weight:bold}}.blocked{{color:#ffd479;font-weight:bold}}pre{{white-space:pre-wrap;max-width:560px;overflow-wrap:anywhere;margin:0}}small{{color:#aebaaa}}a{{color:#c5ee83}}</style><main><h1>گزارش خودکار GrowFit QA</h1><small>{html.escape(report['created_at'])} · دیتابیس آزمایشی موقت · Chromium {html.escape(browser_version)}</small><div class='summary'><div class='box'>کل سناریوها: <b>{len(result_rows)}</b></div><div class='box pass'>موفق: <b>{passed}</b></div><div class='box fail'>ناموفق: <b>{failed}</b></div><div class='box blocked'>مسدود محیط اجرا: <b>{blocked}</b></div></div><h2>سناریوها</h2><table><thead><tr><th>سناریو</th><th>نتیجه</th><th>زمان</th><th>جزئیات</th></tr></thead><tbody>{rows}</tbody></table><h2>بررسی اندازه نمایشگر</h2><table><thead><tr><th>صفحه</th><th>عرض</th><th>عرض سند</th><th>عرض بدنه</th><th>نتیجه</th></tr></thead><tbody>{view_rows}</tbody></table><h2>فایل‌های بررسی خطا</h2><ul>{artifacts_html}</ul><h2>نقض‌های CSP در حالت Report-Only</h2><pre>{html.escape(chr(10).join(csp_violations) or 'موردی ثبت نشد')}</pre><h2>خطاهای واقعی مرورگر و شبکه</h2><pre>{html.escape(chr(10).join(page_errors + console_errors + request_failures + csp_enforced_violations) or 'موردی ثبت نشد')}</pre><h2>درخواست‌های لغوشده هنگام جابه‌جایی صفحه</h2><pre>{html.escape(chr(10).join(request_cancellations) or 'موردی ثبت نشد')}</pre></main></html>"""
     html_path.write_text(page_html, encoding="utf-8")
     latest_html.write_text(page_html, encoding="utf-8")
 
@@ -803,16 +833,17 @@ def main() -> int:
     print(f"Total: {len(result_rows)} | PASS: {passed} | FAIL: {failed} | BLOCKED: {blocked}")
     csp_counts: dict[str, int] = {}
     for violation in csp_violations:
-        normalized = re.sub(r"\\s+", " ", violation).strip()
+        normalized = violation
         csp_counts[normalized] = csp_counts.get(normalized, 0) + 1
     print(f"CSP Report-Only violations: {len(csp_violations)}")
+    print(f"CSP Enforced violations: {len(csp_enforced_violations)}")
     print("CSP Report-Only unique messages:")
     for message, count in sorted(csp_counts.items(), key=lambda item: (-item[1], item[0]))[:80]:
         print(f"  [{count}] {message}")
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) >= 30 else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) >= 66 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

@@ -107,3 +107,52 @@ def test_upgrade_schema5_to6_preserves_accounts_and_snapshots(tmp_path, monkeypa
         c.execute("INSERT INTO migration_imports(owner_id,snapshot_id,imported_revision,stats_json) VALUES('coach','snapshot-1',1,'{}')")
         c.commit()
         assert c.execute('SELECT snapshot_id FROM migration_imports').fetchall() == [('snapshot-1',)]
+
+
+def test_admin_has_strict_enforced_csp_and_no_inline_script(database):
+    from html.parser import HTMLParser
+    class Scripts(HTMLParser):
+        scripts = []
+        def handle_starttag(self, tag, attrs):
+            if tag == 'script':
+                self.scripts.append(dict(attrs))
+            assert not any(k.startswith('on') for k, _ in attrs)
+    with TestClient(create_app(database)) as c:
+        r = c.get('/admin.html')
+        assert r.status_code == 200
+        csp = r.headers['content-security-policy']
+        assert "default-src 'none'" in csp and "script-src 'self'" in csp
+        assert "script-src-attr 'none'" in csp and "connect-src 'self'" in csp
+        assert 'unsafe-inline' not in csp and 'unsafe-eval' not in csp
+        parser = Scripts(); parser.feed(r.text)
+        assert parser.scripts and all(a.get('src') == '/admin.js' for a in parser.scripts)
+
+
+def test_trusted_inline_scripts_receive_unique_nonce_per_response(database):
+    import re
+    from html.parser import HTMLParser
+    class Scripts(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.scripts=[]
+        def handle_starttag(self, tag, attrs):
+            if tag == 'script': self.scripts.append(dict(attrs))
+    with TestClient(create_app(database)) as c:
+        nonces=[]
+        for page in ('login.html','index.html','form.html','sport.html','login.html'):
+            r = c.get('/'+page)
+            assert r.status_code == 200
+            nonce = re.search(r"'nonce-([A-Za-z0-9_-]+)'", r.headers['content-security-policy-report-only']).group(1)
+            nonces.append(nonce)
+            parser=Scripts(); parser.feed(r.text)
+            inline=[a for a in parser.scripts if 'src' not in a]
+            assert all(a.get('nonce')==nonce for a in inline), page
+        assert len(set(nonces))==len(nonces)
+
+
+def test_server_bootstrap_json_cannot_close_script():
+    import json
+    from app import script_json
+    payload={'name':'</script><script>alert(1)</script>&'}
+    encoded=script_json(payload)
+    assert '<' not in encoded and '>' not in encoded and '&' not in encoded
+    assert json.loads(encoded)==payload

@@ -658,6 +658,57 @@ function gfInstallUiBindings(root){
  });
 }
 
+// Explicit plan commands; data attributes are not executable source.
+const gfPlanRoots=new WeakSet();
+function gfInstallPlanBindings(root){
+ if(!root||gfPlanRoots.has(root))return;
+ gfPlanRoots.add(root);
+ const index=(raw,length)=>typeof raw==='string'&&/^(0|[1-9][0-9]*)$/.test(raw)&&Number.isSafeInteger(Number(raw))&&Number(raw)<length?Number(raw):-1;
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-plan]');
+  if(!el||!root.contains(el)||el.disabled||DB.role!=='coach')return;
+  const personal=!UI.screen&&UI.ctab==='plan', group=UI.screen==='classes'&&typeof UI.cvc==='function'&&!!UI.csid;
+  if(!personal&&!group)return;
+  const c=C();if(!c)return;
+  const action=el.dataset.gfPlan;
+  if(action==='create'){if(personal&&event.type==='click'&&!c.plan)A.createPlan();return}
+  if(!personal&&['week-add','week-delete','day-add','day-delete','pdf','copy-week'].includes(action))return;
+  const p=c.plan;if(!p)return;
+  const list=p.weeks?.[UI.w]?.[UI.d]?.ex;if(!Array.isArray(list))return;
+  const i=index(el.dataset.gfI,list.length),ex=list[i];
+  if(event.type==='change'){
+   if(action==='day-type'&&(el.value===''||Object.hasOwn(SPORTS,el.value)))A.setDayType(el.value);
+   if(action==='system'&&ex&&Object.hasOwn(SYS,el.value)&&((SPORTS[dayKey()]?.sys||[]).includes(el.value)||ex.sys===el.value))A.setSys(i,el.value);
+   if(action==='auto'&&ex&&typeof el.value==='string')A.auto(i,el.value);
+   if(action==='new-system'&&(SPORTS[dayKey()]?.sys||[]).includes(el.value)){UI.nsys=el.value;render();}
+   return;
+  }
+  if(event.type!=='click')return;
+  switch(action){
+   case 'add-ex': if(group)A.addEx();break;
+   case 'week-add': A.addWeek();break;
+   case 'week-delete': A.delWeek();break;
+   case 'day-add': A.addDay();break;
+   case 'day-delete': A.delDay();break;
+   case 'pdf': A.pdfOpen('plan');break;
+   case 'copy-week': A.copyWeek();break;
+   case 'move-up': if(ex)A.mvEx(i,-1);break;
+   case 'move-down': if(ex)A.mvEx(i,1);break;
+   case 'delete-ex': if(ex)A.delEx(i);break;
+   case 'wod-add': if(['cf','fit','grp'].includes(dayKey()))A.addWod();break;
+   case 'cardio-add': if(['cardio','cf','grp','fit'].includes(dayKey()))A.addCardio();break;
+   case 'wod-move-up': case 'wod-move-down': case 'wod-delete': case 'wod-movement-add': {
+    if(!ex||kindOf(ex)!=='wod'||!Array.isArray(ex.wod?.mv))break;
+    if(action==='wod-movement-add'){A.wadd(i);break}
+    const j=index(el.dataset.gfJ,ex.wod.mv.length);if(j<0)break;
+    if(action==='wod-delete')A.wdel(i,j);else A.wmv(i,j,action==='wod-move-up'?-1:1);
+    break;
+   }
+  }
+ }
+ root.addEventListener('click',dispatch);root.addEventListener('change',dispatch);
+}
+
 /* ================= calculations ================= */
 function metrics(p){
  const w=num(p.weight),h=num(p.height),a=num(p.age);if(!w||!h||!a)return null;
@@ -868,21 +919,21 @@ function profileTab(c){
 }
 function planTab(c){
  const p=c.plan,sp=SPORTS[c.sport||'body'];
- if(!p)return `<div class="card"><h3>ساخت برنامه تمرینی</h3><p class="mut sm" style="margin-bottom:10px">رشته: ${sp.n}</p>${fld('نام برنامه','<input id="np-t" placeholder="مثلاً هایپرتروفی ۸ هفته‌ای">')}<div class="g2">${fld('تعداد هفته','<input id="np-w" data-n="1" inputmode="decimal" value="8">')}${fld('روز تمرین در هفته','<input id="np-d" data-n="1" inputmode="decimal" value="4">')}</div><button class="btn pri" onclick="A.createPlan()">ساخت برنامه</button></div>`;
+ if(!p)return `<div class="card"><h3>ساخت برنامه تمرینی</h3><p class="mut sm" style="margin-bottom:10px">رشته: ${sp.n}</p>${fld('نام برنامه','<input id="np-t" placeholder="مثلاً هایپرتروفی ۸ هفته‌ای">')}<div class="g2">${fld('تعداد هفته','<input id="np-w" data-n="1" inputmode="decimal" value="8">')}${fld('روز تمرین در هفته','<input id="np-d" data-n="1" inputmode="decimal" value="4">')}</div><button class="btn pri" data-gf-plan="create">ساخت برنامه</button></div>`;
  UI.w=Math.min(UI.w,p.weeks.length-1);UI.d=Math.min(UI.d,p.days.length-1);
  const day=p.weeks[UI.w][UI.d];
  const nsys=(UI.nsys&&sp.sys.indexOf(UI.nsys)>=0)?UI.nsys:sp.sys[0],ns=SYS[nsys];
  return `<div class="card"><div class="rowb"><b>رشته: ${sp.n}</b><span class="chip sys">${fa(sp.sys.length)} سیستم تمرینی</span></div><p class="mut sm" style="margin-bottom:10px">${sp.h}</p>
  ${fld('نام برنامه',inp('c.plan.title',p.title))}
- <div class="rowb"><span>هفته‌ها: <b>${fa(p.weeks.length)}</b></span><span><button class="btn sm" onclick="A.delWeek()">−</button> <button class="btn sm" onclick="A.addWeek()">+</button></span></div>
- <div class="rowb" style="margin-top:8px"><span>روزها: <b>${fa(p.days.length)}</b></span><span><button class="btn sm" onclick="A.delDay()">−</button> <button class="btn sm" onclick="A.addDay()">+</button></span></div><button class="btn" style="margin:12px 0 0" onclick="A.pdfOpen('plan')">ساخت PDF از برنامه</button></div>
+ <div class="rowb"><span>هفته‌ها: <b>${fa(p.weeks.length)}</b></span><span><button class="btn sm" data-gf-plan="week-delete">−</button> <button class="btn sm" data-gf-plan="week-add">+</button></span></div>
+ <div class="rowb" style="margin-top:8px"><span>روزها: <b>${fa(p.days.length)}</b></span><span><button class="btn sm" data-gf-plan="day-delete">−</button> <button class="btn sm" data-gf-plan="day-add">+</button></span></div><button class="btn" style="margin:12px 0 0" data-gf-plan="pdf">ساخت PDF از برنامه</button></div>
  <div class="card"><h3>وزنه‌های پیشنهادی</h3><p class="mut sm" style="margin-bottom:10px">اگر وزنه یک حرکت را خالی بگذاری، شاگرد با یک ست آزمایشی وزنه کاری خودش را پیدا می‌کند و برای هفته‌های بعد با فرمول (برآورد ۱RM، تکرار هدف و RIR) وزنه پیشنهادی می‌گیرد. اگر وزنه بنویسی، همان وزنه نمایش داده می‌شود.</p><div class="g3">${fld('پیشرفت هفتگی ٪',inp('c.plan.prog',p.prog==null?2.5:p.prog,{n:1}))}${fld('RIR هدف',inp('c.plan.rir',p.rir==null?2:p.rir,{n:1}))}${fld('دلود هر n هفته',inp('c.plan.dl',p.dl==null?0:p.dl,{n:1}))}</div><p class="mut sm">RIR یعنی چند تکرار تا ناتوانی ذخیره بماند (۲ یعنی دو تکرار ذخیره). دلود: هفته‌های n، ۲n، ... با ۹۰٪ وزنه (۰ یعنی خاموش).</p></div>
  <div class="strip" style="padding-inline:0">${p.weeks.map((_,i)=>`<button class="tb ${i===UI.w?'on':''}" ${gfNavAttr({w:i})} >هفته ${fa(i+1)}</button>`).join('')}</div>
  <div class="strip" style="padding-inline:0">${p.days.map((n,i)=>`<button class="tb ${i===UI.d?'on':''}" ${gfNavAttr({d:i})} >${esc(n)}</button>`).join('')}</div>
  ${fld('نام این روز (برای همه هفته‌ها)',inp('c.plan.days.'+UI.d,p.days[UI.d]))}${energyPanelCoach(c,day)}
  ${day.ex.map((e,i)=>exCard(e,i)).join('')||'<div class="empty sm">حرکتی اضافه نشده</div>'}
  <div class="card"><h3>افزودن حرکت</h3>${fld('سیستم تمرینی',`<select onchange="UI.nsys=this.value;render()">${sp.sys.map(k=>`<option value="${k}"${k===nsys?' selected':''}>${SYS[k].n}</option>`).join('')}</select>`)}<p class="mut sm" style="margin-bottom:10px">${ns.h}</p><button class="btn pri" style="margin:0" onclick="A.addEx()">${ns.g?'+ افزودن گروه ('+fa(ns.g)+' حرکت)':'+ افزودن حرکت'}</button></div>
- <div class="card"><h3>اعمال پیشرفت روی هفته‌های بعد</h3><p class="mut sm" style="margin-bottom:10px">هفته انتخاب‌شده را روی هفته‌های بعدی کپی می‌کند و وزنه‌ها را هر هفته به‌اندازه این درصد بالا می‌برد.</p><div class="g2"><input id="pct" data-n="1" inputmode="decimal" value="2.5"><button class="btn" style="margin:0" onclick="A.copyWeek()">اعمال</button></div></div>
+ <div class="card"><h3>اعمال پیشرفت روی هفته‌های بعد</h3><p class="mut sm" style="margin-bottom:10px">هفته انتخاب‌شده را روی هفته‌های بعدی کپی می‌کند و وزنه‌ها را هر هفته به‌اندازه این درصد بالا می‌برد.</p><div class="g2"><input id="pct" data-n="1" inputmode="decimal" value="2.5"><button class="btn" style="margin:0" data-gf-plan="copy-week">اعمال</button></div></div>
  <div class="card"><h3>ست هر عضله در هفته (طبق برنامه)</h3>${heat(calc(p,{}),'plan')}<p class="mut sm" style="margin-top:8px">ست عضله فرعی نیم‌ست حساب می‌شود. حدود ۱۰ تا ۲۰ ست در هفته برای هر عضله معمول است.</p></div>`;
 }
 function exCard(e,i){
@@ -894,8 +945,8 @@ function exCard(e,i){
  F=F.map(([f,l,n])=>f==='reps'&&isPy(e)?['reps','تکرار هر ست',0]:f==='rest'&&sy.g?['rest','استراحت دور (ث)',1]:f==='weight'&&isPy(e)&&k==='str'?['weight','وزنه ست اول',1]:[f,l,n]);
  const inpF=([f,l,n])=>`<div><label>${l}</label>${inp(b+'.'+f,e[f]==null?'':e[f],n?{n:1}:{ex:'dir="ltr" style="text-align:center"'})}</div>`;
  const X=(sy.x||[]);
- return `<div class="card ex${e.g?' grp':''}"><div class="studio-ex-number"><b>${fa(i+1)}</b><span>حرکت تمرینی</span></div><div class="rowb">${inp(b+'.name',e.name,{list:1,cls:'name',ph:'نام حرکت یا تمرین',ex:`onchange="A.auto(${i},this.value)"`})}<div class="acts"><button onclick="A.mvEx(${i},-1)">↑</button><button onclick="A.mvEx(${i},1)">↓</button><button class="x" onclick="A.delEx(${i})">✕</button></div></div>${libDesc(e.name)?`<p class="mut sm" style="margin-top:6px">${esc(libDesc(e.name))}</p>`:''}
- <div class="g2" style="margin-top:10px">${fld('سیستم تمرینی',`<select onchange="A.setSys(${i},this.value)">${opts.map(o=>`<option value="${o}"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}${sy.g?fld('گروه',sel(b+'.g',e.g||'A',LETTERS.map(l=>[l,l]),1)):`<div class="f"><label>نوع تمرین</label><span class="chip">${KD.n}</span></div>`}</div>
+ return `<div class="card ex${e.g?' grp':''}"><div class="studio-ex-number"><b>${fa(i+1)}</b><span>حرکت تمرینی</span></div><div class="rowb">${inp(b+'.name',e.name,{list:1,cls:'name',ph:'نام حرکت یا تمرین',ex:`data-gf-plan="auto" data-gf-i="${i}"`})}<div class="acts"><button data-gf-plan="move-up" data-gf-i="${i}">↑</button><button data-gf-plan="move-down" data-gf-i="${i}">↓</button><button class="x" data-gf-plan="delete-ex" data-gf-i="${i}">✕</button></div></div>${libDesc(e.name)?`<p class="mut sm" style="margin-top:6px">${esc(libDesc(e.name))}</p>`:''}
+ <div class="g2" style="margin-top:10px">${fld('سیستم تمرینی',`<select data-gf-plan="system" data-gf-i="${i}">${opts.map(o=>`<option value="${o}"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}${sy.g?fld('گروه',sel(b+'.g',e.g||'A',LETTERS.map(l=>[l,l]),1)):`<div class="f"><label>نوع تمرین</label><span class="chip">${KD.n}</span></div>`}</div>
  <p class="mut sm" style="margin:-4px 0 10px">${sy.h}${mem.length>1?` (حرکت ${fa(pos)} از ${fa(mem.length)} در گروه ${e.g})`:''}</p>
  ${MUSK.indexOf(k)>=0?`<div class="g2">${fld('عضله اصلی',sel(b+'.m',e.m,MUSCLES.map(m=>[m,m])))}${fld('عضله فرعی',sel(b+'.s',e.s,[['','ندارد']].concat(MUSCLES.map(m=>[m,m]))))}</div>`:''}
  <div class="g5" style="grid-template-columns:repeat(${F.length},1fr)">${F.map(inpF).join('')}</div>
@@ -1637,6 +1688,7 @@ A.dlLog=()=>{const x=logPack();dl(x.pack,x.file);toast('فایل گزارش دا
 
 /* ================= init ================= */
 gfInstallUiBindings($('#app'));
+gfInstallPlanBindings($('#app'));
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();
 render(false);

@@ -47,8 +47,8 @@ else:
 replacements = [
     ("sy.g?fld('گروه',sel(b+'.g',e.g||'A',LETTERS.map(l=>[l,l]),1))",
      "sy.g?fld('گروه',`<span class=\"chip\">${esc(e.g||'A')}</span>`)"),
-    ("${fld('سیستم تمرینی',`<select onchange=\"A.setSys(${i},this.value)\">${opts.map(o=>`<option value=\"${o}\"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}",
-     "${fld('سیستم تمرینی',sy.g?`<span class=\"chip\">${esc(sy.n)}</span>`:`<select onchange=\"A.setSys(${i},this.value)\">${opts.map(o=>`<option value=\"${o}\"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}"),
+    ("${fld('سیستم تمرینی',`<select data-gf-plan=\"system\" data-gf-i=\"${i}\">${opts.map(o=>`<option value=\"${o}\"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}",
+     "${fld('سیستم تمرینی',sy.g?`<span class=\"chip\">${esc(sy.n)}</span>`:`<select data-gf-plan=\"system\" data-gf-i=\"${i}\">${opts.map(o=>`<option value=\"${o}\"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}"),
     ("f==='rest'&&sy.g?['rest','استراحت دور (ث)',1]",
      "f==='rest'&&sy.g?['rest','استراحت پس از گروه (ث)',1]"),
     ("if(isPy(e))F=F.filter(x=>x[0]!=='sets');",

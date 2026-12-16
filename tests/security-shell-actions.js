@@ -72,3 +72,28 @@ u.DB.role='student';send('click',target({gfCommand:'new-client'},'data-gf-comman
 assert.match(vm.runInContext('gfNavAttr({sTab:"train",w:1})',u),/data-gf-nav="\{&quot;/);
 assert.doesNotMatch(template,/on(?:change|input)="bnd\(this\)"/);
 console.log('PASS: delegated form and navigation callbacks; invalid data and role rejected');
+
+// Explicit plan callbacks must reject malformed indexes, unexpected actions and student use.
+const planEvents={}, planCalls=[];
+const pRoot={addEventListener(t,fn){(planEvents[t] ||= []).push(fn)},contains:()=>true};
+const ex={sys:'st',k:'str'}, wod={sys:'wft',k:'wod',wod:{mv:[{},{}]}};
+const client={plan:{weeks:[[{ex:[ex,wod]}]]}};
+const v=vm.createContext({DB:{role:'coach'},UI:{ctab:'plan',screen:null,w:0,d:0},C:()=>client,SPORTS:{body:{sys:['st','ss']},cf:{sys:['wft']}},SYS:{st:{},ss:{},wft:{}},dayKey:()=> 'body',kindOf:e=>e.k,render:()=>{},A:Object.fromEntries(['createPlan','addWeek','delWeek','addDay','delDay','pdfOpen','copyWeek','mvEx','delEx','setSys','auto','setDayType','addWod','addCardio','wadd','wdel','wmv','addEx'].map(k=>[k,(...a)=>planCalls.push([k,...a])])),pRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(template.split('// Explicit plan commands;')[1].split('/* ================= calculations ================= */')[0].replace(/^ data attributes are not executable source\.\n/,''),v);
+vm.runInContext('gfInstallPlanBindings(pRoot);gfInstallPlanBindings(pRoot)',v);
+assert.equal(planEvents.click.length,1);assert.equal(planEvents.change.length,1);
+function planSend(type,action,i,j,value){const el={dataset:{gfPlan:action,gfI:i,gfJ:j},value};el.closest=()=>el;for(const fn of planEvents[type])fn({type,target:el})}
+planSend('click','week-add');assert.deepEqual(planCalls.pop(),['addWeek']);
+planSend('change','system','0',undefined,'ss');assert.deepEqual(planCalls.pop(),['setSys',0,'ss']);
+planSend('change','auto','0',undefined,"quote'id");assert.deepEqual(planCalls.pop(),['auto',0,"quote'id"]);
+planSend('click','wod-move-up','1','1');assert.deepEqual(planCalls.pop(),['wmv',1,1,-1]);
+planSend('click','wod-movement-add','1');assert.deepEqual(planCalls.pop(),['wadd',1]);
+for(const i of ['-1','2','1e0','01','__proto__',''])planSend('click','delete-ex',i);
+planSend('change','system','0',undefined,'__proto__');planSend('click','wod-delete','1','2');planSend('click','wod-movement-add','0');planSend('click','unknown','0');
+assert.equal(planCalls.length,0);v.DB.role='student';planSend('click','week-add');assert.equal(planCalls.length,0);
+v.DB.role='coach';v.UI.screen='classes';v.UI.csid='qa';v.UI.cvc=()=>client;
+planSend('click','week-add');assert.equal(planCalls.length,0);
+planSend('change','new-system',undefined,undefined,'ss');assert.equal(v.UI.nsys,'ss');
+planSend('click','add-ex');assert.deepEqual(planCalls.pop(),['addEx']);
+planSend('click','delete-ex','0');assert.deepEqual(planCalls.pop(),['delEx',0]);
+console.log('PASS: plan callbacks, WOD indexes, invalid commands, student role and class context');

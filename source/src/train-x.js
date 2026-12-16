@@ -113,7 +113,7 @@ function curSportKey(){
 }
 function dayTypeField(c){
  const p=c.plan,k=(p.dt&&p.dt[UI.d])||'';
- return fld('نوع این روز',`<select onchange="A.setDayType(this.value)"><option value="">پیش‌فرض (${esc((SPORTS[c.sport]||SPORTS.body).n)})</option>${Object.keys(SPORTS).map(x=>`<option value="${x}"${x===k?' selected':''}>${SPORTS[x].n}</option>`).join('')}</select><p class="mut sm" style="margin-top:6px">مثلاً دو روز بدنسازی و یک روز هوازی یا کراس‌فیت. نوع روز، فهرست سیستم‌های تمرینی و حرکات پیشنهادی را برای همین روز (در همهٔ هفته‌ها) عوض می‌کند.</p>`);
+ return fld('نوع این روز',`<select data-gf-plan="day-type"><option value="">پیش‌فرض (${esc((SPORTS[c.sport]||SPORTS.body).n)})</option>${Object.keys(SPORTS).map(x=>`<option value="${x}"${x===k?' selected':''}>${SPORTS[x].n}</option>`).join('')}</select><p class="mut sm" style="margin-top:6px">مثلاً دو روز بدنسازی و یک روز هوازی یا کراس‌فیت. نوع روز، فهرست سیستم‌های تمرینی و حرکات پیشنهادی را برای همین روز (در همهٔ هفته‌ها) عوض می‌کند.</p>`);
 }
 A.setDayType=v=>{
  const c=C(),p=c.plan;p.dt=Array.isArray(p.dt)?p.dt:[];
@@ -139,14 +139,14 @@ function wodCard(e,i){
  ensureWod(e);
  const b=`c.plan.weeks.${UI.w}.${UI.d}.ex.${i}`,sp=SPORTS[dayKey()],key=e.sys||'wft',sy=SYS[key]||SYS.wft,W=e.wod;
  const opts=sp.sys.indexOf(key)<0?sp.sys.concat([key]):sp.sys;
- return `<div class="card ex wodc"><div class="rowb">${inp(b+'.name',e.name,{list:1,cls:'name',ph:'نام WOD (مثلاً Fran)'})}<div class="acts"><button onclick="A.mvEx(${i},-1)">↑</button><button onclick="A.mvEx(${i},1)">↓</button><button class="x" onclick="A.delEx(${i})">✕</button></div></div>
- <div class="g2" style="margin-top:10px">${fld('فرمت',`<select onchange="A.setSys(${i},this.value)">${opts.map(o=>`<option value="${o}"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}<div class="f"><label>نوع</label><span class="chip">${KIND.wod.n}</span></div></div>
+ return `<div class="card ex wodc"><div class="rowb">${inp(b+'.name',e.name,{list:1,cls:'name',ph:'نام WOD (مثلاً Fran)'})}<div class="acts"><button data-gf-plan="move-up" data-gf-i="${i}">↑</button><button data-gf-plan="move-down" data-gf-i="${i}">↓</button><button class="x" data-gf-plan="delete-ex" data-gf-i="${i}">✕</button></div></div>
+ <div class="g2" style="margin-top:10px">${fld('فرمت',`<select data-gf-plan="system" data-gf-i="${i}">${opts.map(o=>`<option value="${o}"${o===key?' selected':''}>${SYS[o].n}</option>`).join('')}</select>`)}<div class="f"><label>نوع</label><span class="chip">${KIND.wod.n}</span></div></div>
  <p class="mut sm" style="margin:-4px 0 10px">${sy.h}</p>
  <div class="g3">${fld('سقف زمان / مدت (دقیقه)',inp(b+'.wod.cap',W.cap,{n:1}))}${fld('تعداد دور',inp(b+'.wod.rounds',W.rounds,{n:1}))}${fld('استراحت بین دورها (ث)',inp(b+'.wod.rest',W.rest,{n:1}))}</div>
  ${fld('الگوی تکرار یا توضیح زمان‌بندی',inp(b+'.wod.scheme',W.scheme,{ph:'مثلاً 21-15-9 یا هر ۲ دقیقه'}))}
  <h3 style="font-size:15px;margin:10px 0 6px">حرکت‌ها</h3>
- ${W.mv.map((m,j)=>`<div class="wmv">${inp(b+'.wod.mv.'+j+'.n',m.n,{list:1,ph:'حرکت'})}${inp(b+'.wod.mv.'+j+'.r',m.r,{ph:'تکرار، متر یا کالری'})}${inp(b+'.wod.mv.'+j+'.w',m.w,{ph:'وزنه (Rx)'})}<span class="acts"><button onclick="A.wmv(${i},${j},-1)">↑</button><button onclick="A.wmv(${i},${j},1)">↓</button><button class="x" onclick="A.wdel(${i},${j})">✕</button></span></div>`).join('')||'<p class="mut sm" style="margin-bottom:6px">حرکتی اضافه نشده</p>'}
- <button class="btn sm" style="margin:4px 0 10px" onclick="A.wadd(${i})">+ حرکت</button>
+ ${W.mv.map((m,j)=>`<div class="wmv">${inp(b+'.wod.mv.'+j+'.n',m.n,{list:1,ph:'حرکت'})}${inp(b+'.wod.mv.'+j+'.r',m.r,{ph:'تکرار، متر یا کالری'})}${inp(b+'.wod.mv.'+j+'.w',m.w,{ph:'وزنه (Rx)'})}<span class="acts"><button data-gf-plan="wod-move-up" data-gf-i="${i}" data-gf-j="${j}">↑</button><button data-gf-plan="wod-move-down" data-gf-i="${i}" data-gf-j="${j}">↓</button><button class="x" data-gf-plan="wod-delete" data-gf-i="${i}" data-gf-j="${j}">✕</button></span></div>`).join('')||'<p class="mut sm" style="margin-bottom:6px">حرکتی اضافه نشده</p>'}
+ <button class="btn sm" style="margin:4px 0 10px" data-gf-plan="wod-movement-add" data-gf-i="${i}">+ حرکت</button>
  ${fld('نسخهٔ سبک‌تر (Scaled)',inp(b+'.wod.sc',W.sc,{ph:'مثلاً بارفیکس کش‌دار، وزنه سبک‌تر'}))}
  <div style="margin-top:10px">${inp(b+'.note',e.note,{ph:'یادداشت (اختیاری)'})}</div></div>`;
 }
@@ -193,10 +193,10 @@ A.addCardio=()=>{
 };
 function wodPicker(){
  const gs=[];WODS.forEach((w,i)=>{let g=gs.find(x=>x.g===w.g);if(!g)gs.push(g={g:w.g,l:[]});g.l.push([i,w])});
- return `<div class="card"><h3>WOD آماده</h3><p class="mut sm" style="margin-bottom:8px">بنچمارک‌های معروف کراس‌فیت با وزنه‌های Rx (مرد/زن). بعد از افزودن، همه‌چیز قابل ویرایش است.</p>${fld('انتخاب WOD',`<select id="wodSel">${gs.map(g=>`<optgroup label="${esc(g.g)}">${g.l.map(([i,w])=>`<option value="${i}">${esc(w.n)} — ${esc((SYS[w.f]||{}).n||'')}</option>`).join('')}</optgroup>`).join('')}</select>`)}<button class="btn pri" style="margin:0" onclick="A.addWod()">+ افزودن WOD</button></div>`;
+ return `<div class="card"><h3>WOD آماده</h3><p class="mut sm" style="margin-bottom:8px">بنچمارک‌های معروف کراس‌فیت با وزنه‌های Rx (مرد/زن). بعد از افزودن، همه‌چیز قابل ویرایش است.</p>${fld('انتخاب WOD',`<select id="wodSel">${gs.map(g=>`<optgroup label="${esc(g.g)}">${g.l.map(([i,w])=>`<option value="${i}">${esc(w.n)} — ${esc((SYS[w.f]||{}).n||'')}</option>`).join('')}</optgroup>`).join('')}</select>`)}<button class="btn pri" style="margin:0" data-gf-plan="wod-add">+ افزودن WOD</button></div>`;
 }
 function cardioPicker(){
- return `<div class="card"><h3>جلسهٔ هوازی آماده</h3>${fld('انتخاب',`<select id="carSel">${CPRE.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('')}</select>`)}<button class="btn pri" style="margin:0" onclick="A.addCardio()">+ افزودن</button></div>`;
+ return `<div class="card"><h3>جلسهٔ هوازی آماده</h3>${fld('انتخاب',`<select id="carSel">${CPRE.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('')}</select>`)}<button class="btn pri" style="margin:0" data-gf-plan="cardio-add">+ افزودن</button></div>`;
 }
 function dayExtras(c){
  const k=dayKey();let h='';

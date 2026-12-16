@@ -61,7 +61,7 @@ jobs:
             node "$test_file"
             echo "::endgroup::"
           done
-      - name: Full GrowFit Chromium regression (68 scenarios; baseline comparison)
+      - name: Full GrowFit Chromium regression (69 scenarios; baseline comparison)
         run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test
         run: python tests/admin-browser-smoke.py

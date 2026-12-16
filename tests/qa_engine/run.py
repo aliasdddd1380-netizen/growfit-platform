@@ -822,6 +822,37 @@ def main() -> int:
                         ctx.close()
                 record("68 dashboard form bindings, roster filtering and navigation use callbacks", form_and_roster_callbacks)
 
+                def plan_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="تمرین").click()
+                        pg.locator('#np-w').fill('2')
+                        pg.locator('#np-d').fill('1')
+                        pg.locator('[data-gf-plan="create"]').click()
+                        assert pg.evaluate('C().plan.weeks.length') == 2
+                        pg.locator('[data-gf-plan="week-add"]').click()
+                        assert pg.evaluate('C().plan.weeks.length') == 3
+                        pg.locator('[data-gf-plan="day-add"]').click()
+                        assert pg.evaluate('C().plan.days.length') == 2
+                        pg.locator('[data-gf-plan="day-type"]').select_option('cf')
+                        assert pg.evaluate('dayKey()') == 'cf'
+                        pg.locator('[data-gf-plan="wod-add"]').click()
+                        assert pg.evaluate('curEx().length') == 1
+                        old = pg.evaluate('curEx()[0].wod.mv.length')
+                        pg.locator('[data-gf-plan="wod-movement-add"]').click()
+                        assert pg.evaluate('curEx()[0].wod.mv.length') == old + 1
+                        pg.locator('[data-gf-plan="wod-delete"]').last.click()
+                        assert pg.evaluate('curEx()[0].wod.mv.length') == old
+                        assert pg.locator('[data-gf-plan][onclick], [data-gf-plan][onchange]').count() == 0
+                    finally:
+                        ctx.close()
+                record("69 coach training plan and WOD use explicit callbacks", plan_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"

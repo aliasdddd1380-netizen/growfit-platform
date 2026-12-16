@@ -88,7 +88,10 @@ def main() -> int:
     browser_version = "unknown"
     server_log = REPORTS / f"server-{stamp}.log"
 
+    # Delivery-window counts: browser events can arrive after the action that caused them.
+    csp_scenario_windows: list[dict] = []
     def record(name: str, fn: Callable[[], str | None]):
+        before = len(csp_violations)
         started = time.perf_counter()
         try:
             detail = fn()
@@ -111,6 +114,7 @@ def main() -> int:
                 row["screenshots"] = screenshots
             result_rows.append(row)
         result_rows[-1]["duration_ms"] = round((time.perf_counter() - started) * 1000)
+        csp_scenario_windows.append({"scenario": name, "report_only_received": len(csp_violations)-before})
         icon = result_rows[-1]["status"]
         print(f"[{icon}] {name}" + (f" — {result_rows[-1]['detail']}" if result_rows[-1]["detail"] else ""), flush=True)
 
@@ -889,6 +893,8 @@ def main() -> int:
         "browser_page_errors": page_errors,
         "browser_console_errors": console_errors,
         "csp_report_only_violations": csp_violations,
+        "csp_delivery_windows": csp_scenario_windows,
+        "csp_outside_scenario_windows": len(csp_violations)-sum(x["report_only_received"] for x in csp_scenario_windows),
         "csp_enforced_violations": csp_enforced_violations,
         "failed_requests": request_failures,
         "cancelled_requests": request_cancellations,
@@ -930,10 +936,15 @@ def main() -> int:
     print("CSP Report-Only unique messages:")
     for message, count in sorted(csp_counts.items(), key=lambda item: (-item[1], item[0]))[:80]:
         print(f"  [{count}] {message}")
+    print("CSP report-only received by scenario (delivery window, not exact attribution):")
+    for row in csp_scenario_windows:
+        if row["report_only_received"]:
+            print(f"  [{row['report_only_received']}] {row['scenario']}")
+    print(f"Outside scenario windows: {report['csp_outside_scenario_windows']}")
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) >= 67 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 69 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

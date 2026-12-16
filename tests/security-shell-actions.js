@@ -97,3 +97,24 @@ planSend('change','new-system',undefined,undefined,'ss');assert.equal(v.UI.nsys,
 planSend('click','add-ex');assert.deepEqual(planCalls.pop(),['addEx']);
 planSend('click','delete-ex','0');assert.deepEqual(planCalls.pop(),['delEx',0]);
 console.log('PASS: plan callbacks, WOD indexes, invalid commands, student role and class context');
+
+// Athlete callbacks are role-, context-, exercise- and index-bound.
+const athEvents={}, athCalls=[];
+const aRoot={addEventListener(t,fn){(athEvents[t] ||= []).push(fn)},contains:()=>true};
+const student={plan:{weeks:[[{ex:[{id:"id'quoted",k:'str'},{id:'wod',k:'wod'},{id:'__proto__',k:'str'}]}]]},diet:{meals:[{opts:[{},{}]}]},corr:{items:[{}]}};
+const ath=vm.createContext({DB:{role:'student'},UI:{sTab:'train',screen:null,w:0,d:0},S:()=>student,kindOf:e=>e.k,slotsOf:()=>[{},{}],effW:()=>0,A:Object.fromEntries(['setVal','tick','wodRx','rpe','finish','shift','tickMeal','pickOpt','addW','tickCorr','sendLog','dlLog'].map(k=>[k,(...a)=>athCalls.push([k,...a])])),aRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(template.split('// Explicit athlete execution commands:')[1].split('/* ================= calculations ================= */')[0].replace(/^ never interpret attribute values as JavaScript\.\n/,''),ath);
+vm.runInContext('gfInstallAthleteBindings(aRoot);gfInstallAthleteBindings(aRoot)',ath);
+assert.equal(athEvents.click.length,1);
+function athSend(type,action,id,i,field,value){const el={dataset:{gfAthlete:action,gfId:id,gfI:i,gfField:field},value};el.closest=()=>el;for(const fn of athEvents[type])fn({type,target:el})}
+athSend('input','set-value',"id'quoted",'1','w','25');assert.deepEqual(athCalls.pop(),['setVal',"id'quoted",1,'w','25']);
+athSend('click','tick',"id'quoted",'0');assert.deepEqual(athCalls.pop(),['tick',"id'quoted",0]);
+athSend('click','wod-rx','wod');assert.deepEqual(athCalls.pop(),['wodRx','wod']);
+athSend('click','rpe',undefined,'10');assert.deepEqual(athCalls.pop(),['rpe',10]);
+athSend('click','finish');assert.deepEqual(athCalls.pop(),['finish']);
+for(const i of ['-1','2','01','1e0',''])athSend('click','tick',"id'quoted",i);
+athSend('click','tick','__proto__','0');athSend('click','tick','unknown','0');athSend('input','set-value','wod','0','d','true');athSend('click','wod-rx',"id'quoted");athSend('click','rpe',undefined,'11');assert.equal(athCalls.length,0);
+ath.UI.sTab='diet';athSend('click','tick-meal',undefined,'0');assert.deepEqual(athCalls.pop(),['tickMeal',0]);athSend('change','pick-option',undefined,'0',undefined,'1');assert.deepEqual(athCalls.pop(),['pickOpt',0,'1']);athSend('change','pick-option',undefined,'0',undefined,'2');assert.equal(athCalls.length,0);
+ath.UI.sTab='me';athSend('click','add-weight');assert.deepEqual(athCalls.pop(),['addW']);ath.UI.meSub='more';athSend('click','tick-correction',undefined,'0');assert.deepEqual(athCalls.pop(),['tickCorr',0]);athSend('click','send-log');assert.deepEqual(athCalls.pop(),['sendLog']);ath.DB.role='coach';athSend('click','download-log');assert.equal(athCalls.length,0);
+assert.doesNotMatch(template + fs.readFileSync(path.join(root,'train-x.js'),'utf8'), /on(?:click|input|change)="A\.(?:setVal|tick|wodRx|rpe|finish|shift|tickMeal|pickOpt|addW|tickCorr|sendLog|dlLog)\(/);
+console.log('PASS: athlete execution callbacks, nutrition controls, invalid IDs/indexes and role');

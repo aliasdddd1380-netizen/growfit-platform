@@ -190,7 +190,7 @@ function bizTop(c){
  const cons=!f?'':cs?`<div class="kv"><span>رضایت‌نامه</span><b style="color:var(--ok)">✓ ${jdate(itIso(new Date(cs.ts||f.created)))}</b></div>${y.length?`<p style="color:var(--or);margin:6px 0 0;font-size:14px">⚠ ${fa(y.length)} پاسخ «بله» در غربالگری سلامت. قبل از شروع، نظر پزشک را بگیر.</p>`:'<div class="kv"><span>غربالگری سلامت</span><b>همه «خیر»</b></div>'}`:`<div class="kv"><span>رضایت‌نامه</span><b style="color:var(--or)">ندارد</b></div><p class="mut sm" style="margin:6px 0 0">فرم قدیمی است؛ از شاگرد بخواه فرم جدید را پر کند.</p>`;
  const r=finCalc(c);
  return `<div class="card"><div class="rowb"><h3 style="margin:0">وضعیت</h3><button class="btn sm" onclick="go({ctab:'fin'})">مالی</button></div>${r&&(r.base||r.paid)?`<div class="wrap" style="margin-top:6px">${finChip(c)}</div>`:'<p class="mut sm" style="margin-top:6px">قیمت و پرداخت هنوز ثبت نشده.</p>'}${cons}</div>
- <div class="card"><h3>یادداشت خصوصی مربی</h3>${area('c.coachNote',c.coachNote||'','فقط برای خودت؛ در فایل شاگرد فرستاده نمی‌شود')}${fld('تاریخ پیگیری بعدی',`<input type="date" value="${esc(c.follow||'')}" onchange="A.follow(this.value)">`)}</div>`;
+ <div class="card"><h3>یادداشت خصوصی مربی</h3>${area('c.coachNote',c.coachNote||'','فقط برای خودت؛ در فایل شاگرد فرستاده نمی‌شود')}${fld('تاریخ پیگیری بعدی',`<input type="date" value="${esc(c.follow||'')}" data-gf-common="follow">`)}</div>`;
 }
 A.follow=v=>{const c=C();c.follow=dOk(v);save()};
 /* ---------- templates ---------- */
@@ -199,9 +199,9 @@ function tplBar(c){
  if(!c.plan){
   const sp=c.sport||'body',L=T.filter(t=>t.sport===sp);
   if(!L.length)return T.length?`<div class="card"><p class="mut sm">قالبی برای این رشته نداری (${T.length} قالب برای رشته‌های دیگر).</p></div>`:'';
-  return `<div class="card"><h3>ساخت از قالب</h3>${fld('قالب',`<select id="tplSel">${L.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`)}<button class="btn pri" style="margin:0" onclick="A.tplUse()">استفاده از قالب</button></div>`;
+  return `<div class="card"><h3>ساخت از قالب</h3>${fld('قالب',`<select id="tplSel">${L.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`)}<button class="btn pri" style="margin:0" data-gf-common="template-use">استفاده از قالب</button></div>`;
  }
- return `<div class="card"><h3>ذخیره به‌عنوان قالب</h3><p class="mut sm" style="margin-bottom:8px">برنامهٔ تمرین (و تغذیه و اصلاحی، اگر پر باشند) بدون اطلاعات شخصی ذخیره می‌شود تا برای شاگرد بعدی استفاده کنی.</p><div class="g2" style="align-items:end">${fld('نام قالب',`<input id="tplName" value="${esc(c.plan.title||'')}">`)}<button class="btn sm" style="margin:0 0 14px" onclick="A.tplSave()">ذخیره قالب</button></div></div>`;
+ return `<div class="card"><h3>ذخیره به‌عنوان قالب</h3><p class="mut sm" style="margin-bottom:8px">برنامهٔ تمرین (و تغذیه و اصلاحی، اگر پر باشند) بدون اطلاعات شخصی ذخیره می‌شود تا برای شاگرد بعدی استفاده کنی.</p><div class="g2" style="align-items:end">${fld('نام قالب',`<input id="tplName" value="${esc(c.plan.title||'')}">`)}<button class="btn sm" style="margin:0 0 14px" data-gf-common="template-save">ذخیره قالب</button></div></div>`;
 }
 A.tplSave=()=>{
  const c=C();if(!c||!c.plan)return;const name=itStr(($('#tplName')||{}).value,60)||c.plan.title||'قالب';
@@ -276,7 +276,7 @@ function bizView(){
   <div class="card"><h3>اطلاعات پرداخت (برای فاکتور)</h3><p class="mut sm" style="margin-bottom:8px">فقط روی همین گوشی می‌ماند و در متن فاکتور می‌آید. به شاگردان خودکار فرستاده نمی‌شود.</p>${fld('شمارهٔ کارت',`<input dir="ltr" style="text-align:right" inputmode="numeric" value="${esc(B.card)}" maxlength="19" onchange="A.bset('card',this.value)">`)}${fld('به نام',`<input value="${esc(B.holder)}" onchange="A.bset('holder',this.value)">`)}${fld('واحد پول',`<select onchange="A.bset('cur',this.value)"><option value="تومان"${B.cur==='تومان'?' selected':''}>تومان</option><option value="ریال"${B.cur==='ریال'?' selected':''}>ریال</option></select>`)}</div>
   <div class="card"><h3>پلن‌ها و قیمت‌ها</h3><p class="mut sm" style="margin-bottom:8px">پلن‌هایی که قیمت دارند، در لینک فرم هم می‌آیند تا شاگرد پلن دلخواهش را انتخاب کند. (اگر آدرس فرم را عوض کنی یا پلن را ویرایش کنی، لینک و QR جدید را دوباره بفرست.)</p>${pkRows}<button class="btn pri" style="margin:0" onclick="A.pkAdd()">+ پلن جدید</button></div>
   <div class="card"><h3>کدهای تخفیف</h3>${cdRows}<button class="btn pri" style="margin:0" onclick="A.cdAdd()">+ کد تخفیف جدید</button></div>
-  <div class="card"><h3>قالب‌های برنامه</h3>${tpl}</div></div>`,'',"go({screen:null})");
+  <div class="card"><h3>قالب‌های برنامه</h3>${tpl}</div></div>`,'',"home");
 }
 function bizSettingsCard(){return `<div class="card"><h3>مالی، کلاس‌ها و قالب‌ها</h3><button class="btn" style="margin:0 0 8px" onclick="go({screen:'biz'})">پلن‌ها، تخفیف‌ها و درآمد</button><button class="btn" style="margin:0" onclick="go({screen:'classes',clid:null,csid:null})">کلاس‌های گروهی</button></div>`}
 A.bset=(k,v)=>{const B=biz();if(k==='card')B.card=String(itEn(v)).replace(/\D/g,'').slice(0,16);else if(k==='holder')B.holder=itStr(v,60);else if(k==='cur')B.cur=v==='ریال'?'ریال':'تومان';save();render()};

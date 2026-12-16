@@ -91,7 +91,7 @@ function pformView(){
  return shell('فرم '+esc(f.a.name),jdate(f.d),`<div class="pad"><div class="card">${formDetail(f)}</div>
   <button class="btn pri" onclick="A.itCreate('${f.id}')">ساخت پروفایل شاگرد جدید</button>
   ${DB.clients.length?`<div class="card"><h3>افزودن به شاگرد موجود</h3>${sm?`<p class="mut sm" style="margin-bottom:8px">پیشنهاد: ${esc(sm.name||'بدون نام')}</p>`:''}<select id="itTarget">${DB.clients.map(c=>`<option value="${c.id}"${sm&&sm.id===c.id?' selected':''}>${esc(c.name||'بدون نام')}</option>`).join('')}</select><button class="btn" style="margin:10px 0 0" onclick="A.itAttach('${f.id}',$('#itTarget').value)">افزودن به این شاگرد</button></div>`:''}
-  <button class="btn danger" onclick="A.itDelPending('${f.id}')">حذف فرم</button></div>`,'',"go({screen:null,pfid:null})");
+  <button class="btn danger" onclick="A.itDelPending('${f.id}')">حذف فرم</button></div>`,'',"pending");
 }
 /* ---- per-student forms tab ---- */
 function formsTab(c){
@@ -125,7 +125,7 @@ function formLinkView(){
  return shell('لینک و QR فرم','برای شاگردان دور',`<div class="pad">
   <div class="card"><h3>آدرس صفحهٔ فرم</h3><p class="mut sm" style="margin-bottom:8px">فایل <b dir="ltr">form.html</b> را کنار برنامه روی GitHub Pages بگذار و آدرس کاملش را اینجا بنویس. مثلاً <span dir="ltr">https://yourname.github.io/growfit/form.html</span></p>${f('آدرس','url','https://...',1)}</div>
   <div class="card"><h3>اطلاعات تو (اختیاری)</h3><p class="mut sm" style="margin-bottom:8px">اینها داخل لینک می‌رود تا بعد از پر کردن فرم، دکمهٔ باز کردن چت تو در واتساپ و تلگرام دیده شود.</p>${f('نام تو','n','مثلاً امیر')}${f('شماره موبایل','p','09...',1)}<div class="g3">${f('یوزرنیم تلگرام','tg','بدون @',1)}${f('یوزرنیم ایتا','ei','بدون @',1)}${f('یوزرنیم بله','bl','بدون @',1)}</div></div>
-  ${link?`<div class="card" style="text-align:center"><h3>QR فرم</h3><div class="qrbox">${qr}</div><p class="mut sm" style="margin:8px 0" dir="ltr">${esc(link)}</p><div class="g2"><button class="btn pri sm" style="width:100%" onclick="A.fcopy()">کپی لینک</button><button class="btn sm" style="width:100%" onclick="A.fshare()">ارسال لینک</button></div><button class="btn sm" style="width:100%;margin-top:8px" onclick="A.fqr()">ذخیرهٔ تصویر QR (برای پوستر یا استوری)</button><p class="mut sm" style="margin-top:8px">هر کسی این QR را با دوربین گوشی اسکن کند، مستقیم فرم را باز می‌کند.</p></div>`:'<div class="empty sm">آدرس را که بنویسی، QR اینجا ساخته می‌شود.</div>'}</div>`,'',"go({screen:null})");
+  ${link?`<div class="card" style="text-align:center"><h3>QR فرم</h3><div class="qrbox">${qr}</div><p class="mut sm" style="margin:8px 0" dir="ltr">${esc(link)}</p><div class="g2"><button class="btn pri sm" style="width:100%" onclick="A.fcopy()">کپی لینک</button><button class="btn sm" style="width:100%" onclick="A.fshare()">ارسال لینک</button></div><button class="btn sm" style="width:100%;margin-top:8px" onclick="A.fqr()">ذخیرهٔ تصویر QR (برای پوستر یا استوری)</button><p class="mut sm" style="margin-top:8px">هر کسی این QR را با دوربین گوشی اسکن کند، مستقیم فرم را باز می‌کند.</p></div>`:'<div class="empty sm">آدرس را که بنویسی، QR اینجا ساخته می‌شود.</div>'}</div>`,'',"home");
 }
 /* ---- actions ---- */
 A.fcfg=(k,v)=>{const g=formCfg();g[k]=String(v||'').trim().slice(0,300);save();render()};

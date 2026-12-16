@@ -308,7 +308,7 @@ function liveView(){
  return shell('تمرین زنده و تایمر','برنامه‌های تایمردار؛ تاباتا، سیرکوئیت، EMOM، AMRAP',`<div class="pad">
   <div class="card"><h3>تایمر سریع</h3><div class="wrap"><button class="btn sm" onclick="A.lvQuick('tab')">تاباتا</button><button class="btn sm" onclick="A.lvQuick('emom')">EMOM</button><button class="btn sm" onclick="A.lvQuick('amrap')">AMRAP</button><button class="btn sm" onclick="A.lvQuick('ft')">For Time</button></div><p class="mut sm">بدون ذخیره، همین الان اجرا می‌شود.</p></div>
   ${co?`<div class="card"><h3>ساخت برنامهٔ جدید</h3><div class="wrap">${Object.keys(LV_PRE).map(k=>`<button class="btn sm" onclick="A.lvNew('${k}')">${LV_PRE[k].n}</button>`).join('')}</div><p class="mut sm">یک الگو را انتخاب کن و حرکت‌ها، زمان‌ها، عکس و ویدیو را خودت بنویس. می‌توانی روی صفحهٔ بزرگ باشگاه نشان بدهی؛ با بوق شروع و پایان.</p></div>`:''}
-  ${L.length?L.map(p=>lvCard(p,co)).join(''):`<div class="empty">${co?'هنوز برنامه‌ای نساخته‌ای.':'مربی هنوز برنامهٔ زنده‌ای نفرستاده است.'}</div>`}</div>`,'',"go({screen:null})");
+  ${L.length?L.map(p=>lvCard(p,co)).join(''):`<div class="empty">${co?'هنوز برنامه‌ای نساخته‌ای.':'مربی هنوز برنامهٔ زنده‌ای نفرستاده است.'}</div>`}</div>`,'',"home");
 }
 function liveEditView(){
  const p=lvList().find(x=>x.id===UI.lvid);if(!p){UI.screen='live';return liveView()}
@@ -329,7 +329,7 @@ function liveEditView(){
   <h3 style="margin:8px 0">${p.mode==='int'?'ایستگاه‌ها':'حرکت‌ها'}</h3>${st}<button class="btn" onclick="A.lvStAdd()">+ حرکت جدید</button>
   <div class="g2"><button class="btn pri" onclick="A.lvPlay('${p.id}',false)">▶ اجرا</button><button class="btn" onclick="A.lvPlay('${p.id}',true)">📺 صفحهٔ بزرگ</button></div>
   ${cl.length?`<div class="card"><h3>اختصاص به شاگردان</h3><p class="mut sm" style="margin-bottom:6px">برنامه همراه فایل برنامهٔ شاگرد فرستاده می‌شود و داخل اپ او پیدا می‌شود.</p>${cl.map(c=>`<label class="sw2" style="margin:4px 0"><input type="checkbox" ${(c.liveIds||[]).indexOf(p.id)>=0?'checked':''} onchange="A.lvAssign('${c.id}','${p.id}',this.checked)"><span>${esc(c.name)}</span></label>`).join('')}</div>`:''}
-  <input type="file" id="lvmed" hidden></div>`,'',"go({screen:'live'})");
+  <input type="file" id="lvmed" hidden></div>`,'',"live");
 }
 const lvCur=()=>lvList().find(x=>x.id===UI.lvid);
 A.lvNew=k=>{const t=LV_PRE[k],p=cleanLive(Object.assign(clone(t),{id:uid(),name:t.n}));lvList().push(p);save();UI.lvid=p.id;go({screen:'livee'})};

@@ -118,3 +118,33 @@ ath.UI.sTab='diet';athSend('click','tick-meal',undefined,'0');assert.deepEqual(a
 ath.UI.sTab='me';athSend('click','add-weight');assert.deepEqual(athCalls.pop(),['addW']);ath.UI.meSub='more';athSend('click','tick-correction',undefined,'0');assert.deepEqual(athCalls.pop(),['tickCorr',0]);athSend('click','send-log');assert.deepEqual(athCalls.pop(),['sendLog']);ath.DB.role='coach';athSend('click','download-log');assert.equal(athCalls.length,0);
 assert.doesNotMatch(template + fs.readFileSync(path.join(root,'train-x.js'),'utf8'), /on(?:click|input|change)="A\.(?:setVal|tick|wodRx|rpe|finish|shift|tickMeal|pickOpt|addW|tickCorr|sendLog|dlLog)\(/);
 console.log('PASS: athlete execution callbacks, nutrition controls, invalid IDs/indexes and role');
+
+// Explicit common commands and energy panel controls exercise the installed callbacks.
+const commonEvents={},commonCalls=[];
+const commonRoot={addEventListener(t,f){(commonEvents[t] ||= []).push(f)},contains:()=>true};
+const commonClient={plan:{weeks:[[{ex:[{}]}]]}};
+const commonCtx=vm.createContext({DB:{role:'coach'},UI:{screen:null,ctab:'profile',w:0,d:0},C:()=>commonClient,S:()=>({plan:commonClient.plan}),ANOMN:['a','b'],go:o=>commonCalls.push(['go',JSON.parse(JSON.stringify(o))]),pickFile:()=>commonCalls.push(['pick']),studioLibraryFilter:()=>commonCalls.push(['filter']),A:Object.assign(Object.fromEntries(['backup','changePin','switchRole','reset','install','togAnom','delClient','follow','setEnergyAccountingBasis','setEnergyAccountingPolicy','tplUse','tplSave','clClose','csClose','panelEnergyChoice','panelEnergyDuration','panelEnergyExtra','panelEnergyConfirmSuggestion'].map(k=>[k,(...a)=>commonCalls.push([k,...a])])),{exerciseEnergy:{panelBlocks:()=>[{}]}}),commonRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(template.split('// Common dashboard actions:')[1].split('/* ================= calculations ================= */')[0].replace(/^ explicit commands, no evaluated strings\.\n/,''),commonCtx);
+vm.runInContext('gfInstallCommonBindings(commonRoot);gfInstallCommonBindings(commonRoot);gfInstallEnergyBindings(commonRoot);gfInstallEnergyBindings(commonRoot)',commonCtx);
+assert.equal(commonEvents.click.length,2);assert.equal(commonEvents.toggle.length,1);
+function commonSend(type,dataset,props={}){const el={dataset,...props};el.closest=selector=>selector.includes('data-gf-common')?(dataset.gfCommon||dataset.gfBack?el:null):(dataset.gfEnergy?el:null);for(const f of commonEvents[type])f({type,target:el});}
+commonSend('click',{gfCommon:'anomaly',gfI:'1'});assert.deepEqual(commonCalls.pop(),['togAnom',1]);
+for(const i of ['-1','2','01','1e0','__proto__',''])commonSend('click',{gfCommon:'anomaly',gfI:i});
+commonSend('change',{gfCommon:'follow'},{value:'2026-12-20'});assert.deepEqual(commonCalls.pop(),['follow','2026-12-20']);
+commonSend('click',{gfBack:'client'});assert.deepEqual(commonCalls.pop(),['go',{cid:null}]);
+commonSend('click',{gfCommon:'reset'});assert.equal(commonCalls.length,0);
+commonCtx.UI.ctab='diet';commonSend('change',{gfCommon:'energy-basis'},{value:'excludes_structured_training'});assert.deepEqual(commonCalls.pop(),['setEnergyAccountingBasis','excludes_structured_training']);
+commonSend('change',{gfCommon:'energy-policy'},{value:'__proto__'});assert.equal(commonCalls.length,0);
+commonCtx.UI.ctab='plan';commonSend('input',{gfCommon:'library-search'},{id:'studio-lib-q'});assert.deepEqual(commonCalls.pop(),['filter']);
+commonSend('click',{gfCommon:'template-save'});assert.deepEqual(commonCalls.pop(),['tplSave']);
+commonSend('change',{gfEnergy:'choice',gfRole:'coach',gfI:'0'},{value:'resistance:02050'});assert.deepEqual(commonCalls.pop(),['panelEnergyChoice',0,'resistance:02050',true]);
+commonSend('change',{gfEnergy:'duration',gfRole:'coach',gfI:'0'},{value:'02:00'});assert.deepEqual(commonCalls.pop(),['panelEnergyDuration',0,'02:00']);
+commonSend('toggle',{gfEnergy:'details',gfRole:'coach'},{tagName:'DETAILS',open:true});assert.equal(commonCtx.UI.energyCoachOpen,true);
+for(const i of ['-1','1','01','1e0','__proto__',''])commonSend('change',{gfEnergy:'choice',gfRole:'coach',gfI:i},{value:'x'});
+commonSend('change',{gfEnergy:'extra',gfRole:'coach',gfI:'0',gfField:'__proto__'},{value:'x'});assert.equal(commonCalls.length,0);
+commonCtx.DB.role='student';commonCtx.UI.sTab='train';commonSend('change',{gfEnergy:'choice',gfRole:'coach',gfI:'0'},{value:'x'});commonSend('click',{gfCommon:'delete-client'});assert.equal(commonCalls.length,0);
+commonSend('change',{gfEnergy:'extra',gfRole:'student',gfI:'0',gfField:'steadyVerified'},{type:'checkbox',checked:true});assert.deepEqual(commonCalls.pop(),['panelEnergyExtra',0,'steadyVerified',true,false]);
+commonSend('click',{gfEnergy:'confirm',gfRole:'student',gfI:'0'});assert.deepEqual(commonCalls.pop(),['panelEnergyConfirmSuggestion',0]);
+commonCtx.UI.screen='settings';commonSend('click',{gfCommon:'backup'});assert.deepEqual(commonCalls.pop(),['backup']);commonSend('click',{gfCommon:'pick-file'});assert.deepEqual(commonCalls.pop(),['pick']);commonSend('click',{gfCommon:'change-pin'});assert.equal(commonCalls.length,0);
+assert.doesNotMatch(template,/on(?:click|change|toggle)="(?:\$\{back\}|A\.(?:panelEnergyChoice|panelEnergyExtra|panelEnergyDuration|panelEnergyConfirmSuggestion|togAnom|setEnergyAccountingBasis|setEnergyAccountingPolicy)\(|UI\.energy(?:Coach|Student)Open=)/);
+console.log('PASS: common navigation, profile, settings and energy panel callbacks; invalid roles, commands and indexes rejected');

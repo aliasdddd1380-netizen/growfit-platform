@@ -596,7 +596,7 @@ function nutritionEnergyCard(s,date,m){
 }
 function coachEnergyAccountingCard(c){
  const a=energyAccountingFor(c),basis=a.tdeeBasis,policy=a.exerciseEnergyPolicy;
- return `<div class="card"><h3>مبنای انرژی تمرین در تغذیه</h3><p class="mut sm">در بعضی پرونده‌ها سطح فعالیت از فرم اولیه «بدون احتساب ورزش» آمده و در پروفایل‌های قدیمی مربی به شکل «روزهای تمرین در هفته» انتخاب شده است. بنابراین مبنای TDEE را دستی مشخص کن؛ GrowFit آن را حدس نمی‌زند.</p><label>آیا TDEE فعلی تمرین‌های برنامه‌ریزی‌شده را شامل می‌شود؟</label><select onchange="A.setEnergyAccountingBasis(this.value)"><option value="unknown"${basis==='unknown'?' selected':''}>مشخص نیست (پیش‌فرض امن؛ بدون افزودن)</option><option value="includes_structured_training"${basis==='includes_structured_training'?' selected':''}>بله، تمرین را شامل می‌شود</option><option value="excludes_structured_training"${basis==='excludes_structured_training'?' selected':''}>خیر، تمرین را شامل نمی‌شود</option></select><label style="margin-top:10px">نحوه استفاده از انرژی تمرین</label><select onchange="A.setEnergyAccountingPolicy(this.value)" ${basis==='excludes_structured_training'?'':'disabled'}><option value="not_configured"${policy==='not_configured'?' selected':''}>تنظیم نشده</option><option value="do_not_add"${policy==='do_not_add'?' selected':''}>به بودجه غذایی اضافه نشود</option><option value="add_net"${policy==='add_net'?' selected':''}>فقط با تأیید دستی شاگرد، خالص همان جلسه اضافه شود</option></select><p class="mut sm">افزودن خودکار همیشه خاموش است. جلسه ناقص، برنامه پیشنهادی مربی یا تخمین فاقد پوشش کامل قابل اعمال نیست.</p></div>`;
+ return `<div class="card"><h3>مبنای انرژی تمرین در تغذیه</h3><p class="mut sm">در بعضی پرونده‌ها سطح فعالیت از فرم اولیه «بدون احتساب ورزش» آمده و در پروفایل‌های قدیمی مربی به شکل «روزهای تمرین در هفته» انتخاب شده است. بنابراین مبنای TDEE را دستی مشخص کن؛ GrowFit آن را حدس نمی‌زند.</p><label>آیا TDEE فعلی تمرین‌های برنامه‌ریزی‌شده را شامل می‌شود؟</label><select data-gf-common="energy-basis"><option value="unknown"${basis==='unknown'?' selected':''}>مشخص نیست (پیش‌فرض امن؛ بدون افزودن)</option><option value="includes_structured_training"${basis==='includes_structured_training'?' selected':''}>بله، تمرین را شامل می‌شود</option><option value="excludes_structured_training"${basis==='excludes_structured_training'?' selected':''}>خیر، تمرین را شامل نمی‌شود</option></select><label style="margin-top:10px">نحوه استفاده از انرژی تمرین</label><select data-gf-common="energy-policy" ${basis==='excludes_structured_training'?'':'disabled'}><option value="not_configured"${policy==='not_configured'?' selected':''}>تنظیم نشده</option><option value="do_not_add"${policy==='do_not_add'?' selected':''}>به بودجه غذایی اضافه نشود</option><option value="add_net"${policy==='add_net'?' selected':''}>فقط با تأیید دستی شاگرد، خالص همان جلسه اضافه شود</option></select><p class="mut sm">افزودن خودکار همیشه خاموش است. جلسه ناقص، برنامه پیشنهادی مربی یا تخمین فاقد پوشش کامل قابل اعمال نیست.</p></div>`;
 }
 
 /* ================= storage ================= *//* ================= storage ================= */
@@ -751,6 +751,86 @@ function gfInstallAthleteBindings(root){
  for(const type of ['click','change','input'])root.addEventListener(type,dispatch);
 }
 
+// Common dashboard actions: explicit commands, no evaluated strings.
+const gfCommonRoots=new WeakSet();
+function gfInstallCommonBindings(root){
+ if(!root||gfCommonRoots.has(root))return;
+ gfCommonRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-common],[data-gf-back]');
+  if(!el||!root.contains(el)||el.disabled)return;
+  const coach=DB.role==='coach', student=DB.role==='student';if(!coach&&!student)return;
+  const action=el.dataset.gfCommon, back=el.dataset.gfBack;
+  const c=coach?C():null, profile=coach&&!UI.screen&&UI.ctab==='profile'&&!!c, plan=coach&&!UI.screen&&UI.ctab==='plan'&&!!c;
+  if(event.type==='click'&&back){
+   switch(back){
+    case 'client': if(coach&&!UI.screen&&c)go({cid:null});break;
+    case 'home': if(UI.screen)go({screen:null});break;
+    case 'pending': if(coach&&UI.screen==='pform')go({screen:null,pfid:null});break;
+    case 'classes': if(coach&&UI.screen==='classes')go({screen:null,clid:null,csid:null});break;
+    case 'class': if(coach&&UI.screen==='classes'&&UI.clid&&!UI.csid)A.clClose();break;
+    case 'session': if(coach&&UI.screen==='classes'&&UI.csid)A.csClose();break;
+    case 'live': if(coach&&UI.screen==='live')go({screen:'live'});break;
+   }return;
+  }
+  if(action==='library-search'&&plan&&((event.type==='input'&&el.id==='studio-lib-q')||(event.type==='change'&&el.id==='studio-lib-m'))){studioLibraryFilter();return}
+  if(event.type==='change'){
+   if(profile&&action==='follow'&&typeof el.value==='string')A.follow(el.value);
+   if(coach&&!UI.screen&&UI.ctab==='diet'&&c&&action==='energy-basis'&&['unknown','includes_structured_training','excludes_structured_training'].includes(el.value))A.setEnergyAccountingBasis(el.value);
+   if(coach&&!UI.screen&&UI.ctab==='diet'&&c&&action==='energy-policy'&&['add_net','do_not_add'].includes(el.value))A.setEnergyAccountingPolicy(el.value);
+   return;
+  }
+  if(event.type!=='click')return;
+  switch(action){
+   case 'backup': if(UI.screen==='settings'||(coach&&!UI.screen&&!c))A.backup();break;
+   case 'pick-file': if(UI.screen==='settings'||(coach&&!UI.screen&&(!c||UI.ctab==='rep'))||(student&&!UI.screen&&(!S().plan||UI.sTab==='me')))pickFile();break;
+   case 'change-pin': if(coach&&UI.screen==='settings')A.changePin();break;
+   case 'switch-role': if(coach&&UI.screen==='settings')A.switchRole();break;
+   case 'reset': if(UI.screen==='settings')A.reset();break;
+   case 'install': if(UI.screen==='settings')A.install();break;
+   case 'anomaly': if(profile&&/^(0|[1-9][0-9]*)$/.test(el.dataset.gfI||'')&&Number(el.dataset.gfI)<ANOMN.length)A.togAnom(Number(el.dataset.gfI));break;
+   case 'delete-client': if(profile)A.delClient();break;
+   case 'template-use': if(plan&&!c.plan)A.tplUse();break;
+   case 'template-save': if(plan&&c.plan)A.tplSave();break;
+  }
+ }
+ for(const type of ['click','input','change'])root.addEventListener(type,dispatch);
+}
+
+// Energy panel choices retain their original calculation functions and role checks.
+const gfEnergyRoots=new WeakSet();
+function gfInstallEnergyBindings(root){
+ if(!root||gfEnergyRoots.has(root))return;
+ gfEnergyRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-energy]');
+  if(!el||!root.contains(el)||el.disabled||UI.screen)return;
+  const coach=DB.role==='coach',student=DB.role==='student';
+  if(!(coach&&UI.ctab==='plan')&&!(student&&UI.sTab==='train'))return;
+  const c=coach?C():S(),day=c?.plan?.weeks?.[UI.w]?.[UI.d];if(!day||!A.exerciseEnergy)return;
+  if(el.dataset.gfRole!==(coach?'coach':'student'))return;
+  const action=el.dataset.gfEnergy;
+  if(action==='details'&&event.type==='toggle'&&el.tagName==='DETAILS'){
+   if(coach)UI.energyCoachOpen=el.open;else UI.energyStudentOpen=el.open;return;
+  }
+  const blocks=A.exerciseEnergy.panelBlocks(day),raw=el.dataset.gfI;
+  if(!/^(0|[1-9][0-9]*)$/.test(raw||'')||!Number.isSafeInteger(Number(raw))||Number(raw)>=blocks.length)return;
+  const i=Number(raw);
+  if(event.type==='change'){
+   if(action==='choice'&&typeof el.value==='string')A.panelEnergyChoice(i,el.value,coach);
+   if(action==='duration'&&coach&&typeof el.value==='string')A.panelEnergyDuration(i,el.value);
+   if(action==='extra'){
+    const field=el.dataset.gfField;
+    if(field==='steadyVerified'&&student&&el.type==='checkbox')A.panelEnergyExtra(i,field,el.checked,false);
+    else if((coach?['recoveryChoice','recoveryDurationSeconds']:['recoveryChoice','powerWatts','cadenceRpm','speedKph','gradePercent']).includes(field)&&typeof el.value==='string')A.panelEnergyExtra(i,field,el.value,coach);
+   }
+  }
+  if(event.type==='click'&&action==='confirm'&&student)A.panelEnergyConfirmSuggestion(i);
+ }
+ for(const type of ['click','change'])root.addEventListener(type,dispatch);
+ root.addEventListener('toggle',dispatch,true);
+}
+
 /* ================= calculations ================= */
 function metrics(p){
  const w=num(p.weight),h=num(p.height),a=num(p.age);if(!w||!h||!a)return null;
@@ -861,7 +941,7 @@ const fld=(l,h)=>`<div class="f"><label>${l}</label>${h}</div>`;
 const inp=(p,v,o={})=>`<input data-p="${p}"${o.n?' data-n="1" inputmode="decimal"':''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.list?' list="lib"':''}${o.cls?` class="${o.cls}"`:''}${o.r?' data-r="1" data-gf-bind="change"':' data-gf-bind="input"'}${o.ex?' '+o.ex:''} value="${esc(v)}">`;
 const sel=(p,v,opts,r)=>`<select data-p="${p}"${r?' data-r="1"':''} data-gf-bind="change">${opts.map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
 const area=(p,v,ph)=>`<textarea data-p="${p}" rows="2" placeholder="${esc(ph||'')}" data-gf-bind="input">${esc(v)}</textarea>`;
-const shell=(t,sub,body,nav,back,cls)=>`<header class="top${cls?' '+cls:''}">${back?`<button class="ic" onclick="${back}" aria-label="بازگشت">→</button>`:`<span class="mk">${MARK}</span>`}<div class="tt"><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><button class="ic" ${gfNavAttr({screen:'settings'})}  aria-label="تنظیمات">⚙</button></header>${body}${nav||''}`;
+const shell=(t,sub,body,nav,back,cls)=>`<header class="top${cls?' '+cls:''}">${back?`<button class="ic" data-gf-back="${esc(back)}" aria-label="بازگشت">→</button>`:`<span class="mk">${MARK}</span>`}<div class="tt"><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><button class="ic" ${gfNavAttr({screen:'settings'})}  aria-label="تنظیمات">⚙</button></header>${body}${nav||''}`;
 function toast(m){const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',2400)}
 const go=o=>{Object.assign(UI,o);render(false);scrollTo(0,0)};
 function render(keep=true){
@@ -923,26 +1003,26 @@ const WORD='<span style="font-weight:300">Grow</span><b style="font-weight:800">
 function settingsView(){
  const coach=DB.role==='coach';
  return `<header class="top"><button class="ic" ${gfNavAttr({screen:null})}  aria-label="بازگشت">→</button><div class="tt"><h1>تنظیمات</h1></div></header><div class="pad">
- <div class="card"><h3>پشتیبان‌گیری</h3><p class="mut sm" style="margin-bottom:10px">همه اطلاعات فقط روی همین گوشی ذخیره می‌شود. قبل از عوض کردن گوشی یا پاک کردن اطلاعات مرورگر پشتیبان بگیر.</p><button class="btn" onclick="A.backup()">ذخیره فایل پشتیبان</button><button class="btn" onclick="pickFile()">بازیابی از فایل پشتیبان</button></div>
+ <div class="card"><h3>پشتیبان‌گیری</h3><p class="mut sm" style="margin-bottom:10px">همه اطلاعات فقط روی همین گوشی ذخیره می‌شود. قبل از عوض کردن گوشی یا پاک کردن اطلاعات مرورگر پشتیبان بگیر.</p><button class="btn" data-gf-common="backup">ذخیره فایل پشتیبان</button><button class="btn" data-gf-common="pick-file">بازیابی از فایل پشتیبان</button></div>
  <div class="card"><h3>ارتباط سروری و پیام‌رسانی</h3><p class="mut sm">دعوت مربی و شاگرد، تنظیم مجوزها و گفت‌وگوی خصوصی آنلاین در این بخش قرار دارد.</p><a class="btn pri" style="display:inline-flex;text-decoration:none;align-items:center;justify-content:center" href="/athletes.html?role=${GF_ACCOUNT?GF_ACCOUNT.role:(BUILD==='student'?'student':'coach')}">باز کردن ارتباط‌ها و پیام‌ها</a></div>
  ${installCard()}
- ${coach?'<div class="card"><h3>رمز مربی</h3><button class="btn" style="margin:0" onclick="A.changePin()">تغییر رمز</button></div>':''}
- ${BUILD==='student'?'':'<div class="card"><h3>نقش</h3><button class="btn" style="margin:0" onclick="A.switchRole()">تغییر نقش (مربی یا شاگرد)</button></div>'}
- <div class="card"><button class="btn danger" style="margin:0" onclick="A.reset()">پاک کردن همه اطلاعات</button></div></div>`;
+ ${coach?'<div class="card"><h3>رمز مربی</h3><button class="btn" style="margin:0" data-gf-common="change-pin">تغییر رمز</button></div>':''}
+ ${BUILD==='student'?'':'<div class="card"><h3>نقش</h3><button class="btn" style="margin:0" data-gf-common="switch-role">تغییر نقش (مربی یا شاگرد)</button></div>'}
+ <div class="card"><button class="btn danger" style="margin:0" data-gf-common="reset">پاک کردن همه اطلاعات</button></div></div>`;
 }
 
 /* ================= coach ================= */
 function clientsView(){
  const n=DB.clients.length,nr=DB.clients.filter(c=>c.logs).length,np=DB.clients.filter(c=>c.plan).length;
  const tile=(b,l)=>`<div class="tile"><b>${fa(b)}</b><span>${l}</span></div>`;
- const list=DB.clients.map(c=>`<div class="card tap" onclick="A.open('${c.id}')"><div class="rowb"><div class="rowb" style="gap:12px;justify-content:flex-start"><div class="avatar">${esc((c.name||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(c.name||'بدون نام')}</b><div class="wrap" style="margin:2px 0 0"><span class="chip">${(SPORTS[c.sport||'body']||SPORTS.body).n}</span><span class="chip">${GOALS[c.goal]}</span><span class="chip">${c.plan?fa(c.plan.weeks.length)+' هفته برنامه':'بدون برنامه'}</span></div></div></div>${c.logs?'<span class="chip or">گزارش جدید</span>':''}</div></div>`).join('')||'<div class="empty">هنوز شاگردی نداری. اولین پروفایل را بساز.</div>';
- return shell('شاگردان',n?fa(n)+' نفر':'',`<div class="pad"><div class="t3">${tile(n,'شاگرد')}${tile(np,'برنامه فعال')}${tile(nr,'گزارش جدید')}</div>${list}<button class="btn pri" onclick="A.newClient()">+ شاگرد جدید</button><button class="btn" onclick="pickFile()">دریافت گزارش شاگرد</button></div>`);
+ const list=DB.clients.map(c=>`<div class="card tap" data-gf-open="${esc(c.id)}"><div class="rowb"><div class="rowb" style="gap:12px;justify-content:flex-start"><div class="avatar">${esc((c.name||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(c.name||'بدون نام')}</b><div class="wrap" style="margin:2px 0 0"><span class="chip">${(SPORTS[c.sport||'body']||SPORTS.body).n}</span><span class="chip">${GOALS[c.goal]}</span><span class="chip">${c.plan?fa(c.plan.weeks.length)+' هفته برنامه':'بدون برنامه'}</span></div></div></div>${c.logs?'<span class="chip or">گزارش جدید</span>':''}</div></div>`).join('')||'<div class="empty">هنوز شاگردی نداری. اولین پروفایل را بساز.</div>';
+ return shell('شاگردان',n?fa(n)+' نفر':'',`<div class="pad"><div class="t3">${tile(n,'شاگرد')}${tile(np,'برنامه فعال')}${tile(nr,'گزارش جدید')}</div>${list}<button class="btn pri" data-gf-command="new-client">+ شاگرد جدید</button><button class="btn" data-gf-common="pick-file">دریافت گزارش شاگرد</button></div>`);
 }
 const CT=[['profile','پروفایل'],['plan','تمرین'],['diet','تغذیه'],['corr','اصلاحی'],['rep','گزارش'],['send','ارسال']];
 function clientView(c){
  const strip=`<nav class="strip studio-client-tabs" aria-label="بخش‌های پرونده ورزشکار">${CT.map(([k,l])=>`<button class="tb ${UI.ctab===k?'on':''}" ${gfNavAttr({ctab:k})} >${l}</button>`).join('')}</nav>`;
  const body={profile:profileTab,plan:planTab,diet:dietTab,corr:corrTab,rep:repTab,send:sendTab}[UI.ctab](c);
- return shell(esc(c.name||'شاگرد جدید'),'',strip+`<div class="pad">${body}</div>`,'',"go({cid:null})");
+ return shell(esc(c.name||'شاگرد جدید'),'',strip+`<div class="pad">${body}</div>`,'',"client");
 }
 function metricsCard(m,p){
  const row=(l,v,u)=>`<div class="kv"><span>${l}</span><b>${v}<small>${u||''}</small></b></div>`;
@@ -956,8 +1036,8 @@ function profileTab(c){
  <div class="g2">${fld('دور کمر (cm)',inp('c.waist',c.waist,{n:1,r:1}))}${fld('دور باسن (cm)',inp('c.hip',c.hip,{n:1,r:1}))}</div>
  ${fld('سطح فعالیت',sel('c.activity',c.activity,ACTS,1))}${fld('هدف',sel('c.goal',c.goal,Object.keys(GOALS).map(k=>[k,GOALS[k]]),1))}${fld('ورزش یا رشته',sel('c.sport',c.sport||'body',Object.keys(SPORTS).map(k=>[k,SPORTS[k].n]),1))}</div>
  ${m?metricsCard(m,c):'<div class="empty sm">سن، قد و وزن را وارد کن تا BMI، BMR و ماکروها محاسبه شود.</div>'}
- <div class="card"><h3>ارزیابی وضعیت بدن</h3><p class="mut sm">غربالگری اولیه است؛ تشخیص قطعی با پزشک یا متخصص حرکات اصلاحی.</p><div class="wrap">${ANOMN.map((n,i)=>`<button class="tb ${c.anoms.includes(n)?'on':''}" onclick="A.togAnom(${i})">${n}</button>`).join('')}</div>${area('c.anomNote',c.anomNote,'یادداشت ارزیابی، مثلاً شانه راست پایین‌تر است')}</div>
- <button class="btn danger" onclick="A.delClient()">حذف شاگرد</button>`;
+ <div class="card"><h3>ارزیابی وضعیت بدن</h3><p class="mut sm">غربالگری اولیه است؛ تشخیص قطعی با پزشک یا متخصص حرکات اصلاحی.</p><div class="wrap">${ANOMN.map((n,i)=>`<button class="tb ${c.anoms.includes(n)?'on':''}" data-gf-common="anomaly" data-gf-i="${i}">${n}</button>`).join('')}</div>${area('c.anomNote',c.anomNote,'یادداشت ارزیابی، مثلاً شانه راست پایین‌تر است')}</div>
+ <button class="btn danger" data-gf-common="delete-client">حذف شاگرد</button>`;
 }
 function planTab(c){
  const p=c.plan,sp=SPORTS[c.sport||'body'];
@@ -1046,12 +1126,12 @@ function nutritionEnergyReport(c){
  return `<div class="card"><h3>تأیید انرژی تمرین در بودجه غذایی</h3><p class="mut sm">مبنای ثبت‌شده شاگرد: ${a.tdeeBasis==='excludes_structured_training'?'TDEE بدون تمرین برنامه‌ریزی‌شده':a.tdeeBasis==='includes_structured_training'?'TDEE شامل تمرین برنامه‌ریزی‌شده':'نامشخص'}؛ افزودن خودکار خاموش است.</p>${days.map(d=>`<div class="sep"></div><div class="rowb"><b>${esc(d.date)}</b><b>+${fa(Math.round(d.items.reduce((n,x)=>n+Number(x.netKcal||0),0)))} kcal</b></div><p class="mut sm">${fa(d.items.length)} جلسه با تأیید دستی ثبت شده است.</p>`).join('')||'<p class="mut sm">هنوز تأیید دستی برای افزودن انرژی تمرین ثبت نشده است.</p>'}</div>`;
 }
 function repTab(c){
- if(!c.logs||!c.plan)return `<div class="empty">هنوز گزارشی از این شاگرد نرسیده. وقتی فایل گزارش را فرستاد، آن را وارد کن.</div><button class="btn pri" onclick="pickFile()">وارد کردن فایل گزارش</button>`;
+ if(!c.logs||!c.plan)return `<div class="empty">هنوز گزارشی از این شاگرد نرسیده. وقتی فایل گزارش را فرستاد، آن را وارد کن.</div><button class="btn pri" data-gf-common="pick-file">وارد کردن فایل گزارش</button>`;
  const r=c.logs,w=adhWeek(r.dietLog||{},r.start,c.diet.meals);
  return `<p class="mut sm" style="margin-bottom:10px">آخرین گزارش: ${jdate(iso(new Date(r.at)))}</p>${energyPanelReport(c)}${nutritionEnergyReport(c)}${analyticsHTML(c.plan,r.logs)}
  <div class="card"><h3>وزن ثبت‌شده</h3>${line([{v:(r.weights||[]).map(x=>x.w),c:'#C6F432'}])}</div>
  <div class="card"><h3>رعایت برنامه غذایی (۷ روز اخیر)</h3><b style="font-size:20px">${w.avg==null?'—':'٪'+fa(Math.round(w.avg*100))}</b></div>
- <button class="btn" onclick="pickFile()">وارد کردن گزارش جدید</button>`;
+ <button class="btn" data-gf-common="pick-file">وارد کردن گزارش جدید</button>`;
 }
 function planPack(c){
  const pl=c.plan?clone(c.plan):null;
@@ -1126,9 +1206,9 @@ function homeView(){
  const q=h.ns?sessionSets(h.ns.w,h.ns.d):null;
  const banner=h.ns?`<div class="banner" ${gfNavAttr({sTab:'train',w:h.ns.w,d:h.ns.d})} ><div><span>جلسه بعدی</span><b>${esc(p.days[h.ns.d])}</b><span>هفته ${fa(h.ns.w+1)}، ${fa(q.n)} حرکت، ${fa(q.tot)} ست</span></div><button class="go">شروع تمرین</button></div>`:`<div class="banner"><div><b>همه جلسه‌ها انجام شد</b><span>گزارشت را برای مربی بفرست</span></div></div>`;
  const kt=h.m?Math.round(h.m.kcal):0,pt=h.m?Math.round(h.m.p):0;
- const stat=(i,l,v,u,go)=>`<div class="stat" onclick="${go}"><div class="sico">${ic(i)}</div><div><span>${l}</span><b>${v}</b><small>${u}</small></div></div>`;
+ const stat=(i,l,v,u,go)=>`<div class="stat" ${gfNavAttr(go)}><div class="sico">${ic(i)}</div><div><span>${l}</span><b>${v}</b><small>${u}</small></div></div>`;
  return banner+`<div class="dash"><div class="ringcard"><h3>فعالیت امروز</h3><div class="ring">${ring(h.score/1000,h.trainP)}<div class="c"><small>امتیاز کل</small><b>${fa(h.score)}</b><small>از ${fa(1000)}</small><span class="lvl">${lvl}</span></div></div><p class="mut sm" style="margin-top:6px">تمرین ${fa(tp)}٪، تغذیه ${fa(dp)}٪</p></div>
- <div class="stats">${stat('flame','کالری امروز',fa(Math.round(h.k)),kt?'از '+fa(kt)+' kcal':'kcal',"go({sTab:'diet'})")}${stat('food','پروتئین امروز',fa(Math.round(h.pr)),pt?'از '+fa(pt)+' گرم':'گرم',"go({sTab:'diet'})")}${stat('dumb','ست‌های هفته',fa(h.wd),'از '+fa(h.wt)+' ست',"go({sTab:'train',w:"+h.w+"})")}</div></div>
+ <div class="stats">${stat('flame','کالری امروز',fa(Math.round(h.k)),kt?'از '+fa(kt)+' kcal':'kcal',{sTab:'diet'})}${stat('food','پروتئین امروز',fa(Math.round(h.pr)),pt?'از '+fa(pt)+' گرم':'گرم',{sTab:'diet'})}${stat('dumb','ست‌های هفته',fa(h.wd),'از '+fa(h.wt)+' ست',{sTab:'train',w:h.w})}</div></div>
  <div class="card trend"><div class="rowb"><div><span class="mut sm">وزن</span><div class="big">${W.length?fnum(W[W.length-1].w):'—'} <small class="mut" style="font-size:14px;font-weight:400">kg</small></div></div><button class="btn sm" ${gfNavAttr({sTab:'me',meSub:'body'})} >ثبت وزن</button></div>${W.length>1?line([{v:W.map(x=>x.w),c:'#C6F432',fill:1}]):'<p class="mut sm" style="margin-top:6px">دو وزن ثبت کن تا روند نمایش داده شود.</p>'}</div>
  <div class="sec"><h2>تمرین‌های هفته ${fa(h.w+1)}</h2><button ${gfNavAttr({sTab:'train',w:h.w})} >همه</button></div>
  ${p.days.map((n,d)=>{const z=sessionSets(h.w,d),L=s.logs[h.w+'-'+d],fin=!!(L&&L.fin),nx=h.ns&&h.ns.w===h.w&&h.ns.d===d;return `<div class="wk ${fin?'done':''}" ${gfNavAttr({sTab:'train',w:h.w,d:d})} ><div class="wi">${ic(fin?'check':'dumb')}</div><div><b>${esc(n)}</b><small>${fa(z.n)} حرکت، ${fa(z.tot)} ست</small></div><span class="st">${fin?'انجام شد':(nx?'جلسه بعدی':fa(z.dn)+' از '+fa(z.tot))}</span></div>`}).join('')}`;
@@ -1139,7 +1219,7 @@ function meTab(){
 }
 function studentView(){
  const s=S();
- if(!s.plan)return shell('GrowFit','',`<div class="pad nx-onboard"><section class="nx-feature"><div><small>ATHLETE / START</small><h2>مسیر قوی‌تر شدن<br>از اینجا شروع می‌شود.</h2><p>هنوز برنامه‌ای نداری. فایلی که مربی فرستاده را وارد کن.</p><button class="btn pri" onclick="pickFile()">وارد کردن فایل برنامه</button></div></section></div>`);
+ if(!s.plan)return shell('GrowFit','',`<div class="pad nx-onboard"><section class="nx-feature"><div><small>ATHLETE / START</small><h2>مسیر قوی‌تر شدن<br>از اینجا شروع می‌شود.</h2><p>هنوز برنامه‌ای نداری. فایلی که مربی فرستاده را وارد کن.</p><button class="btn pri" data-gf-common="pick-file">وارد کردن فایل برنامه</button></div></section></div>`);
  if(UI.sTab==='body'){UI.sTab='me';UI.meSub='body'}
  const tab=['home','diet','train','ana','me'].indexOf(UI.sTab)>=0?UI.sTab:'home';UI.sTab=tab;
  const nm=(s.profile&&s.profile.name)||'',hr=new Date().getHours(),gr=hr<5?'شب بخیر':hr<12?'صبح بخیر':hr<17?'ظهر بخیر':hr<20?'عصر بخیر':'شب بخیر';
@@ -1257,27 +1337,27 @@ function energyPanelSelect(day,athlete,settings,role,b,i){
  const current=s&&s.signature===b.signature&&s.verified===true&&s.source===role?s.choice:'';
  const groups={resistance:'تمرین مقاومتی',locomotion:'پیاده‌روی، دویدن و کوه‌پیمایی',cycling:'دوچرخه‌سواری',aerobic:'شنا و سایر هوازی‌ها',sport:'ورزش‌ها',mixed:'تمرین ترکیبی',calisthenics:'وزن بدن',acsm:'دستگاه با داده واقعی (اختیاری)'};
  if(!opts.length)return `<p class="mut sm">مدل سازگار برای این فعالیت یا سن در دسترس نیست.</p>`;
- return `<label>${b.family==='interval'?'نوع فعالیت در بازه کار':'نوع فعالیت / شدت مطابق مرجع'}</label><select aria-label="نوع فعالیت برای تخمین انرژی" onchange="A.panelEnergyChoice(${i},this.value,${role==='coach_selected'})"><option value="">انتخاب نشده</option>${Object.keys(groups).map(route=>{const items=opts.filter(o=>o.route===route);return items.length?`<optgroup label="${groups[route]}">${items.map(o=>`<option value="${esc(o.key)}"${current===o.key?' selected':''}>${esc(energyPanelOption(o))}</option>`).join('')}</optgroup>`:''}).join('')}</select>${energyPanelExtra(b,i,s&&s.signature===b.signature&&s.source===role?s:{},athlete,role==='coach_selected')}`;
+ return `<label>${b.family==='interval'?'نوع فعالیت در بازه کار':'نوع فعالیت / شدت مطابق مرجع'}</label><select aria-label="نوع فعالیت برای تخمین انرژی" data-gf-energy="choice" data-gf-i="${i}" data-gf-role="${role==='coach_selected'?'coach':'student'}"><option value="">انتخاب نشده</option>${Object.keys(groups).map(route=>{const items=opts.filter(o=>o.route===route);return items.length?`<optgroup label="${groups[route]}">${items.map(o=>`<option value="${esc(o.key)}"${current===o.key?' selected':''}>${esc(energyPanelOption(o))}</option>`).join('')}</optgroup>`:''}).join('')}</select>${energyPanelExtra(b,i,s&&s.signature===b.signature&&s.source===role?s:{},athlete,role==='coach_selected')}`;
 }
 function energyPanelExtra(b,i,s,athlete,coach){
  const E=A.exerciseEnergy,age=E.panelAthlete(athlete).ageYears;
  if(b.family==='interval'){
   const opts=E.panelIntervalOptions(age,true);
-  return `<label>نوع ریکاوری بین بازه‌ها</label><select onchange="A.panelEnergyExtra(${i},'recoveryChoice',this.value,${coach})"><option value="">انتخاب نشده</option>${opts.map(o=>`<option value="${esc(o.key)}"${s.recoveryChoice===o.key?' selected':''}>${esc(energyPanelOption(o))}</option>`).join('')}</select>${coach?`<label>مجموع مدت پیشنهادی ریکاوری (mm:ss یا ثانیه)</label><input data-n="1" inputmode="numeric" value="${esc(formatEnergyDuration(s.recoveryDurationSeconds))}" onchange="A.panelEnergyExtra(${i},'recoveryDurationSeconds',this.value,true)">`:'<p class="mut sm">زمان کار و میانگین ریکاوری را در کارت ست‌ها ثبت کن. انتخاب نوع ریکاوری در اینجا، همان نوع را در کارت ست‌ها ثبت می‌کند.</p>'}`;
+  return `<label>نوع ریکاوری بین بازه‌ها</label><select data-gf-energy="extra" data-gf-i="${i}" data-gf-field="recoveryChoice" data-gf-role="${coach?'coach':'student'}"><option value="">انتخاب نشده</option>${opts.map(o=>`<option value="${esc(o.key)}"${s.recoveryChoice===o.key?' selected':''}>${esc(energyPanelOption(o))}</option>`).join('')}</select>${coach?`<label>مجموع مدت پیشنهادی ریکاوری (mm:ss یا ثانیه)</label><input data-n="1" inputmode="numeric" value="${esc(formatEnergyDuration(s.recoveryDurationSeconds))}" data-gf-energy="extra" data-gf-i="${i}" data-gf-field="recoveryDurationSeconds" data-gf-role="coach">`:'<p class="mut sm">زمان کار و میانگین ریکاوری را در کارت ست‌ها ثبت کن. انتخاب نوع ریکاوری در اینجا، همان نوع را در کارت ست‌ها ثبت می‌کند.</p>'}`;
  }
  if(coach||!String(s.choice||'').startsWith('acsm:'))return '';
- const cycle=s.choice==='acsm:cycling',field=(k,label)=>`<label>${label}</label><input data-n="1" inputmode="decimal" value="${esc(s[k]??'')}" onchange="A.panelEnergyExtra(${i},'${k}',this.value,false)">`;
- return `<div class="g2">${cycle?field('powerWatts','توان دستگاه (وات)')+field('cadenceRpm','دور پدال (rpm)'):field('speedKph','سرعت (km/h)')+field('gradePercent','شیب (%)')}</div><label><input type="checkbox" ${s.steadyVerified===true?'checked':''} onchange="A.panelEnergyExtra(${i},'steadyVerified',this.checked,false)"> یک بازه پیوسته با سرعت/توان ثابت انجام دادم.</label>`;
+ const cycle=s.choice==='acsm:cycling',field=(k,label)=>`<label>${label}</label><input data-n="1" inputmode="decimal" value="${esc(s[k]??'')}" data-gf-energy="extra" data-gf-i="${i}" data-gf-field="${esc(k)}" data-gf-role="student">`;
+ return `<div class="g2">${cycle?field('powerWatts','توان دستگاه (وات)')+field('cadenceRpm','دور پدال (rpm)'):field('speedKph','سرعت (km/h)')+field('gradePercent','شیب (%)')}</div><label><input type="checkbox" ${s.steadyVerified===true?'checked':''} data-gf-energy="extra" data-gf-i="${i}" data-gf-field="steadyVerified" data-gf-role="student"> یک بازه پیوسته با سرعت/توان ثابت انجام دادم.</label>`;
 }
 function energyPanelCoach(c,day){
  if(!A.exerciseEnergy||!day.ex.length)return'';
  const E=A.exerciseEnergy,blocks=E.panelBlocks(day),settings=day.energyPreview||{},result=E.previewPanelEnergy({athlete:c,planDay:day});
- return `<div class="card"><h3>کالری تخمینی برنامه</h3>${energyPanelSummary(result)}<details ${UI.energyCoachOpen?'open':''} ontoggle="UI.energyCoachOpen=this.open"><summary>تنظیم نوع فعالیت و مدت پیشنهادی</summary><p class="mut sm">انتخاب کد یعنی تأیید تطابق نوع و شدت فعالیت. مدت مقاومتی شامل استراحت بین ست‌ها، WOD شامل ریکاوری داخلی و سایر فعالیت‌ها فقط زمان فعال باشد. این اعداد برنامه‌ریزی‌شده‌اند، نه مصرف واقعی.</p>${blocks.map((b,i)=>{const s=settings[b.key]||{},val=s.signature===b.signature?s.durationSeconds:null,row=result.rows[i];return `<div class="sep"></div><b>${esc(b.name)}</b>${energyPanelSelect(day,c,settings,'coach_selected',b,i)}${`<label>${b.family==='interval'?'مجموع مدت پیشنهادی کار':'مدت پیشنهادی'} (دقیقه:ثانیه یا ثانیه)</label><input data-n="1" inputmode="numeric" value="${esc(formatEnergyDuration(val))}" placeholder="مثلاً ۲۰:۰۰" onchange="A.panelEnergyDuration(${i},this.value)">`}${row&&row.status==='estimated'?`<p class="mut sm">خالص تقریبی: ${fa(Math.round(row.netKcal))} kcal</p>`:''}`}).join('')}</details></div>`;
+ return `<div class="card"><h3>کالری تخمینی برنامه</h3>${energyPanelSummary(result)}<details ${UI.energyCoachOpen?'open':''} data-gf-energy="details" data-gf-role="coach"><summary>تنظیم نوع فعالیت و مدت پیشنهادی</summary><p class="mut sm">انتخاب کد یعنی تأیید تطابق نوع و شدت فعالیت. مدت مقاومتی شامل استراحت بین ست‌ها، WOD شامل ریکاوری داخلی و سایر فعالیت‌ها فقط زمان فعال باشد. این اعداد برنامه‌ریزی‌شده‌اند، نه مصرف واقعی.</p>${blocks.map((b,i)=>{const s=settings[b.key]||{},val=s.signature===b.signature?s.durationSeconds:null,row=result.rows[i];return `<div class="sep"></div><b>${esc(b.name)}</b>${energyPanelSelect(day,c,settings,'coach_selected',b,i)}${`<label>${b.family==='interval'?'مجموع مدت پیشنهادی کار':'مدت پیشنهادی'} (دقیقه:ثانیه یا ثانیه)</label><input data-n="1" inputmode="numeric" value="${esc(formatEnergyDuration(val))}" placeholder="مثلاً ۲۰:۰۰" data-gf-energy="duration" data-gf-i="${i}" data-gf-role="coach">`}${row&&row.status==='estimated'?`<p class="mut sm">خالص تقریبی: ${fa(Math.round(row.netKcal))} kcal</p>`:''}`}).join('')}</details></div>`;
 }
 function energyPanelStudent(L,day){
  if(!A.exerciseEnergy||!L||!L.energyTracking||L.energyTracking.enabled!==true)return'';
  const E=A.exerciseEnergy,t=L.energyTracking,athlete=t.panelAthlete||curProfile(),blocks=E.panelBlocks(day),result=E.estimatePanelEnergy({planDay:day,log:L,slotMetadata:energyPanelSlots(day)}),settings=t.panelChoices||{};
- return `<div class="card"><h3>انرژی مصرفی تخمینی</h3>${energyPanelSummary(result)}<details ${UI.energyStudentOpen?'open':''} ontoggle="UI.energyStudentOpen=this.open"><summary>انتخاب نوع و شدت انجام‌شده</summary><p class="mut sm">با انتخاب گزینه، تأیید می‌کنی نوع و شدت واقعی مطابق آن است. زمان ست‌ها را از کارت تمرین وارد کن؛ هوازی فقط زمان فعال، ورزش گروهی فقط زمان حضور در بازی، WOD مدت کل بلوک با ریکاوری داخلی و بدون وقفه بیرونی. زمان‌های ثبت‌نشده و بخش‌های فاقد مدل در جمع لحاظ نمی‌شوند.</p>${blocks.map((b,i)=>{const p=day.energyPreview&&day.energyPreview[b.key],suggestion=p&&p.signature===b.signature&&p.verified===true&&p.source==='coach_selected'&&E.panelChoices(E.panelAthlete(athlete).ageYears,b).find(o=>o.key===p.choice),row=result.rows[i];return `<div class="sep"></div><b>${esc(b.name)}</b>${suggestion?`<p class="mut sm">پیشنهاد مربی: ${esc(energyPanelOption(suggestion))}</p><button class="btn sm" onclick="A.panelEnergyConfirmSuggestion(${i})">نوع و شدت پیشنهادی را انجام دادم</button>`:''}${energyPanelSelect(day,athlete,settings,'athlete_selected',b,i)}${row?`<p class="mut sm">${row.status==='estimated'?'خالص تقریبی: '+fa(Math.round(row.netKcal))+' kcal':'هنوز قابل محاسبه نیست؛ نوع فعالیت و زمان‌های ثبت‌شده را بررسی کن.'}</p>`:''}`}).join('')}</details>${L.fin&&!t.panelAthlete?'<p class="mut sm">برای گزارش قدیمی، وزن و سن زمان جلسه ثبت نشده است؛ به‌صورت خودکار از وزن امروز استفاده نمی‌شود.</p>':''}</div>`;
+ return `<div class="card"><h3>انرژی مصرفی تخمینی</h3>${energyPanelSummary(result)}<details ${UI.energyStudentOpen?'open':''} data-gf-energy="details" data-gf-role="student"><summary>انتخاب نوع و شدت انجام‌شده</summary><p class="mut sm">با انتخاب گزینه، تأیید می‌کنی نوع و شدت واقعی مطابق آن است. زمان ست‌ها را از کارت تمرین وارد کن؛ هوازی فقط زمان فعال، ورزش گروهی فقط زمان حضور در بازی، WOD مدت کل بلوک با ریکاوری داخلی و بدون وقفه بیرونی. زمان‌های ثبت‌نشده و بخش‌های فاقد مدل در جمع لحاظ نمی‌شوند.</p>${blocks.map((b,i)=>{const p=day.energyPreview&&day.energyPreview[b.key],suggestion=p&&p.signature===b.signature&&p.verified===true&&p.source==='coach_selected'&&E.panelChoices(E.panelAthlete(athlete).ageYears,b).find(o=>o.key===p.choice),row=result.rows[i];return `<div class="sep"></div><b>${esc(b.name)}</b>${suggestion?`<p class="mut sm">پیشنهاد مربی: ${esc(energyPanelOption(suggestion))}</p><button class="btn sm" data-gf-energy="confirm" data-gf-i="${i}" data-gf-role="student">نوع و شدت پیشنهادی را انجام دادم</button>`:''}${energyPanelSelect(day,athlete,settings,'athlete_selected',b,i)}${row?`<p class="mut sm">${row.status==='estimated'?'خالص تقریبی: '+fa(Math.round(row.netKcal))+' kcal':'هنوز قابل محاسبه نیست؛ نوع فعالیت و زمان‌های ثبت‌شده را بررسی کن.'}</p>`:''}`}).join('')}</details>${L.fin&&!t.panelAthlete?'<p class="mut sm">برای گزارش قدیمی، وزن و سن زمان جلسه ثبت نشده است؛ به‌صورت خودکار از وزن امروز استفاده نمی‌شود.</p>':''}</div>`;
 }
 function energyPanelExportLogs(s){
  const logs=clone(s.logs),E=A.exerciseEnergy;if(!E)return logs;
@@ -1382,7 +1462,7 @@ function meView(){
  <button class="btn" data-gf-athlete="download-log">فقط دانلود فایل گزارش</button>
  <button class="btn" onclick="A.pdfOpen('all')">ساخت PDF برنامه من</button>
  ${installCard()}
- <button class="btn" onclick="pickFile()">وارد کردن برنامه جدید از مربی</button>`;
+ <button class="btn" data-gf-common="pick-file">وارد کردن برنامه جدید از مربی</button>`;
 }
 
 /* ================= timer ================= */
@@ -1506,7 +1586,7 @@ function installCard(){
  const proto=(typeof location!=='undefined'&&location.protocol)||'';
  let body;
  if(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)body='<p class="mut sm">برنامه همین حالا به‌صورت نصب‌شده باز شده است.</p>';
- else if(/^https?:/.test(proto))body=deferredInstall?'<button class="btn pri" style="margin:0" onclick="A.install()">نصب روی صفحه گوشی</button>':'<p class="mut sm">در Chrome روی ⋮ بالا بزن و «Add to Home screen» یا «Install app» را انتخاب کن. در آیفون: Share و بعد «Add to Home Screen».</p>';
+ else if(/^https?:/.test(proto))body=deferredInstall?'<button class="btn pri" style="margin:0" data-gf-common="install">نصب روی صفحه گوشی</button>':'<p class="mut sm">در Chrome روی ⋮ بالا بزن و «Add to Home screen» یا «Install app» را انتخاب کن. در آیفون: Share و بعد «Add to Home Screen».</p>';
  else body='<p class="mut sm">برای ساخت آیکون روی صفحه گوشی، برنامه باید روی یک آدرس اینترنتی (https) قرار بگیرد. پکیج آماده گروفیت (growfit-web) برای همین ساخته شده است.</p>';
  return `<div class="card"><h3>آیکون روی صفحه گوشی</h3>${body}</div>`;
 }
@@ -1732,6 +1812,8 @@ A.dlLog=()=>{const x=logPack();dl(x.pack,x.file);toast('فایل گزارش دا
 gfInstallUiBindings($('#app'));
 gfInstallPlanBindings($('#app'));
 gfInstallAthleteBindings($('#app'));
+gfInstallCommonBindings($('#app'));
+gfInstallEnergyBindings($('#app'));
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();
 render(false);

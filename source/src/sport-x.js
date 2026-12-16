@@ -83,7 +83,7 @@ function sportsView(){
    <label class="sw2"><input type="checkbox" ${g.only?'checked':''} onchange="A.spOnly(this.checked)"><span>فقط رشته‌های فعال باشگاه (${fa(nOn)} رشته) پیشنهاد شود</span></label></div>
   <div class="card"><h3>افزودن رشتهٔ سفارشی</h3><p class="mut sm" style="margin-bottom:8px">اگر رشته‌ای در فهرست نیست، نامش را بنویس و بگو شبیه کدام رشته است تا در تست و سیستم‌های تمرینی همان پروفایل را بگیرد.</p>
    <div class="g2"><div class="f"><label>نام رشته</label><input id="spcN" placeholder="مثلاً ضربه‌زنی ویژه"></div><div class="f"><label>شبیه</label><select id="spcB">${SPORTS_CAT.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join('')}</select></div></div><button class="btn" style="margin:0" onclick="A.spAdd()">+ افزودن</button></div>
-  <p class="mut sm" style="margin:6px 2px">برای هر رشته‌ای که باشگاه برگزار می‌کند، کلید را روشن کن و نام مربی، روز و ساعت را بنویس.</p>${groups}</div>`,'',"go({screen:null})");
+  <p class="mut sm" style="margin:6px 2px">برای هر رشته‌ای که باشگاه برگزار می‌کند، کلید را روشن کن و نام مربی، روز و ساعت را بنویس.</p>${groups}</div>`,'',"home");
 }
 A.spOn=(k,v)=>{const g=spCfg();if(v){g.on[k]=g.on[k]||{coach:'',days:'',time:'',note:''}}else delete g.on[k];save();render()};
 A.spf=(k,f,v)=>{const g=spCfg();if(g.on[k]){g.on[k][f]=itStr(v,f==='note'?120:60);save()}};

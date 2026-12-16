@@ -19,7 +19,7 @@ function classesView(){
  if(UI.clid&&curCls())return classView();
  UI.clid=null;UI.csid=null;UI.cvc=null;
  const L=DB.classes||[];
- return shell('کلاس‌ها','تمرین گروهی',`<div class="pad">${L.map(c=>`<div class="card tap" onclick="A.clOpen('${c.id}')"><div class="rowb"><b>${esc(c.name||'بدون نام')}</b><span class="chip">${esc((SPORTS[c.type]||SPORTS.grp).n)}</span></div><p class="mut sm" style="margin-top:4px">${fa(c.sessions.length)} جلسه${c.sched?' · '+esc(c.sched):''}${c.level?' · '+esc(c.level):''}</p></div>`).join('')||'<div class="empty">هنوز کلاسی نساخته‌ای. مثلاً «فیتنس بانوان» یا «TRX صبح».</div>'}<button class="btn pri" onclick="A.clAdd()">+ کلاس جدید</button></div>`,'',"go({screen:null,clid:null,csid:null})");
+ return shell('کلاس‌ها','تمرین گروهی',`<div class="pad">${L.map(c=>`<div class="card tap" onclick="A.clOpen('${c.id}')"><div class="rowb"><b>${esc(c.name||'بدون نام')}</b><span class="chip">${esc((SPORTS[c.type]||SPORTS.grp).n)}</span></div><p class="mut sm" style="margin-top:4px">${fa(c.sessions.length)} جلسه${c.sched?' · '+esc(c.sched):''}${c.level?' · '+esc(c.level):''}</p></div>`).join('')||'<div class="empty">هنوز کلاسی نساخته‌ای. مثلاً «فیتنس بانوان» یا «TRX صبح».</div>'}<button class="btn pri" onclick="A.clAdd()">+ کلاس جدید</button></div>`,'',"classes");
 }
 A.clAdd=()=>{DB.classes=DB.classes||[];if(DB.classes.length>=60)return toast('حداکثر ۶۰ کلاس');const c={id:uid(),name:'کلاس جدید',type:'grp',level:'',size:'',place:'',sched:'',note:'',sessions:[]};DB.classes.push(c);save();go({screen:'classes',clid:c.id,csid:null})};
 A.clOpen=id=>go({screen:'classes',clid:id,csid:null});
@@ -32,7 +32,7 @@ function classView(){
  return shell(esc(c.name||'کلاس'),'تمرین گروهی',`<div class="pad">
   <div class="card"><h3>مشخصات کلاس</h3>${F('نام کلاس','name',c.name)}${fld('نوع کلاس',`<select onchange="A.clSet('type',this.value)">${Object.keys(SPORTS).map(k=>`<option value="${k}"${k===c.type?' selected':''}>${SPORTS[k].n}</option>`).join('')}</select>`)}<div class="g2">${F('سطح','level',c.level,'مبتدی / متوسط')}${F('ظرفیت','size',c.size,'نفر')}</div>${F('زمان برگزاری','sched',c.sched,'مثلاً شنبه و دوشنبه ۱۸:۰۰')}${F('مکان','place',c.place)}${fld('توضیح',`<textarea rows="2" onchange="A.clSet('note',this.value)">${esc(c.note)}</textarea>`)}</div>
   <h3 style="margin:14px 0 8px">جلسه‌ها (${fa(c.sessions.length)})</h3>${ss||'<div class="empty sm">هنوز جلسه‌ای ننوشته‌ای.</div>'}
-  <button class="btn pri" onclick="A.csAdd()">+ جلسهٔ جدید</button><button class="btn danger" onclick="A.clDel()">حذف کلاس</button></div>`,'',"A.clClose()");
+  <button class="btn pri" onclick="A.csAdd()">+ جلسهٔ جدید</button><button class="btn danger" onclick="A.clDel()">حذف کلاس</button></div>`,'',"class");
 }
 A.csAdd=()=>{const c=curCls();if(c.sessions.length>=300)return toast('حداکثر ۳۰۰ جلسه');const s={id:uid(),title:'جلسه '+fa(c.sessions.length+1),date:'',dur:'60',focus:'',equip:'',note:'',type:null,ex:[]};c.sessions.push(s);save();A.csOpen(s.id)};
 A.csMv=(id,d)=>{const a=curCls().sessions,i=a.findIndex(s=>s.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;save();render()};
@@ -67,7 +67,7 @@ function sessionView(){
   <div class="card"><h3>مشخصات جلسه</h3>${F('عنوان','title',s.title)}<div class="g2">${F('تاریخ','date',s.date,'','date')}${F('مدت (دقیقه)','dur',s.dur)}</div>${F('تمرکز جلسه','focus',s.focus,'مثلاً کل بدن، پایین‌تنه، هوازی')}${F('تجهیزات','equip',s.equip,'مثلاً TRX، دمبل، باکس')}${fld('یادداشت',`<textarea rows="2" onchange="A.csSet('note',this.value)">${esc(s.note)}</textarea>`)}${dayTypeField(c)}</div>
   ${s.ex.map((e,i)=>withBlk(exCard(e,i),e,i)).join('')||'<div class="empty sm">حرکتی اضافه نشده</div>'}
   ${dayExtras(c)}${addExCard()}
-  <div class="card"><h3>خروجی</h3><p class="mut sm" style="margin-bottom:8px">برای ارسال در گروه تلگرام یا واتس‌اپ، چاپ یا ذخیره PDF.</p><div class="g3"><button class="btn sm" style="margin:0;width:100%" onclick="A.csText('copy')">کپی متن</button><button class="btn sm" style="margin:0;width:100%" onclick="A.csText('share')">ارسال</button><button class="btn pri sm" style="margin:0;width:100%" onclick="A.csPdf()">PDF</button></div></div></div>`,'',"A.csClose()");
+  <div class="card"><h3>خروجی</h3><p class="mut sm" style="margin-bottom:8px">برای ارسال در گروه تلگرام یا واتس‌اپ، چاپ یا ذخیره PDF.</p><div class="g3"><button class="btn sm" style="margin:0;width:100%" onclick="A.csText('copy')">کپی متن</button><button class="btn sm" style="margin:0;width:100%" onclick="A.csText('share')">ارسال</button><button class="btn pri sm" style="margin:0;width:100%" onclick="A.csPdf()">PDF</button></div></div></div>`,'',"session");
 }
 /* ---------- output ---------- */
 function exDetail(e){

@@ -95,25 +95,25 @@ function shItems(){
  if(DB.role==='coach'){
   const sc=UI.screen,cl=!!UI.cid;
   return [
-   ['home','داشبورد',"go({screen:null,cid:null})",!sc&&!cl],
-   ['users','شاگردان',"go({screen:null,cid:null,fst:'all'})",false],
-   ['timer','تمرین زنده',"go({screen:'live'})",sc==='live'||sc==='livee'],
-   ['cal','کلاس‌ها',"go({screen:'classes',clid:null,csid:null})",sc==='classes'],
-   ['target','رشته‌ها',"go({screen:'sports'})",sc==='sports'],
-   ['cash','مالی و قالب‌ها',"go({screen:'biz'})",sc==='biz'],
-   ['link','لینک فرم',"go({screen:'formlink'})",sc==='formlink'],
-   ['gear','تنظیمات',"go({screen:'settings'})",sc==='settings']
-  ].map((x,i)=>i===1?['users','شاگردان',"go({screen:null,cid:null});nextClients('all')",cl]:x);
+   ['home','داشبورد',()=>{go({screen:null,cid:null})},!sc&&!cl],
+   ['users','شاگردان',()=>{go({screen:null,cid:null,fst:'all'})},false],
+   ['timer','تمرین زنده',()=>{go({screen:'live'})},sc==='live'||sc==='livee'],
+   ['cal','کلاس‌ها',()=>{go({screen:'classes',clid:null,csid:null})},sc==='classes'],
+   ['target','رشته‌ها',()=>{go({screen:'sports'})},sc==='sports'],
+   ['cash','مالی و قالب‌ها',()=>{go({screen:'biz'})},sc==='biz'],
+   ['link','لینک فرم',()=>{go({screen:'formlink'})},sc==='formlink'],
+   ['gear','تنظیمات',()=>{go({screen:'settings'})},sc==='settings']
+  ].map((x,i)=>i===1?['users','شاگردان',()=>{go({screen:null,cid:null});nextClients('all')},cl]:x);
  }
  const t=UI.sTab||'home',sc=UI.screen;
  const a=[
-  ['home','داشبورد',"go({screen:null,sTab:'home'})",!sc&&t==='home'],
-  ['dumb','تمرین‌ها',"go({screen:null,sTab:'train'})",!sc&&t==='train'],
-  ['food','تغذیه',"go({screen:null,sTab:'diet'})",!sc&&t==='diet'],
-  ['chart','آنالیز',"go({screen:null,sTab:'ana'})",!sc&&t==='ana'],
-  ['user','من و پروفایل',"go({screen:null,sTab:'me'})",!sc&&t==='me'],
-  ['timer','تمرین زنده',"go({screen:'live'})",sc==='live'],
-  ['gear','تنظیمات',"go({screen:'settings'})",sc==='settings']
+  ['home','داشبورد',()=>{go({screen:null,sTab:'home'})},!sc&&t==='home'],
+  ['dumb','تمرین‌ها',()=>{go({screen:null,sTab:'train'})},!sc&&t==='train'],
+  ['food','تغذیه',()=>{go({screen:null,sTab:'diet'})},!sc&&t==='diet'],
+  ['chart','آنالیز',()=>{go({screen:null,sTab:'ana'})},!sc&&t==='ana'],
+  ['user','من و پروفایل',()=>{go({screen:null,sTab:'me'})},!sc&&t==='me'],
+  ['timer','تمرین زنده',()=>{go({screen:'live'})},sc==='live'],
+  ['gear','تنظیمات',()=>{go({screen:'settings'})},sc==='settings']
  ];
  return a;
 }
@@ -130,52 +130,62 @@ function shellX(){
  if(!tb){tb=document.createElement('div');tb.id='tbar';document.body.appendChild(tb)}
  const co=DB.role==='coach',accountName=globalThis.GF_SERVER?[globalThis.GF_SERVER.first_name,globalThis.GF_SERVER.last_name].filter(Boolean).join(' '):'',nm=co?((DB.formCfg&&DB.formCfg.n)||accountName||'مربی'):((S().profile&&S().profile.name)||accountName||'شاگرد');
  const sl=sportPageLink();
- let items=shItems().map(x=>`<button class="${x[3]?'on':''}" onclick="${x[2]}">${ic(x[0])}<span>${x[1]}</span></button>`).join('');
- if(!co&&sl)items+=`<button onclick="window.open('${esc(sl)}','_blank','noopener')">${ic('target')}<span>تست انتخاب رشته</span></button>`;
+ const navItems=shItems();
+ let items=navItems.map(x=>`<button type="button" class="${x[3]?'on':''}">${ic(x[0])}<span>${x[1]}</span></button>`).join('');
+ if(!co&&sl)items+=`<button type="button" data-sh-sport>${ic('target')}<span>تست انتخاب رشته</span></button>`;
  let box='';
- if(co){box=`<div class="upg">${ic('cash')}<b>پشتیبان‌گیری</b><small>${(typeof biz==='function'&&biz().lastBackup)?'آخرین: '+jdate(iso(new Date(biz().lastBackup)),{month:'long',day:'numeric'}):'هنوز پشتیبان نگرفته‌ای'}</small><button onclick="A.backup()">دانلود پشتیبان</button></div>`}
- else{const u=S().sub;const dl=u&&u.e?Math.ceil((new Date(u.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5):null;box=`<div class="upg">${ic('crown')}<b>${dl==null?'اشتراک شما':dl<0?'اشتراک تمام شده':fa(dl)+' روز اشتراک'}</b><small>${dl==null?'با مربی خودت در ارتباط باش':'برای تمدید با مربی هماهنگ کن'}</small><button onclick="go({screen:null,sTab:'me',meSub:'more'})">پروفایل من</button></div>`}
- sd.innerHTML=`<div class="lg">${LOGO}<span><span style="font-weight:300">Grow</span><b>Fit</b></span></div><nav>${items}</nav><div class="sp1"></div>${box}<div class="usr" onclick="go({screen:'settings'})"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(nm)}</b><small>${co?'حساب مربی':'شاگرد'}</small></div></div>`;
+ if(co){box=`<div class="upg">${ic('cash')}<b>پشتیبان‌گیری</b><small>${(typeof biz==='function'&&biz().lastBackup)?'آخرین: '+jdate(iso(new Date(biz().lastBackup)),{month:'long',day:'numeric'}):'هنوز پشتیبان نگرفته‌ای'}</small><button type="button" data-sh-backup>دانلود پشتیبان</button></div>`}
+ else{const u=S().sub;const dl=u&&u.e?Math.ceil((new Date(u.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5):null;box=`<div class="upg">${ic('crown')}<b>${dl==null?'اشتراک شما':dl<0?'اشتراک تمام شده':fa(dl)+' روز اشتراک'}</b><small>${dl==null?'با مربی خودت در ارتباط باش':'برای تمدید با مربی هماهنگ کن'}</small><button type="button" data-sh-profile>پروفایل من</button></div>`}
+ sd.innerHTML=`<div class="lg">${LOGO}<span><span style="font-weight:300">Grow</span><b>Fit</b></span></div><nav>${items}</nav><div class="sp1"></div>${box}<div class="usr"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(nm)}</b><small>${co?'حساب مربی':'شاگرد'}</small></div></div>`;
  const bc=shBell();
  const keep=document.getElementById('gs');const qv=keep?keep.value:'';const foc=keep&&document.activeElement===keep;
- tb.innerHTML=`<div class="sr">${ic('search')}<input id="gs" type="search" autocomplete="off" placeholder="${co?'جستجوی شاگرد، کلاس، برنامهٔ زنده...':'جستجوی حرکت، روز تمرین، بخش‌ها...'}" oninput="shSearch(this.value)" onfocus="shSearch(this.value)" value="${esc(qv)}"><div class="res" id="gsr"></div></div><div class="sp2"></div><div style="position:relative"><button class="bl" onclick="shBellTog()" aria-label="اعلان‌ها">${ic('bell')}${bc.length?`<i>${fa(bc.length)}</i>`:''}</button><div class="bp ${SH.bell?'on':''}" id="bp">${bc.length?bc.map((b,i)=>`<button onclick="shBellGo(${i})">${esc(b[0])}</button>`).join(''):'<p>اعلان تازه‌ای نیست</p>'}</div></div><button class="av" onclick="go({screen:'settings'})" aria-label="حساب"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div></button>`;
+ tb.innerHTML=`<div class="sr">${ic('search')}<input id="gs" type="search" autocomplete="off" placeholder="${co?'جستجوی شاگرد، کلاس، برنامهٔ زنده...':'جستجوی حرکت، روز تمرین، بخش‌ها...'}" value="${esc(qv)}"><div class="res" id="gsr"></div></div><div class="sp2"></div><div style="position:relative"><button class="bl" type="button" aria-label="اعلان‌ها">${ic('bell')}${bc.length?`<i>${fa(bc.length)}</i>`:''}</button><div class="bp ${SH.bell?'on':''}" id="bp">${bc.length?bc.map((b,i)=>`<button type="button">${esc(b[0])}</button>`).join(''):'<p>اعلان تازه‌ای نیست</p>'}</div></div><button class="av" type="button" aria-label="حساب"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div></button>`;
  SH.bl=bc;
+ sd.querySelectorAll('nav button').forEach((button,i)=>{if(i<navItems.length)button.addEventListener('click',navItems[i][2]);else if(button.hasAttribute('data-sh-sport'))button.addEventListener('click',()=>{const u=new URL(sl);if(['http:','https:'].includes(u.protocol))window.open(u.href,'_blank','noopener')})});
+ sd.querySelector('[data-sh-backup]')?.addEventListener('click',()=>A.backup());
+ sd.querySelector('[data-sh-profile]')?.addEventListener('click',()=>go({screen:null,sTab:'me',meSub:'more'}));
+ sd.querySelector('.usr')?.addEventListener('click',()=>go({screen:'settings'}));
+ const search=tb.querySelector('#gs');
+ search.addEventListener('input',()=>shSearch(search.value));search.addEventListener('focus',()=>shSearch(search.value));
+ tb.querySelector('.bl').addEventListener('click',shBellTog);
+ tb.querySelectorAll('#bp button').forEach((button,i)=>button.addEventListener('click',()=>shBellGo(i)));
+ tb.querySelector('.av').addEventListener('click',()=>go({screen:'settings'}));
  if(foc){const g=document.getElementById('gs');g.focus();try{g.setSelectionRange(qv.length,qv.length)}catch(e){}}
 }
 function shBell(){
  const o=[];
  if(DB.role==='coach'){
-  const P=(DB.pending||[]).length;if(P)o.push([fa(P)+' فرم شاگرد در انتظار',"go({screen:null,cid:null})"]);
-  const nr=DB.clients.filter(c=>c.logs).length;if(nr)o.push([fa(nr)+' گزارش شاگرد',"go({screen:null,cid:null,fst:'new'})"]);
-  if(DB.clients.length&&typeof biz==='function'&&(!biz().lastBackup||Date.now()-biz().lastBackup>7*864e5))o.push(['پشتیبان‌گیری را فراموش نکن',"A.backup()"]);
+  const P=(DB.pending||[]).length;if(P)o.push([fa(P)+' فرم شاگرد در انتظار',()=>{go({screen:null,cid:null})}]);
+  const nr=DB.clients.filter(c=>c.logs).length;if(nr)o.push([fa(nr)+' گزارش شاگرد',()=>{go({screen:null,cid:null,fst:'new'})}]);
+  if(DB.clients.length&&typeof biz==='function'&&(!biz().lastBackup||Date.now()-biz().lastBackup>7*864e5))o.push(['پشتیبان‌گیری را فراموش نکن',()=>{A.backup()}]);
  }else{
-  const s=S();if(s.plan){const ns=nextSession();if(ns)o.push(['جلسهٔ بعدی: '+s.plan.days[ns.d],`go({screen:null,sTab:'train',w:${ns.w},d:${ns.d}})`]);}
-  if(s.sub&&s.sub.e){const dl=Math.ceil((new Date(s.sub.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5);if(dl<=14)o.push([dl<0?'اشتراکت تمام شده':'اشتراکت '+fa(dl)+' روز دیگر تمام می‌شود',"go({screen:null,sTab:'me',meSub:'more'})"])}
-  if((s.live||[]).length)o.push([fa(s.live.length)+' برنامهٔ تمرین زنده',"go({screen:'live'})"]);
+  const s=S();if(s.plan){const ns=nextSession();if(ns)o.push(['جلسهٔ بعدی: '+s.plan.days[ns.d],()=>go({screen:null,sTab:'train',w:ns.w,d:ns.d})]);}
+  if(s.sub&&s.sub.e){const dl=Math.ceil((new Date(s.sub.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5);if(dl<=14)o.push([dl<0?'اشتراکت تمام شده':'اشتراکت '+fa(dl)+' روز دیگر تمام می‌شود',()=>{go({screen:null,sTab:'me',meSub:'more'})}])}
+  if((s.live||[]).length)o.push([fa(s.live.length)+' برنامهٔ تمرین زنده',()=>{go({screen:'live'})}]);
  }
  return o;
 }
 window.shBellTog=()=>{SH.bell=!SH.bell;const b=document.getElementById('bp');if(b)b.classList.toggle('on',SH.bell)};
-window.shBellGo=i=>{SH.bell=false;const b=(SH.bl||[])[i];if(b)(new Function(b[1]))();render(false)};
+window.shBellGo=i=>{SH.bell=false;const b=(SH.bl||[])[i];if(b)b[1]();render(false)};
 window.shSearch=v=>{
  const q=String(v||'').trim().toLowerCase(),box=document.getElementById('gsr');if(!box)return;
- if(!q){box.classList.remove('on');box.innerHTML='';return}
+ if(!q){SH.res=[];box.classList.remove('on');box.innerHTML='';return}
  const R=[],add=(t,sub,fn)=>{if(R.length<12)R.push([t,sub,fn])},has=x=>String(x||'').toLowerCase().indexOf(q)>=0;
  if(DB.role==='coach'){
-  DB.clients.forEach(c=>{if(has(c.name)||has(c.phone))add(c.name||'بدون نام','شاگرد',`A.open('${c.id}')`)});
-  (DB.classes||[]).forEach(c=>{if(has(c.name))add(c.name,'کلاس',`go({screen:'classes',clid:'${c.id}',csid:null})`)});
-  (DB.live||[]).forEach(p=>{if(has(p.name)||has(p.cls))add(p.name,'برنامهٔ زنده',`A.lvEdit('${p.id}')`)});
-  [['مالی و قالب‌ها',"go({screen:'biz'})"],['رشته‌ها و تست',"go({screen:'sports'})"],['لینک فرم',"go({screen:'formlink'})"],['تمرین زنده',"go({screen:'live'})"],['کلاس‌ها',"go({screen:'classes',clid:null,csid:null})"],['تنظیمات',"go({screen:'settings'})"]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
-  (typeof SPORTS==='object'?Object.keys(SPORTS):[]).forEach(k=>{if(has(SPORTS[k].n))add(SPORTS[k].n,'رشته',"go({screen:'sports'})")});
+  DB.clients.forEach(c=>{if(has(c.name)||has(c.phone))add(c.name||'بدون نام','شاگرد',()=>A.open(c.id))});
+  (DB.classes||[]).forEach(c=>{if(has(c.name))add(c.name,'کلاس',()=>go({screen:'classes',clid:c.id,csid:null}))});
+  (DB.live||[]).forEach(p=>{if(has(p.name)||has(p.cls))add(p.name,'برنامهٔ زنده',()=>A.lvEdit(p.id))});
+  [['مالی و قالب‌ها',()=>{go({screen:'biz'})}],['رشته‌ها و تست',()=>{go({screen:'sports'})}],['لینک فرم',()=>{go({screen:'formlink'})}],['تمرین زنده',()=>{go({screen:'live'})}],['کلاس‌ها',()=>{go({screen:'classes',clid:null,csid:null})}],['تنظیمات',()=>{go({screen:'settings'})}]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
+  (typeof SPORTS==='object'?Object.keys(SPORTS):[]).forEach(k=>{if(has(SPORTS[k].n))add(SPORTS[k].n,'رشته',()=>go({screen:'sports'}))});
  }else{
   const p=S().plan;
-  if(p){p.days.forEach((n,d)=>{if(has(n))add(n,'روز تمرین',`go({screen:null,sTab:'train',w:${firstOpenWeek()},d:${d}})`)});
-   const seen={};p.weeks.forEach((w,wi)=>w.forEach((dy,di)=>dy.ex.forEach(e=>{if(has(e.name)&&!seen[e.name]){seen[e.name]=1;add(e.name,'حرکت · '+p.days[di],`go({screen:null,sTab:'train',w:${wi},d:${di}})`)}})))}
-  (S().live||[]).forEach(x=>{if(has(x.name))add(x.name,'تمرین زنده',"go({screen:'live'})")});
-  [['تغذیه',"go({screen:null,sTab:'diet'})"],['آنالیز',"go({screen:null,sTab:'ana'})"],['وزن',"go({screen:null,sTab:'me',meSub:'body'})"],['پروفایل',"go({screen:null,sTab:'me',meSub:'more'})"],['تمرین زنده',"go({screen:'live'})"],['تنظیمات',"go({screen:'settings'})"]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
+  if(p){p.days.forEach((n,d)=>{if(has(n))add(n,'روز تمرین',()=>go({screen:null,sTab:'train',w:firstOpenWeek(),d}))});
+   const seen={};p.weeks.forEach((w,wi)=>w.forEach((dy,di)=>dy.ex.forEach(e=>{if(has(e.name)&&!seen[e.name]){seen[e.name]=1;add(e.name,'حرکت · '+p.days[di],()=>go({screen:null,sTab:'train',w:wi,d:di}))}})))}
+  (S().live||[]).forEach(x=>{if(has(x.name))add(x.name,'تمرین زنده',()=>go({screen:'live'}))});
+  [['تغذیه',()=>{go({screen:null,sTab:'diet'})}],['آنالیز',()=>{go({screen:null,sTab:'ana'})}],['وزن',()=>{go({screen:null,sTab:'me',meSub:'body'})}],['پروفایل',()=>{go({screen:null,sTab:'me',meSub:'more'})}],['تمرین زنده',()=>{go({screen:'live'})}],['تنظیمات',()=>{go({screen:'settings'})}]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
  }
- SH.res=R;box.innerHTML=R.length?R.map((r,i)=>`<button onmousedown="event.preventDefault();shGo(${i})">${esc(r[0])}<small>${esc(r[1])}</small></button>`).join(''):'<p>نتیجه‌ای پیدا نشد</p>';box.classList.add('on');
+ SH.res=R;box.innerHTML=R.length?R.map((r,i)=>`<button type="button">${esc(r[0])}<small>${esc(r[1])}</small></button>`).join(''):'<p>نتیجه‌ای پیدا نشد</p>';box.querySelectorAll('button').forEach((button,i)=>{button.addEventListener('mousedown',event=>event.preventDefault());button.addEventListener('click',()=>shGo(i))});box.classList.add('on');
 };
-window.shGo=i=>{const r=SH.res[i];if(!r)return;const g=document.getElementById('gs');if(g){g.value='';g.blur()}const b=document.getElementById('gsr');if(b)b.classList.remove('on');(new Function(r[2]))();render(false)};
+window.shGo=i=>{const r=SH.res[i];if(!r)return;const g=document.getElementById('gs');if(g){g.value='';g.blur()}const b=document.getElementById('gsr');if(b)b.classList.remove('on');r[2]();render(false)};
 document.addEventListener('click',e=>{const b=document.getElementById('gsr');if(b&&!e.target.closest('.sr'))b.classList.remove('on');if(SH.bell&&!e.target.closest('#tbar .bl,#tbar .bp')){SH.bell=false;const p=document.getElementById('bp');if(p)p.classList.remove('on')}});
 window.addEventListener('resize',()=>{});

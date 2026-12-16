@@ -763,6 +763,32 @@ def main() -> int:
                     assert response.status == 422, (response.status, response.text())
                 record("66 registration requires name, mobile and gender", registration_requires_profile)
 
+                # Exercise real shell actions rather than merely checking that a dashboard loads.
+                def shell_callback_navigation():
+                    for role, email in (("coach", "coach.qa@example.test"), ("student", "student.qa@example.test")):
+                        ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                        try:
+                            r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": email, "password": PASSWORD, "role": role})
+                            assert r.status == 200, (role, r.status)
+                            pg = monitor_page(ctx.new_page())
+                            errors = []
+                            pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                            pg.goto(base + "/" + role + ".html", wait_until="domcontentloaded")
+                            pg.wait_for_selector("#side nav button", timeout=8000)
+                            assert pg.locator("#side nav button[onclick], #tbar [onclick], #tbar [oninput], #tbar [onfocus]").count() == 0
+                            pg.locator("#gs").fill("تنظیمات")
+                            pg.locator("#gsr button").first.click()
+                            assert pg.evaluate("UI.screen") == "settings", role + " search"
+                            pg.locator("#side nav button").first.click()
+                            assert pg.evaluate("UI.screen") is None, role + " sidebar"
+                            pg.set_viewport_size({"width": 390, "height": 844})
+                            pg.locator("#next-dock button").nth(2 if role == "coach" else 1).click()
+                            assert pg.evaluate("UI.screen === 'live'" if role == "coach" else "UI.sTab === 'train'"), role + " dock"
+                            assert not errors, errors
+                        finally:
+                            ctx.close()
+                record("67 shell search, sidebar and mobile navigation use callbacks", shell_callback_navigation)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -843,7 +869,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) >= 66 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) >= 67 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

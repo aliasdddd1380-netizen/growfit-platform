@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   regression:
-    name: Build + engine + backend + Chromium (66 scenarios)
+    name: Build + engine + backend + Chromium (67 scenarios)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -76,6 +76,7 @@ jobs:
           node tests/domain-smoke.js
           node tests/integrated-qa-72.js
           node tests/timer-bridge-runtime.js
+          node tests/security-shell-actions.js
 
       - name: Schematic and exercise workspace regression
         shell: bash
@@ -90,7 +91,7 @@ jobs:
       - name: Backend regression suite
         run: python -m pytest -q backend/tests
 
-      - name: Full Chromium browser QA (66 scenarios)
+      - name: Full Chromium browser QA (67 scenarios)
         env:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8

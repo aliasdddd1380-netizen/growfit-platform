@@ -51,6 +51,7 @@ jobs:
           node tests/domain-smoke.js
           node tests/integrated-qa-72.js
           node tests/timer-bridge-runtime.js
+          node tests/security-shell-actions.js
       - name: Schematic and exercise workspace regression
         shell: bash
         run: |
@@ -60,7 +61,7 @@ jobs:
             node "$test_file"
             echo "::endgroup::"
           done
-      - name: Full GrowFit Chromium regression (66 scenarios; baseline comparison)
+      - name: Full GrowFit Chromium regression (67 scenarios; baseline comparison)
         run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test
         run: python tests/admin-browser-smoke.py

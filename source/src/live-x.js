@@ -293,7 +293,7 @@ const lvBtn=e=>{const k=kindOf(e);return (k==='wod'||k==='int')?`<div class="wra
 const lvWrap=(e,h)=>{const b=lvBtn(e);if(!b||typeof h!=='string')return h;const i=h.lastIndexOf('</div>');return i<0?h+b:h.slice(0,i)+b+h.slice(i)};
 function liveStuCard(){
  const L=(S().live||[]);if(!L.length)return '';
- return `<div class="card lvhome" onclick="go({screen:'live'})" style="cursor:pointer"><div class="rowb"><div><b>⏱ تمرین زنده</b><div class="mut sm">${fa(L.length)} برنامهٔ تایمردار از مربی؛ تاباتا، سیرکوئیت و ...</div></div><span class="chip or">باز کردن</span></div></div>`;
+ return `<div class="card lvhome" ${gfNavAttr({screen:'live'})} style="cursor:pointer"><div class="rowb"><div><b>⏱ تمرین زنده</b><div class="mut sm">${fa(L.length)} برنامهٔ تایمردار از مربی؛ تاباتا، سیرکوئیت و ...</div></div><span class="chip or">باز کردن</span></div></div>`;
 }
 /* ---------- coach library and editor ---------- */
 function lvList(){return DB.role==='coach'?(DB.live=DB.live||[]):(S().live=S().live||[])}

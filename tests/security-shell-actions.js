@@ -148,3 +148,30 @@ commonSend('click',{gfEnergy:'confirm',gfRole:'student',gfI:'0'});assert.deepEqu
 commonCtx.UI.screen='settings';commonSend('click',{gfCommon:'backup'});assert.deepEqual(commonCalls.pop(),['backup']);commonSend('click',{gfCommon:'pick-file'});assert.deepEqual(commonCalls.pop(),['pick']);commonSend('click',{gfCommon:'change-pin'});assert.equal(commonCalls.length,0);
 assert.doesNotMatch(template,/on(?:click|change|toggle)="(?:\$\{back\}|A\.(?:panelEnergyChoice|panelEnergyExtra|panelEnergyDuration|panelEnergyConfirmSuggestion|togAnom|setEnergyAccountingBasis|setEnergyAccountingPolicy)\(|UI\.energy(?:Coach|Student)Open=)/);
 console.log('PASS: common navigation, profile, settings and energy panel callbacks; invalid roles, commands and indexes rejected');
+
+// Intake, reminders and online delivery: retain IDs as opaque data and scope actions.
+const intakeEvents={},intakeCalls=[];
+const intakeRoot={addEventListener(t,fn){(intakeEvents[t] ||= []).push(fn)},contains:()=>true};
+const intakeClient={id:"client'quoted",forms:[{id:"form'quoted"}]};
+const intakeDB={role:'coach',clients:[intakeClient],pending:[{id:"pending'quoted"}]};
+let selectedClient=null;
+const intakeCtx=vm.createContext({DB:intakeDB,UI:{screen:null,ctab:'profile',paste:false},GF_ACCOUNT:{role:'coach'},C:()=>selectedClient,S:()=>({plan:{}}),window:{GF_SERVER:true},$:(id)=>id==='#itTarget'?{value:intakeClient.id}:null,microFilter:x=>intakeCalls.push(['filter',x]),go:o=>intakeCalls.push(['go',JSON.parse(JSON.stringify(o))]),A:Object.fromEntries(['itPick','itPaste','itAttach','itCreate','itDelPending','itApply','itDel','fcfg','fcopy','fshare','fqr','sendPlan','dlPlan','copyPhone','pdfOpen','waterAdd','msgSend','refreshOnlinePlan','acceptOnlinePlan'].map(k=>[k,(...a)=>intakeCalls.push([k,...a])])),intakeRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(template.split('// Dashboard intake and delivery controls.')[1].split('/* ================= calculations ================= */')[0].replace(/^ IDs are data, never code\.\n/,''),intakeCtx);
+vm.runInContext('gfInstallIntakeBindings(intakeRoot);gfInstallIntakeBindings(intakeRoot)',intakeCtx);
+assert.equal(intakeEvents.click.length,1);
+function intakeSend(action,extra={},type='click',props={}){const el={dataset:{gfIntake:action,...extra},...props};el.closest=()=>el;for(const fn of intakeEvents[type])fn({type,target:el})}
+intakeSend('pick');assert.deepEqual(intakeCalls.pop(),['itPick','']);
+intakeSend('paste-toggle');assert.deepEqual(intakeCalls.pop(),['go',{paste:true}]);
+intakeSend('pending-view',{gfId:"pending'quoted"});assert.deepEqual(intakeCalls.pop(),['go',{screen:'pform',pfid:"pending'quoted"}]);
+intakeSend('pending-attach',{gfId:"pending'quoted",gfTarget:intakeClient.id});assert.deepEqual(intakeCalls.pop(),['itAttach',"pending'quoted",intakeClient.id]);
+intakeSend('pending-delete',{gfId:'unknown'});intakeSend('reminder',{gfId:intakeClient.id,gfTab:'bad'});assert.equal(intakeCalls.length,0);
+intakeSend('reminder',{gfId:intakeClient.id,gfTab:'fin'});assert.deepEqual(intakeCalls.pop(),['go',{cid:intakeClient.id,ctab:'fin',w:0,d:0,aw:0}]);
+intakeCtx.UI.screen='pform';intakeCtx.UI.pfid="pending'quoted";intakeSend('pending-attach',{gfId:"pending'quoted"});assert.deepEqual(intakeCalls.pop(),['itAttach',"pending'quoted",intakeClient.id]);
+intakeCtx.UI.screen='formlink';intakeSend('form-config',{gfField:'__proto__'},'change',{value:'bad'});intakeSend('form-config',{gfField:'n'},'change',{value:'Name'});assert.deepEqual(intakeCalls.pop(),['fcfg','n','Name']);
+intakeCtx.UI.screen=null;selectedClient=intakeClient;intakeCtx.UI.ctab='forms';intakeSend('form-apply',{gfId:"form'quoted"});assert.deepEqual(intakeCalls.pop(),['itApply',"form'quoted"]);intakeSend('form-apply',{gfId:'foreign'});intakeSend('send-plan');assert.equal(intakeCalls.length,0);
+intakeCtx.UI.ctab='send';intakeSend('send-plan');assert.deepEqual(intakeCalls.pop(),['sendPlan']);intakeSend('offline-message');intakeSend('online-accept');assert.equal(intakeCalls.length,0);
+intakeCtx.DB.role='student';intakeCtx.GF_ACCOUNT.role='student';intakeCtx.UI.sTab='home';intakeSend('water-up');assert.deepEqual(intakeCalls.pop(),['waterAdd',1]);intakeSend('online-refresh');assert.deepEqual(intakeCalls.pop(),['refreshOnlinePlan']);intakeSend('online-accept');assert.deepEqual(intakeCalls.pop(),['acceptOnlinePlan']);intakeSend('send-plan');intakeSend('pending-delete',{gfId:"pending'quoted"});assert.equal(intakeCalls.length,0);
+intakeCtx.UI.sTab='diet';intakeSend('micro-filter',{},'input',{value:'food'});assert.deepEqual(intakeCalls.pop(),['filter','food']);
+assert.doesNotMatch(fs.readFileSync(path.join(root,'coach-intake.js'),'utf8'),/\bon(?:click|change|input)\s*=/);
+assert.doesNotMatch(fs.readFileSync(path.join(root,'plan-sharing.js'),'utf8'),/\bonclick="A\.(?:refreshOnlinePlan|acceptOnlinePlan)\(/);
+console.log('PASS: intake forms, reminders, plan delivery, water and role/ID validation');

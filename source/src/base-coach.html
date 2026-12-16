@@ -831,6 +831,65 @@ function gfInstallEnergyBindings(root){
  root.addEventListener('toggle',dispatch,true);
 }
 
+// Dashboard intake and delivery controls. IDs are data, never code.
+const gfIntakeRoots=new WeakSet();
+function gfInstallIntakeBindings(root){
+ if(!root||gfIntakeRoots.has(root))return;
+ gfIntakeRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-intake]');
+  if(!el||!root.contains(el)||el.disabled)return;
+  const a=el.dataset.gfIntake,id=el.dataset.gfId,coach=DB.role==='coach',student=DB.role==='student';
+  if(!coach&&!student)return;
+  const c=coach?C():null,home=coach&&!UI.screen&&!c,forms=coach&&!UI.screen&&!!c&&UI.ctab==='forms',pending=coach&&UI.screen==='pform';
+  if(event.type==='input'&&a==='micro-filter'&&((student&&!UI.screen&&UI.sTab==='diet')||(coach&&!UI.screen&&c&&UI.ctab==='diet'))){microFilter(el.value);return}
+  if(event.type==='change'&&coach&&UI.screen==='formlink'&&a==='form-config'&&['url','n','p','tg','ei','bl'].includes(el.dataset.gfField)){A.fcfg(el.dataset.gfField,el.value);return}
+  if(event.type!=='click')return;
+  if(student){
+   if(UI.screen)return;
+   if(a==='online-refresh'&&GF_ACCOUNT?.role==='student'&&typeof A.refreshOnlinePlan==='function')A.refreshOnlinePlan();
+   if(a==='online-accept'&&GF_ACCOUNT?.role==='student'&&typeof A.acceptOnlinePlan==='function')A.acceptOnlinePlan();
+   if(a==='water-up'&&UI.sTab==='home'&&S().plan)A.waterAdd(1);
+   if(a==='water-down'&&UI.sTab==='home'&&S().plan)A.waterAdd(-1);
+   if(a==='offline-message'&&!window.GF_SERVER&&UI.sTab==='home'&&S().plan)A.msgSend();
+   if(a==='pdf-all'&&UI.sTab==='me'&&S().plan)A.pdfOpen('all');
+   return;
+  }
+  const f=(DB.pending||[]).find(x=>typeof id==='string'&&String(x.id)===id);
+  const row=(DB.clients||[]).find(x=>typeof id==='string'&&String(x.id)===id);
+  const pf=f&&(home||(pending&&f.id===UI.pfid));
+  const send=!UI.screen&&c&&UI.ctab==='send';
+  switch(a){
+   case 'form-link': if(home||UI.screen==='sports')go({screen:'formlink'});break;
+   case 'paste-toggle': if(home||forms)go({paste:!UI.paste});break;
+   case 'paste-close': if(home||forms)go({paste:false});break;
+   case 'pick': if(home||forms)A.itPick(forms?c.id:'');break;
+   case 'paste': if((home||forms)&&UI.paste)A.itPaste(forms?c.id:undefined);break;
+   case 'pending-view': if(home&&f)go({screen:'pform',pfid:f.id});break;
+   case 'pending-create': if(pf)A.itCreate(f.id);break;
+   case 'pending-delete': if(pf)A.itDelPending(f.id);break;
+   case 'pending-attach': if(pf){const target=pending?$('#itTarget')?.value:el.dataset.gfTarget;const dest=(DB.clients||[]).find(x=>String(x.id)===target);if(dest)A.itAttach(f.id,dest.id)}break;
+   case 'form-toggle': case 'form-apply': case 'form-delete': {
+    if(!forms)break;const item=(c.forms||[]).find(x=>typeof id==='string'&&String(x.id)===id);if(!item)break;
+    if(a==='form-toggle')go({fx:UI.fx===item.id?'':item.id});else if(a==='form-apply')A.itApply(item.id);else A.itDel(item.id);break;
+   }
+   case 'form-copy': if(UI.screen==='formlink')A.fcopy();break;
+   case 'form-share': if(UI.screen==='formlink')A.fshare();break;
+   case 'form-qr': if(UI.screen==='formlink')A.fqr();break;
+   case 'reminder': if(home&&row&&['fin','profile'].includes(el.dataset.gfTab))go({cid:row.id,ctab:el.dataset.gfTab,w:0,d:0,aw:0});break;
+   case 'debtor': if(UI.screen==='biz'&&row)go({screen:null,cid:row.id,ctab:'fin',w:0,d:0,aw:0});break;
+   case 'send-plan': if(send)A.sendPlan();break;
+   case 'download-plan': if(send)A.dlPlan();break;
+   case 'copy-phone': if(send)A.copyPhone();break;
+   case 'offline-message': if(send&&!window.GF_SERVER)A.msgSend();break;
+   case 'pdf-all': if(send)A.pdfOpen('all');break;
+   case 'pdf-diet': if(!UI.screen&&c&&UI.ctab==='diet')A.pdfOpen('diet');break;
+   case 'pdf-corr': if(!UI.screen&&c&&UI.ctab==='corr')A.pdfOpen('corr');break;
+  }
+ }
+ for(const type of ['click','input','change'])root.addEventListener(type,dispatch);
+}
+
 /* ================= calculations ================= */
 function metrics(p){
  const w=num(p.weight),h=num(p.height),a=num(p.age);if(!w||!h||!a)return null;
@@ -1088,7 +1147,7 @@ function dietTab(c){
  <div class="f" style="margin-top:8px"><label>نوع وعده (برای بانک غذایی)</label>${sel(b+'.tp',x.tp,MT,1)}</div>
  ${x.opts.map((o,j)=>optCard(o,i,j,x)).join('')}
  <div class="g2"><button class="btn sm" style="width:100%" onclick="A.addOpt(${i})">+ گزینه دستی</button><button class="btn pri sm" style="width:100%" onclick="A.mbOpen(${i})">+ از بانک غذایی</button></div></div>`}).join('')||'<div class="empty sm">وعده‌ای اضافه نشده</div>'}
- <button class="btn pri" onclick="A.addMeal()">+ افزودن وعده</button>${d.meals.length?'':'<button class="btn" onclick="A.presetMeals()">ساخت ۵ وعده خالی</button>'}<button class="btn" onclick="A.pdfOpen('diet')">ساخت PDF برنامه غذایی</button>`;
+ <button class="btn pri" onclick="A.addMeal()">+ افزودن وعده</button>${d.meals.length?'':'<button class="btn" onclick="A.presetMeals()">ساخت ۵ وعده خالی</button>'}<button class="btn" data-gf-intake="pdf-diet">ساخت PDF برنامه غذایی</button>`;
 }
 function mbFilter(o){
  let L=mealBank().filter(x=>x.t===o.t);
@@ -1118,7 +1177,7 @@ function corrTab(c){
  ${it.map((x,i)=>{const b='c.corr.items.'+i;return `<div class="card ex"><div class="rowb">${inp(b+'.name',x.name,{cls:'name',ph:'نام حرکت'})}<button class="btn sm danger" onclick="A.delCorr(${i})">حذف</button></div><div class="g3" style="margin-top:10px"><div><label>ست</label>${inp(b+'.sets',x.sets,{n:1})}</div><div><label>تکرار یا زمان</label>${inp(b+'.reps',x.reps)}</div><div><label>نوبت در هفته</label>${inp(b+'.freq',x.freq,{n:1})}</div></div></div>`}).join('')}
  <button class="btn" onclick="A.addCorrBlank()">+ حرکت دلخواه</button>
  <div class="card">${fld('توضیح برای شاگرد',area('c.corr.note',c.corr.note,'مثلاً قبل از هر جلسه تمرین انجام شود'))}</div>
- <button class="btn" onclick="A.pdfOpen('corr')">ساخت PDF برنامه اصلاحی</button>`;
+ <button class="btn" data-gf-intake="pdf-corr">ساخت PDF برنامه اصلاحی</button>`;
 }
 function nutritionEnergyReport(c){
  const r=c.logs||{},a=normalizeEnergyAccounting(r.energyAccounting),logs=r.logs||{},days=Object.entries(r.dietLog||{}).map(([date,rec])=>({date,items:Object.entries(rec&&rec.exerciseEnergyAdjustments||{}).filter(([key,x])=>{const L=logs[key];return x&&x.approved===true&&x.approvalMode==='manual'&&L&&L.date===date&&L.energySummary&&L.energySummary.scope==='actual'&&L.energySummary.status==='estimated'&&L.energySummarySignature===x.signature}).map(([,x])=>x)})).filter(x=>x.items.length);
@@ -1142,11 +1201,11 @@ function sendTab(c){
  const ph=normPhone(c.phone);
  const chk=[['پروفایل بدن',!!metrics(c)],['برنامه تمرین',!!c.plan],['برنامه غذایی',c.diet.meals.length>0],['برنامه اصلاحی',c.corr.items.length>0]];
  return `<div class="card"><h3>محتوای فایل</h3>${chk.map(([l,ok])=>`<div class="kv"><span>${l}</span><b style="color:${ok?'var(--ok)':'var(--mut)'}">${ok?'آماده':'خالی'}</b></div>`).join('')}</div>
- <button class="btn pri" onclick="A.sendPlan()">ارسال فایل برنامه</button>
+ <button class="btn pri" data-gf-intake="send-plan">ارسال فایل برنامه</button>
  <p class="mut sm" style="margin:-2px 0 12px">با این دکمه فهرست پیام‌رسان‌های گوشی باز می‌شود (تلگرام، واتساپ، ایتا، بله، روبیکا و ...). فایل را همان‌جا برای شاگرد بفرست.</p>
- <div class="card"><h3>شماره شاگرد</h3>${ph?`<div class="rowb"><b dir="ltr">${esc(c.phone)}</b><button class="btn sm" onclick="A.copyPhone()">کپی شماره</button></div><div class="g2" style="margin-top:12px"><a class="btn" style="margin:0" target="_blank" rel="noopener" href="https://wa.me/${ph}">باز کردن واتساپ</a><a class="btn" style="margin:0" target="_blank" rel="noopener" href="https://t.me/+${ph}">باز کردن تلگرام</a></div><p class="mut sm" style="margin-top:8px">این دو دکمه فقط چت را باز می‌کنند؛ فایل را باید از پیام‌رسان ضمیمه کنی. برای ضمیمه خودکار از دکمه بالا استفاده کن.</p>`:'<p class="mut sm">شماره را در تب پروفایل وارد کن.</p>'}</div>
- <button class="btn" onclick="A.pdfOpen('all')">ساخت PDF کامل (چاپ یا ارسال)</button>
- <button class="btn" onclick="A.dlPlan()">فقط ذخیره فایل در گوشی</button>`;
+ <div class="card"><h3>شماره شاگرد</h3>${ph?`<div class="rowb"><b dir="ltr">${esc(c.phone)}</b><button class="btn sm" data-gf-intake="copy-phone">کپی شماره</button></div><div class="g2" style="margin-top:12px"><a class="btn" style="margin:0" target="_blank" rel="noopener" href="https://wa.me/${ph}">باز کردن واتساپ</a><a class="btn" style="margin:0" target="_blank" rel="noopener" href="https://t.me/+${ph}">باز کردن تلگرام</a></div><p class="mut sm" style="margin-top:8px">این دو دکمه فقط چت را باز می‌کنند؛ فایل را باید از پیام‌رسان ضمیمه کنی. برای ضمیمه خودکار از دکمه بالا استفاده کن.</p>`:'<p class="mut sm">شماره را در تب پروفایل وارد کن.</p>'}</div>
+ <button class="btn" data-gf-intake="pdf-all">ساخت PDF کامل (چاپ یا ارسال)</button>
+ <button class="btn" data-gf-intake="download-plan">فقط ذخیره فایل در گوشی</button>`;
 }
 
 /* ================= analytics (shared) ================= */
@@ -1460,7 +1519,7 @@ function meView(){
  <button class="btn pri" data-gf-athlete="send-log">ارسال گزارش به مربی</button>
  <p class="mut sm" style="margin:-2px 0 12px">فایل گزارش شامل تمرین‌ها، وزن و رعایت رژیم توست. در گوشی فهرست پیام‌رسان‌ها باز می‌شود و در کامپیوتر فایل دانلود می‌شود.</p>
  <button class="btn" data-gf-athlete="download-log">فقط دانلود فایل گزارش</button>
- <button class="btn" onclick="A.pdfOpen('all')">ساخت PDF برنامه من</button>
+ <button class="btn" data-gf-intake="pdf-all">ساخت PDF برنامه من</button>
  ${installCard()}
  <button class="btn" data-gf-common="pick-file">وارد کردن برنامه جدید از مربی</button>`;
 }
@@ -1470,7 +1529,7 @@ let tmr=null;
 function stopTimer(){clearInterval(tmr);$('#timerpill').className=''}
 function startTimer(sec){
  if(!sec)return;clearInterval(tmr);const el=$('#timerpill'),end=Date.now()+sec*1000;el.className='show';
- const tick=()=>{const r=Math.ceil((end-Date.now())/1000);if(r<=0){clearInterval(tmr);el.className='show go';el.innerHTML='وقت ست بعدی است <button onclick="stopTimer()">بستن</button>';try{navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>{if(el.className==='show go')el.className=''},8000);return}el.innerHTML='استراحت <b>'+fa(pad(Math.floor(r/60))+':'+pad(r%60))+'</b> <button onclick="stopTimer()">رد کردن</button>'};
+ const tick=()=>{const r=Math.ceil((end-Date.now())/1000);if(r<=0){clearInterval(tmr);el.className='show go';el.innerHTML='وقت ست بعدی است <button data-gf-stop-timer="1">بستن</button>';try{navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>{if(el.className==='show go')el.className=''},8000);return}el.innerHTML='استراحت <b>'+fa(pad(Math.floor(r/60))+':'+pad(r%60))+'</b> <button data-gf-stop-timer="1">رد کردن</button>'};
  tick();tmr=setInterval(tick,500);
 }
 
@@ -1814,6 +1873,8 @@ gfInstallPlanBindings($('#app'));
 gfInstallAthleteBindings($('#app'));
 gfInstallCommonBindings($('#app'));
 gfInstallEnergyBindings($('#app'));
+gfInstallIntakeBindings($('#app'));
+$('#timerpill').addEventListener('click',e=>{if(e.target?.closest?.('[data-gf-stop-timer]'))stopTimer()});
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();
 render(false);

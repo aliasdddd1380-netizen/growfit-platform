@@ -232,12 +232,12 @@ function clientListHTML(){
  });
  if(!DB.clients.length)return '<div class="empty">هنوز شاگردی نداری. اولین پروفایل را بساز.</div>';
  if(!arr.length)return '<div class="empty sm">نتیجه‌ای پیدا نشد.</div>';
- return arr.map(c=>`<div class="card tap" onclick="A.open('${c.id}')"><div class="rowb"><div class="rowb" style="gap:12px;justify-content:flex-start"><div class="avatar">${esc((c.name||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(c.name||'بدون نام')}</b><div class="wrap" style="margin:2px 0 0"><span class="chip">${(SPORTS[c.sport||'body']||SPORTS.body).n}</span><span class="chip">${GOALS[c.goal]}</span><span class="chip">${c.plan?fa(c.plan.weeks.length)+' هفته برنامه':'بدون برنامه'}</span>${finChip(c)}</div></div></div>${c.logs?'<span class="chip or">گزارش جدید</span>':''}</div></div>`).join('');
+ return arr.map(c=>`<div class="card tap" data-gf-open="${esc(c.id)}" role="button" tabindex="0"><div class="rowb"><div class="rowb" style="gap:12px;justify-content:flex-start"><div class="avatar">${esc((c.name||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(c.name||'بدون نام')}</b><div class="wrap" style="margin:2px 0 0"><span class="chip">${(SPORTS[c.sport||'body']||SPORTS.body).n}</span><span class="chip">${GOALS[c.goal]}</span><span class="chip">${c.plan?fa(c.plan.weeks.length)+' هفته برنامه':'بدون برنامه'}</span>${finChip(c)}</div></div></div>${c.logs?'<span class="chip or">گزارش جدید</span>':''}</div></div>`).join('');
 }
 function clientBar(){
  if(DB.clients.length<2)return '';
- const F=UI.fst||'all',o=(k,l)=>`<button class="tb ${F===k?'on':''}" onclick="A.fst('${k}')">${l}</button>`;
- return `<input type="search" placeholder="جستجوی نام یا شماره" value="${esc(UI.q||'')}" oninput="A.qset(this.value)" style="margin-bottom:8px"><div class="wrap" style="margin-bottom:10px">${o('all','همه')}${o('debt','بدهکار')}${o('soon','رو به اتمام')}${o('new','گزارش جدید')}${o('noplan','بدون برنامه')}</div>`;
+ const F=UI.fst||'all',o=(k,l)=>`<button class="tb ${F===k?'on':''}" data-gf-roster-filter="${esc(k)}">${l}</button>`;
+ return `<input type="search" placeholder="جستجوی نام یا شماره" value="${esc(UI.q||'')}" data-gf-roster-search="1" style="margin-bottom:8px"><div class="wrap" style="margin-bottom:10px">${o('all','همه')}${o('debt','بدهکار')}${o('soon','رو به اتمام')}${o('new','گزارش جدید')}${o('noplan','بدون برنامه')}</div>`;
 }
 A.qset=v=>{UI.q=v;const e=$('#clist');if(e)e.innerHTML=clientListHTML()};
 A.fst=k=>{UI.fst=k;render()};

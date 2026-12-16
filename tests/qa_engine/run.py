@@ -563,7 +563,7 @@ def main() -> int:
                     student_page.wait_for_selector("#chatPanel", state="visible", timeout=8000)
                     student_page.locator("#chatText").fill("پیام از رابط کاربری شاگرد")
                     student_page.get_by_role("button", name="ارسال پیام").click()
-                    student_page.wait_for_function("document.querySelector('#chatMessages').innerText.includes('پیام از رابط کاربری شاگرد')", timeout=8000)
+                    student_page.locator("#chatMessages").get_by_text("پیام از رابط کاربری شاگرد", exact=True).wait_for(state="visible", timeout=8000)
                     history = coach_ctx.request.get(base + f"/api/v1/messages/{student_id}")
                     assert history.status == 200
                     assert any(m.get("text") == "پیام از رابط کاربری شاگرد" for m in response_json(history).get("messages", []))
@@ -788,6 +788,39 @@ def main() -> int:
                         finally:
                             ctx.close()
                 record("67 shell search, sidebar and mobile navigation use callbacks", shell_callback_navigation)
+
+                def form_and_roster_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        name = pg.locator('input[data-p="c.name"][data-gf-bind="change"]')
+                        name.fill("QA Callback Athlete")
+                        name.press("Tab")
+                        assert pg.evaluate("C().name") == "QA Callback Athlete"
+                        phone = pg.locator('input[data-p="c.phone"][data-gf-bind="input"]')
+                        phone.fill("9123456789")
+                        assert str(pg.evaluate("C().phone")) == "9123456789"
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="تمرین").click()
+                        assert pg.evaluate("UI.ctab") == "plan"
+                        pg.locator("#side nav button").first.click()
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        name = pg.locator('input[data-p="c.name"][data-gf-bind="change"]')
+                        name.fill("Other QA Callback")
+                        name.press("Tab")
+                        pg.locator("#side nav button").first.click()
+                        pg.locator('input[data-gf-roster-search]').fill("QA Callback Athlete")
+                        card = pg.locator('[data-gf-open]')
+                        assert card.count() == 1
+                        assert card.get_attribute("onclick") is None
+                        card.press("Enter")
+                        assert pg.evaluate("C().name") == "QA Callback Athlete"
+                    finally:
+                        ctx.close()
+                record("68 dashboard form bindings, roster filtering and navigation use callbacks", form_and_roster_callbacks)
 
                 for trace_name, trace_ctx in trace_contexts:
                     try:

@@ -48,3 +48,27 @@ run('shItems()[1][2]()');
 assert.deepEqual(calls.pop(),['go',{screen:null,sTab:'train'}]);
 assert.equal(calls.length,0);
 console.log('PASS: 8 shell action cases with dynamic evaluation disabled');
+
+// Validate the actual base template's UI binding helper in a no-eval VM.
+const template = fs.readFileSync(path.join(root, 'base-coach.html'), 'utf8');
+const helper = template.split('// Static UI callbacks:')[1].split('/* ================= calculations ================= */')[0];
+const events = {}, bound = [], actions = [];
+const uiRoot = {addEventListener(type,fn){(events[type] ||= []).push(fn)},contains:()=>true};
+const u = vm.createContext({esc:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), DB:{role:'coach',clients:[{id:"quote'id"}]},A:{open:id=>actions.push(['open',id]),fst:x=>actions.push(['filter',x]),qset:x=>actions.push(['search',x]),newClient:()=>actions.push(['new'])},bnd:x=>bound.push(x.value),go:x=>actions.push(['go',JSON.parse(JSON.stringify(x))]),uiRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(helper.replace(/^ data attributes carry data only, never JavaScript source\.\n/, ''),u);
+vm.runInContext('gfInstallUiBindings(uiRoot);gfInstallUiBindings(uiRoot)',u);
+assert.equal(events.click.length,1);assert.equal(events.change.length,1);assert.equal(events.input.length,2);
+function send(type,target){for(const fn of events[type])fn({type,target})}
+const field={matches:s=>s.includes('data-gf-bind'),dataset:{gfBind:'change',p:'c.name'},value:'Test'};
+send('input',field);assert.deepEqual(bound,[]);send('change',field);assert.deepEqual(bound,['Test']);
+const target=(dataset,attr)=>{const el={dataset,hasAttribute:x=>x===attr};el.closest=()=>el;return el};
+send('click',target({gfNav:'{"ctab":"plan","w":0}'},'data-gf-nav'));assert.deepEqual(actions.pop(),['go',{ctab:'plan',w:0}]);
+for(const raw of ['{"__proto__":{"role":"admin"}}','{"role":"admin"}','{"w":-1}','{"sTab":"bad"}','not JSON'])send('click',target({gfNav:raw},'data-gf-nav'));
+assert.equal(actions.length,0);
+send('click',target({gfOpen:"quote'id"},'data-gf-open'));assert.deepEqual(actions.pop(),['open',"quote'id"]);
+send('click',target({gfOpen:'foreign'},'data-gf-open'));assert.equal(actions.length,0);
+send('click',target({gfRosterFilter:'noplan'},'data-gf-roster-filter'));assert.deepEqual(actions.pop(),['filter','noplan']);
+u.DB.role='student';send('click',target({gfCommand:'new-client'},'data-gf-command'));assert.equal(actions.length,0);
+assert.match(vm.runInContext('gfNavAttr({sTab:"train",w:1})',u),/data-gf-nav="\{&quot;/);
+assert.doesNotMatch(template,/on(?:change|input)="bnd\(this\)"/);
+console.log('PASS: delegated form and navigation callbacks; invalid data and role rejected');

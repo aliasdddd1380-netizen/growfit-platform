@@ -619,6 +619,45 @@ const S=()=>DB.student;
 function setPath(path,val){const k=path.split('.');let o=k[0]==='c'?C():S();for(let i=1;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=val;save()}
 function bnd(el){let v=el.value;if(el.dataset.n)v=v===''?'':num(v);setPath(el.dataset.p,v);if(el.dataset.r)render()}
 
+// Static UI callbacks: data attributes carry data only, never JavaScript source.
+function gfNavAttr(options){return `data-gf-nav="${esc(JSON.stringify(options))}"`}
+function gfReadNav(raw){
+ let options;try{options=JSON.parse(raw)}catch{return null}
+ if(!options||typeof options!=='object'||Array.isArray(options))return null;
+ const choices={screen:[null,'settings','live','classes','sports','biz'],ctab:['profile','forms','fin','plan','diet','corr','rep','send'],sTab:['home','train','ana','diet','me'],meSub:['body','more'],clid:[null],csid:[null]};
+ const keys=Object.keys(options);if(!keys.length)return null;
+ for(const key of keys){
+  if(Object.hasOwn(choices,key)){if(!choices[key].includes(options[key]))return null}
+  else if(['w','d','aw','ad'].includes(key)){if(!Number.isSafeInteger(options[key])||options[key]<0||options[key]>10000)return null}
+  else return null;
+ }
+ return options;
+}
+const gfUiRoots=new WeakSet();
+function gfInstallUiBindings(root){
+ if(!root||gfUiRoots.has(root))return;
+ gfUiRoots.add(root);
+ function bind(e){const el=e.target;if(!el||!el.matches?.('input[data-gf-bind],select[data-gf-bind],textarea[data-gf-bind]')||el.dataset.gfBind!==e.type||!el.dataset.p)return;bnd(el)}
+ root.addEventListener('input',bind);root.addEventListener('change',bind);
+ root.addEventListener('input',e=>{const el=e.target;if(DB.role==='coach'&&el?.matches?.('input[data-gf-roster-search]'))A.qset(el.value)});
+ root.addEventListener('click',e=>{
+  const el=e.target?.closest?.('[data-gf-nav],[data-gf-open],[data-gf-roster-filter],[data-gf-command]');
+  if(!el||!root.contains(el)||el.disabled)return;
+  if(el.hasAttribute('data-gf-nav')){const options=gfReadNav(el.dataset.gfNav);if(options)go(options);return}
+  if(DB.role!=='coach')return;
+  if(el.hasAttribute('data-gf-open')){const id=el.dataset.gfOpen;if(DB.clients.some(c=>String(c.id)===id))A.open(DB.clients.find(c=>String(c.id)===id).id);return}
+  if(el.hasAttribute('data-gf-roster-filter')){const value=el.dataset.gfRosterFilter;if(['all','debt','soon','new','noplan'].includes(value))A.fst(value);return}
+  switch(el.dataset.gfCommand){
+   case 'new-client': A.newClient();break;
+   case 'pick-file': pickFile();break;
+   case 'backup': A.backup();break;
+   case 'filter-all': nextClients('all');break;
+   case 'filter-noplan': nextClients('noplan');break;
+   case 'filter-new': nextClients('new');break;
+  }
+ });
+}
+
 /* ================= calculations ================= */
 function metrics(p){
  const w=num(p.weight),h=num(p.height),a=num(p.age);if(!w||!h||!a)return null;
@@ -726,10 +765,10 @@ function normPhone(p){let s=en(p).replace(/\D/g,'');if(s.startsWith('0098'))s=s.
 
 /* ================= ui helpers ================= */
 const fld=(l,h)=>`<div class="f"><label>${l}</label>${h}</div>`;
-const inp=(p,v,o={})=>`<input data-p="${p}"${o.n?' data-n="1" inputmode="decimal"':''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.list?' list="lib"':''}${o.cls?` class="${o.cls}"`:''}${o.r?' data-r="1" onchange="bnd(this)"':' oninput="bnd(this)"'}${o.ex?' '+o.ex:''} value="${esc(v)}">`;
-const sel=(p,v,opts,r)=>`<select data-p="${p}"${r?' data-r="1"':''} onchange="bnd(this)">${opts.map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
-const area=(p,v,ph)=>`<textarea data-p="${p}" rows="2" placeholder="${esc(ph||'')}" oninput="bnd(this)">${esc(v)}</textarea>`;
-const shell=(t,sub,body,nav,back,cls)=>`<header class="top${cls?' '+cls:''}">${back?`<button class="ic" onclick="${back}" aria-label="بازگشت">→</button>`:`<span class="mk">${MARK}</span>`}<div class="tt"><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><button class="ic" onclick="go({screen:'settings'})" aria-label="تنظیمات">⚙</button></header>${body}${nav||''}`;
+const inp=(p,v,o={})=>`<input data-p="${p}"${o.n?' data-n="1" inputmode="decimal"':''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.list?' list="lib"':''}${o.cls?` class="${o.cls}"`:''}${o.r?' data-r="1" data-gf-bind="change"':' data-gf-bind="input"'}${o.ex?' '+o.ex:''} value="${esc(v)}">`;
+const sel=(p,v,opts,r)=>`<select data-p="${p}"${r?' data-r="1"':''} data-gf-bind="change">${opts.map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
+const area=(p,v,ph)=>`<textarea data-p="${p}" rows="2" placeholder="${esc(ph||'')}" data-gf-bind="input">${esc(v)}</textarea>`;
+const shell=(t,sub,body,nav,back,cls)=>`<header class="top${cls?' '+cls:''}">${back?`<button class="ic" onclick="${back}" aria-label="بازگشت">→</button>`:`<span class="mk">${MARK}</span>`}<div class="tt"><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><button class="ic" ${gfNavAttr({screen:'settings'})}  aria-label="تنظیمات">⚙</button></header>${body}${nav||''}`;
 function toast(m){const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',2400)}
 const go=o=>{Object.assign(UI,o);render(false);scrollTo(0,0)};
 function render(keep=true){
@@ -790,7 +829,7 @@ let lineSeq=0;
 const WORD='<span style="font-weight:300">Grow</span><b style="font-weight:800">Fit</b>';
 function settingsView(){
  const coach=DB.role==='coach';
- return `<header class="top"><button class="ic" onclick="go({screen:null})" aria-label="بازگشت">→</button><div class="tt"><h1>تنظیمات</h1></div></header><div class="pad">
+ return `<header class="top"><button class="ic" ${gfNavAttr({screen:null})}  aria-label="بازگشت">→</button><div class="tt"><h1>تنظیمات</h1></div></header><div class="pad">
  <div class="card"><h3>پشتیبان‌گیری</h3><p class="mut sm" style="margin-bottom:10px">همه اطلاعات فقط روی همین گوشی ذخیره می‌شود. قبل از عوض کردن گوشی یا پاک کردن اطلاعات مرورگر پشتیبان بگیر.</p><button class="btn" onclick="A.backup()">ذخیره فایل پشتیبان</button><button class="btn" onclick="pickFile()">بازیابی از فایل پشتیبان</button></div>
  <div class="card"><h3>ارتباط سروری و پیام‌رسانی</h3><p class="mut sm">دعوت مربی و شاگرد، تنظیم مجوزها و گفت‌وگوی خصوصی آنلاین در این بخش قرار دارد.</p><a class="btn pri" style="display:inline-flex;text-decoration:none;align-items:center;justify-content:center" href="/athletes.html?role=${GF_ACCOUNT?GF_ACCOUNT.role:(BUILD==='student'?'student':'coach')}">باز کردن ارتباط‌ها و پیام‌ها</a></div>
  ${installCard()}
@@ -808,7 +847,7 @@ function clientsView(){
 }
 const CT=[['profile','پروفایل'],['plan','تمرین'],['diet','تغذیه'],['corr','اصلاحی'],['rep','گزارش'],['send','ارسال']];
 function clientView(c){
- const strip=`<nav class="strip studio-client-tabs" aria-label="بخش‌های پرونده ورزشکار">${CT.map(([k,l])=>`<button class="tb ${UI.ctab===k?'on':''}" onclick="go({ctab:'${k}'})">${l}</button>`).join('')}</nav>`;
+ const strip=`<nav class="strip studio-client-tabs" aria-label="بخش‌های پرونده ورزشکار">${CT.map(([k,l])=>`<button class="tb ${UI.ctab===k?'on':''}" ${gfNavAttr({ctab:k})} >${l}</button>`).join('')}</nav>`;
  const body={profile:profileTab,plan:planTab,diet:dietTab,corr:corrTab,rep:repTab,send:sendTab}[UI.ctab](c);
  return shell(esc(c.name||'شاگرد جدید'),'',strip+`<div class="pad">${body}</div>`,'',"go({cid:null})");
 }
@@ -838,8 +877,8 @@ function planTab(c){
  <div class="rowb"><span>هفته‌ها: <b>${fa(p.weeks.length)}</b></span><span><button class="btn sm" onclick="A.delWeek()">−</button> <button class="btn sm" onclick="A.addWeek()">+</button></span></div>
  <div class="rowb" style="margin-top:8px"><span>روزها: <b>${fa(p.days.length)}</b></span><span><button class="btn sm" onclick="A.delDay()">−</button> <button class="btn sm" onclick="A.addDay()">+</button></span></div><button class="btn" style="margin:12px 0 0" onclick="A.pdfOpen('plan')">ساخت PDF از برنامه</button></div>
  <div class="card"><h3>وزنه‌های پیشنهادی</h3><p class="mut sm" style="margin-bottom:10px">اگر وزنه یک حرکت را خالی بگذاری، شاگرد با یک ست آزمایشی وزنه کاری خودش را پیدا می‌کند و برای هفته‌های بعد با فرمول (برآورد ۱RM، تکرار هدف و RIR) وزنه پیشنهادی می‌گیرد. اگر وزنه بنویسی، همان وزنه نمایش داده می‌شود.</p><div class="g3">${fld('پیشرفت هفتگی ٪',inp('c.plan.prog',p.prog==null?2.5:p.prog,{n:1}))}${fld('RIR هدف',inp('c.plan.rir',p.rir==null?2:p.rir,{n:1}))}${fld('دلود هر n هفته',inp('c.plan.dl',p.dl==null?0:p.dl,{n:1}))}</div><p class="mut sm">RIR یعنی چند تکرار تا ناتوانی ذخیره بماند (۲ یعنی دو تکرار ذخیره). دلود: هفته‌های n، ۲n، ... با ۹۰٪ وزنه (۰ یعنی خاموش).</p></div>
- <div class="strip" style="padding-inline:0">${p.weeks.map((_,i)=>`<button class="tb ${i===UI.w?'on':''}" onclick="go({w:${i}})">هفته ${fa(i+1)}</button>`).join('')}</div>
- <div class="strip" style="padding-inline:0">${p.days.map((n,i)=>`<button class="tb ${i===UI.d?'on':''}" onclick="go({d:${i}})">${esc(n)}</button>`).join('')}</div>
+ <div class="strip" style="padding-inline:0">${p.weeks.map((_,i)=>`<button class="tb ${i===UI.w?'on':''}" ${gfNavAttr({w:i})} >هفته ${fa(i+1)}</button>`).join('')}</div>
+ <div class="strip" style="padding-inline:0">${p.days.map((n,i)=>`<button class="tb ${i===UI.d?'on':''}" ${gfNavAttr({d:i})} >${esc(n)}</button>`).join('')}</div>
  ${fld('نام این روز (برای همه هفته‌ها)',inp('c.plan.days.'+UI.d,p.days[UI.d]))}${energyPanelCoach(c,day)}
  ${day.ex.map((e,i)=>exCard(e,i)).join('')||'<div class="empty sm">حرکتی اضافه نشده</div>'}
  <div class="card"><h3>افزودن حرکت</h3>${fld('سیستم تمرینی',`<select onchange="UI.nsys=this.value;render()">${sp.sys.map(k=>`<option value="${k}"${k===nsys?' selected':''}>${SYS[k].n}</option>`).join('')}</select>`)}<p class="mut sm" style="margin-bottom:10px">${ns.h}</p><button class="btn pri" style="margin:0" onclick="A.addEx()">${ns.g?'+ افزودن گروه ('+fa(ns.g)+' حرکت)':'+ افزودن حرکت'}</button></div>
@@ -960,8 +999,8 @@ function analyticsHTML(plan,logs){
  const act=plan.weeks.map((wk,wi)=>{let mx=null;wk.forEach((day,di)=>{const L=logs[wi+'-'+di];day.ex.forEach(e=>{if(e.name!==UI.aex||!L)return;(L.sets[e.id]||[]).forEach(x=>{if(x&&x.d&&num(x.w)>(mx||0))mx=num(x.w)})})});return mx});
  const pln=plan.weeks.map(wk=>{let mx=null;wk.forEach(day=>day.ex.forEach(e=>{if(e.name===UI.aex&&num(e.weight)>(mx||0))mx=num(e.weight)}));return mx});
  return `<div class="tiles">${T.join('')}</div>${ac!=null?'<p class="mut sm" style="margin:-4px 0 12px">نسبت بار حاد به مزمن بین ۰٫۸ تا ۱٫۳ معمولاً محدوده مناسبی است.</p>':''}
- ${hasMus?`<div class="card"><h3>ست هر عضله در یک هفته</h3><div class="strip" style="padding:0 0 8px">${R.map((_,i)=>`<button class="tb ${i===UI.aw?'on':''}" onclick="go({aw:${i}})">هفته ${fa(i+1)}</button>`).join('')}</div>
- ${ms.map(m=>{const p=cur.pl[m],d=cur.dn[m]||0;return `<div class="mrow"><span>${m}</span><div class="bar"><i style="width:${Math.min(100,d/p*100)}%"></i></div><span class="nums">${fnum(d)}/${fnum(p)}</span></div>`}).join('')||'<div class="empty sm">این هفته حرکتی ندارد</div>'}</div>`:`<div class="strip" style="padding:0 0 8px">${R.map((_,i)=>`<button class="tb ${i===UI.aw?'on':''}" onclick="go({aw:${i}})">هفته ${fa(i+1)}</button>`).join('')}</div>`}
+ ${hasMus?`<div class="card"><h3>ست هر عضله در یک هفته</h3><div class="strip" style="padding:0 0 8px">${R.map((_,i)=>`<button class="tb ${i===UI.aw?'on':''}" ${gfNavAttr({aw:i})} >هفته ${fa(i+1)}</button>`).join('')}</div>
+ ${ms.map(m=>{const p=cur.pl[m],d=cur.dn[m]||0;return `<div class="mrow"><span>${m}</span><div class="bar"><i style="width:${Math.min(100,d/p*100)}%"></i></div><span class="nums">${fnum(d)}/${fnum(p)}</span></div>`}).join('')||'<div class="empty sm">این هفته حرکتی ندارد</div>'}</div>`:`<div class="strip" style="padding:0 0 8px">${R.map((_,i)=>`<button class="tb ${i===UI.aw?'on':''}" ${gfNavAttr({aw:i})} >هفته ${fa(i+1)}</button>`).join('')}</div>`}
  ${ch('حجم تمرین هر هفته (کیلوگرم)',R.map(r=>r.ton),{f:ri})}
  ${ch('بار تمرین هر هفته (فشار × دقیقه)',R.map(r=>r.srpe),{f:ri})}
  ${ch('مسافت دویدن هر هفته (متر)',R.map(r=>r.dist),{f:ri})}
@@ -992,18 +1031,18 @@ function homeView(){
  const s=S(),p=s.plan,h=homeData(),tp=Math.round(h.trainP*100),dp=Math.round(h.dietP*100),W=s.weights;
  const lvl=h.score>=850?'عالی':h.score>=650?'خیلی خوب':h.score>=400?'خوب':h.score>=150?'در مسیر':'شروع کن';
  const q=h.ns?sessionSets(h.ns.w,h.ns.d):null;
- const banner=h.ns?`<div class="banner" onclick="go({sTab:'train',w:${h.ns.w},d:${h.ns.d}})"><div><span>جلسه بعدی</span><b>${esc(p.days[h.ns.d])}</b><span>هفته ${fa(h.ns.w+1)}، ${fa(q.n)} حرکت، ${fa(q.tot)} ست</span></div><button class="go">شروع تمرین</button></div>`:`<div class="banner"><div><b>همه جلسه‌ها انجام شد</b><span>گزارشت را برای مربی بفرست</span></div></div>`;
+ const banner=h.ns?`<div class="banner" ${gfNavAttr({sTab:'train',w:h.ns.w,d:h.ns.d})} ><div><span>جلسه بعدی</span><b>${esc(p.days[h.ns.d])}</b><span>هفته ${fa(h.ns.w+1)}، ${fa(q.n)} حرکت، ${fa(q.tot)} ست</span></div><button class="go">شروع تمرین</button></div>`:`<div class="banner"><div><b>همه جلسه‌ها انجام شد</b><span>گزارشت را برای مربی بفرست</span></div></div>`;
  const kt=h.m?Math.round(h.m.kcal):0,pt=h.m?Math.round(h.m.p):0;
  const stat=(i,l,v,u,go)=>`<div class="stat" onclick="${go}"><div class="sico">${ic(i)}</div><div><span>${l}</span><b>${v}</b><small>${u}</small></div></div>`;
  return banner+`<div class="dash"><div class="ringcard"><h3>فعالیت امروز</h3><div class="ring">${ring(h.score/1000,h.trainP)}<div class="c"><small>امتیاز کل</small><b>${fa(h.score)}</b><small>از ${fa(1000)}</small><span class="lvl">${lvl}</span></div></div><p class="mut sm" style="margin-top:6px">تمرین ${fa(tp)}٪، تغذیه ${fa(dp)}٪</p></div>
  <div class="stats">${stat('flame','کالری امروز',fa(Math.round(h.k)),kt?'از '+fa(kt)+' kcal':'kcal',"go({sTab:'diet'})")}${stat('food','پروتئین امروز',fa(Math.round(h.pr)),pt?'از '+fa(pt)+' گرم':'گرم',"go({sTab:'diet'})")}${stat('dumb','ست‌های هفته',fa(h.wd),'از '+fa(h.wt)+' ست',"go({sTab:'train',w:"+h.w+"})")}</div></div>
- <div class="card trend"><div class="rowb"><div><span class="mut sm">وزن</span><div class="big">${W.length?fnum(W[W.length-1].w):'—'} <small class="mut" style="font-size:14px;font-weight:400">kg</small></div></div><button class="btn sm" onclick="go({sTab:'me',meSub:'body'})">ثبت وزن</button></div>${W.length>1?line([{v:W.map(x=>x.w),c:'#C6F432',fill:1}]):'<p class="mut sm" style="margin-top:6px">دو وزن ثبت کن تا روند نمایش داده شود.</p>'}</div>
- <div class="sec"><h2>تمرین‌های هفته ${fa(h.w+1)}</h2><button onclick="go({sTab:'train',w:${h.w}})">همه</button></div>
- ${p.days.map((n,d)=>{const z=sessionSets(h.w,d),L=s.logs[h.w+'-'+d],fin=!!(L&&L.fin),nx=h.ns&&h.ns.w===h.w&&h.ns.d===d;return `<div class="wk ${fin?'done':''}" onclick="go({sTab:'train',w:${h.w},d:${d}})"><div class="wi">${ic(fin?'check':'dumb')}</div><div><b>${esc(n)}</b><small>${fa(z.n)} حرکت، ${fa(z.tot)} ست</small></div><span class="st">${fin?'انجام شد':(nx?'جلسه بعدی':fa(z.dn)+' از '+fa(z.tot))}</span></div>`}).join('')}`;
+ <div class="card trend"><div class="rowb"><div><span class="mut sm">وزن</span><div class="big">${W.length?fnum(W[W.length-1].w):'—'} <small class="mut" style="font-size:14px;font-weight:400">kg</small></div></div><button class="btn sm" ${gfNavAttr({sTab:'me',meSub:'body'})} >ثبت وزن</button></div>${W.length>1?line([{v:W.map(x=>x.w),c:'#C6F432',fill:1}]):'<p class="mut sm" style="margin-top:6px">دو وزن ثبت کن تا روند نمایش داده شود.</p>'}</div>
+ <div class="sec"><h2>تمرین‌های هفته ${fa(h.w+1)}</h2><button ${gfNavAttr({sTab:'train',w:h.w})} >همه</button></div>
+ ${p.days.map((n,d)=>{const z=sessionSets(h.w,d),L=s.logs[h.w+'-'+d],fin=!!(L&&L.fin),nx=h.ns&&h.ns.w===h.w&&h.ns.d===d;return `<div class="wk ${fin?'done':''}" ${gfNavAttr({sTab:'train',w:h.w,d:d})} ><div class="wi">${ic(fin?'check':'dumb')}</div><div><b>${esc(n)}</b><small>${fa(z.n)} حرکت، ${fa(z.tot)} ست</small></div><span class="st">${fin?'انجام شد':(nx?'جلسه بعدی':fa(z.dn)+' از '+fa(z.tot))}</span></div>`}).join('')}`;
 }
 function meTab(){
  const sub=UI.meSub||'body';
- return `<div class="strip" style="padding-inline:0"><button class="tb ${sub==='body'?'on':''}" onclick="go({meSub:'body'})">وزن و بدن</button><button class="tb ${sub==='more'?'on':''}" onclick="go({meSub:'more'})">پروفایل و تنظیمات</button></div>`+(sub==='more'?meView():bodyView());
+ return `<div class="strip" style="padding-inline:0"><button class="tb ${sub==='body'?'on':''}" ${gfNavAttr({meSub:'body'})} >وزن و بدن</button><button class="tb ${sub==='more'?'on':''}" ${gfNavAttr({meSub:'more'})} >پروفایل و تنظیمات</button></div>`+(sub==='more'?meView():bodyView());
 }
 function studentView(){
  const s=S();
@@ -1013,8 +1052,8 @@ function studentView(){
  const nm=(s.profile&&s.profile.name)||'',hr=new Date().getHours(),gr=hr<5?'شب بخیر':hr<12?'صبح بخیر':hr<17?'ظهر بخیر':hr<20?'عصر بخیر':'شب بخیر';
  const dt=jdate(iso(),{weekday:'long',day:'numeric',month:'long'});
  const TT={home:[gr+(nm?'، '+esc(nm):''),'آماده‌ای تمرین امروز را شروع کنی؟',homeView],train:['تمرین',dt,trainView],ana:['آنالیز',dt,anaView],diet:['تغذیه',dt,sDietView],me:['من',dt,meTab]};
- const t=TT[tab],b=(k,l,i)=>`<button class="${tab===k?'on':''}" onclick="go({sTab:'${k}'})">${ic(i)}<span>${l}</span></button>`;
- const nav=`<nav class="bn">${b('home','خانه','home')}${b('diet','تغذیه','food')}<div class="fabw"><button class="fab ${tab==='train'?'on':''}" onclick="go({sTab:'train'})" aria-label="تمرین">${ic('dumb')}</button><span class="fl">تمرین</span></div>${b('ana','آنالیز','chart')}${b('me','من','user')}</nav>`;
+ const t=TT[tab],b=(k,l,i)=>`<button class="${tab===k?'on':''}" ${gfNavAttr({sTab:k})} >${ic(i)}<span>${l}</span></button>`;
+ const nav=`<nav class="bn">${b('home','خانه','home')}${b('diet','تغذیه','food')}<div class="fabw"><button class="fab ${tab==='train'?'on':''}" ${gfNavAttr({sTab:'train'})}  aria-label="تمرین">${ic('dumb')}</button><span class="fl">تمرین</span></div>${b('ana','آنالیز','chart')}${b('me','من','user')}</nav>`;
  return shell(t[0],t[1],tab==='home'?t[2]():`<div class="pad">${t[2]()}</div>`,nav,'',tab==='home'?'big':'');
 }
 function lg(){const k=UI.w+'-'+UI.d,L=S().logs;if(!L[k])L[k]={date:iso(),start:null,sets:{},rpe:0,min:0,fin:false};return L[k]}
@@ -1201,7 +1240,7 @@ function trainView(){
  const fin=(w,d)=>{const l=s.logs[w+'-'+d];return !!(l&&l.fin)};
  const L=s.logs[UI.w+'-'+UI.d],day=p.weeks[UI.w][UI.d],sp=SPORTS[(s.profile&&s.profile.sport)||'body'];
  let tot=0,dn=0;day.ex.forEach(e=>{tot+=nSets(e);dn+=doneSetCount(e,(L&&L.sets[e.id])||[])});
- const head=`<div class="strip" style="padding-inline:0">${p.weeks.map((_,i)=>`<button class="tb ${i===UI.w?'on':''}" onclick="go({w:${i}})">${p.days.every((_,d)=>fin(i,d))?'✓ ':''}هفته ${fa(i+1)}</button>`).join('')}</div><div class="strip" style="padding-inline:0">${p.days.map((n,i)=>`<button class="tb ${i===UI.d?'on':''}" onclick="go({d:${i}})">${fin(UI.w,i)?'✓ ':''}${esc(n)}</button>`).join('')}</div>`;
+ const head=`<div class="strip" style="padding-inline:0">${p.weeks.map((_,i)=>`<button class="tb ${i===UI.w?'on':''}" ${gfNavAttr({w:i})} >${p.days.every((_,d)=>fin(i,d))?'✓ ':''}هفته ${fa(i+1)}</button>`).join('')}</div><div class="strip" style="padding-inline:0">${p.days.map((n,i)=>`<button class="tb ${i===UI.d?'on':''}" ${gfNavAttr({d:i})} >${fin(UI.w,i)?'✓ ':''}${esc(n)}</button>`).join('')}</div>`;
  const prog=`<div class="rowb" style="margin-bottom:6px"><b>${esc(p.days[UI.d])} <span class="chip sys">${sp.n}</span></b><span class="mut sm">${fa(dn)} از ${fa(tot)} ست</span></div><div class="bar" style="margin-bottom:14px"><i style="width:${tot?dn/tot*100:0}%"></i></div>`;
  const cards=dayBlocks(day).map(m=>{
   if(m.length===1&&!m[0].g)return `<div class="card${(s.profile&&s.profile.sport||'body')!=='body'?' sk':''}">${exBlock(m[0],L)}</div>`;
@@ -1597,6 +1636,7 @@ A.sendLog=()=>{const x=logPack();shareFile(x.pack,x.file,x.title)};
 A.dlLog=()=>{const x=logPack();dl(x.pack,x.file);toast('فایل گزارش دانلود شد')};
 
 /* ================= init ================= */
+gfInstallUiBindings($('#app'));
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();
 render(false);

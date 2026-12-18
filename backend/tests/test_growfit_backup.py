@@ -448,5 +448,50 @@ class GrowFitBackupTests(unittest.TestCase):
                             pass
 
 
+    def test_staging_backup_uses_only_its_dedicated_key(self):
+        staging_key = backup.Fernet.generate_key().decode("ascii")
+        development_key = backup.Fernet.generate_key().decode("ascii")
+        with patch.dict(os.environ, {
+            "GROWFIT_ENV": "staging",
+            "GROWFIT_STAGING_BACKUP_KEY": staging_key,
+            "GROWFIT_BACKUP_KEY": development_key,
+            "GROWFIT_DB_PATH": "/workspaces/.growfit-staging/data/growfit-staging.sqlite3",
+        }), patch.object(backup, "BACKUP_BRANCH", "backup/staging-automatic"):
+            selected = backup.get_key()
+            self.assertEqual(selected._signing_key, backup.Fernet(staging_key.encode())._signing_key)
+
+    def test_staging_backup_refuses_development_key_fallback(self):
+        with patch.dict(os.environ, {
+            "GROWFIT_ENV": "staging",
+            "GROWFIT_STAGING_BACKUP_KEY": "",
+            "GROWFIT_BACKUP_KEY": backup.Fernet.generate_key().decode("ascii"),
+            "GROWFIT_DB_PATH": "/workspaces/.growfit-staging/data/growfit-staging.sqlite3",
+        }), patch.object(backup, "BACKUP_BRANCH", "backup/staging-automatic"):
+            with self.assertRaisesRegex(backup.BackupError, "GROWFIT_STAGING_BACKUP_KEY"):
+                backup.get_key()
+
+    def test_staging_backup_refuses_shared_branch_and_non_staging_database(self):
+        with patch.dict(os.environ, {
+            "GROWFIT_ENV": "staging",
+            "GROWFIT_DB_PATH": "/workspaces/.growfit-staging/data/growfit-staging.sqlite3",
+        }), patch.object(backup, "BACKUP_BRANCH", "backup/automatic"):
+            with self.assertRaisesRegex(backup.BackupError, "only backup/staging-automatic"):
+                backup.validate_backup_scope()
+        with patch.dict(os.environ, {
+            "GROWFIT_ENV": "staging",
+            "GROWFIT_DB_PATH": "/workspaces/growfit-platform/backend/data/growfit.sqlite3",
+        }), patch.object(backup, "BACKUP_BRANCH", "backup/staging-automatic"):
+            with self.assertRaisesRegex(backup.BackupError, "not an isolated Staging database"):
+                backup.validate_backup_scope()
+
+    def test_development_backup_refuses_staging_branch(self):
+        with patch.dict(os.environ, {
+            "GROWFIT_ENV": "development",
+            "GROWFIT_DB_PATH": "/workspaces/growfit-platform/backend/data/growfit.sqlite3",
+        }), patch.object(backup, "BACKUP_BRANCH", "backup/staging-automatic"):
+            with self.assertRaisesRegex(backup.BackupError, "Staging backup branch cannot be used"):
+                backup.validate_backup_scope()
+
+
 if __name__ == "__main__":
     unittest.main()

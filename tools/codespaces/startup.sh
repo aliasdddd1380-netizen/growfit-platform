@@ -11,12 +11,20 @@ if [[ "$DB_PATH" != /* ]]; then
   DB_PATH="$ROOT/$DB_PATH"
 fi
 
-# Restore/verify the database and start the backup watcher BEFORE the API.
-# This prevents FastAPI migrations from creating a fresh empty database first.
-if [[ -f tools/backup/start-watcher.sh ]]; then
-  if ! bash tools/backup/start-watcher.sh; then
-    echo "GrowFit server not started: backup bootstrap requires attention." | tee -a "$LOG"
-    exit 0
+# Staging is an independent Codespace and must never join the Development/Production
+# single-writer backup channel. Its DB is validated read-only by this dedicated gate.
+if [[ "${GROWFIT_ENV:-development}" == "staging" ]]; then
+  if ! python tools/staging/preflight.py 2>&1 | tee -a "$LOG"; then
+    echo "GrowFit Staging server not started: preflight failed." | tee -a "$LOG"
+    exit 1
+  fi
+else
+  # Restore/verify the existing Development database and start its backup watcher.
+  if [[ -f tools/backup/start-watcher.sh ]]; then
+    if ! bash tools/backup/start-watcher.sh; then
+      echo "GrowFit server not started: backup bootstrap requires attention." | tee -a "$LOG"
+      exit 0
+    fi
   fi
 fi
 

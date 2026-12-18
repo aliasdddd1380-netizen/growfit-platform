@@ -70,29 +70,29 @@ function finSumHTML(c){
 }
 function finTab(c){
  const f=finOf(c),B=biz();
- const pk=B.pk.map(p=>`<option value="${p.id}"${f.pkg===p.id?' selected':''}>${esc(p.name)}${p.price?' — '+money(p.price):''}</option>`).join('');
- const pays=f.pays.slice().sort((a,b)=>a.date<b.date?1:-1).map(p=>`<div class="kv"><span>${jdate(p.date)}${p.note?' · '+esc(p.note):''}</span><b>${money(p.amt)} <a style="color:var(--or);cursor:pointer;margin-inline-start:8px" onclick="A.fdelpay('${p.id}')">حذف</a></b></div>`).join('')||'<div class="empty sm">هنوز پرداختی ثبت نشده</div>';
+ const pk=B.pk.map(p=>`<option value="${esc(p.id)}"${f.pkg===p.id?' selected':''}>${esc(p.name)}${p.price?' — '+money(p.price):''}</option>`).join('');
+ const pays=f.pays.slice().sort((a,b)=>a.date<b.date?1:-1).map(p=>`<div class="kv"><span>${jdate(p.date)}${p.note?' · '+esc(p.note):''}</span><b>${money(p.amt)} <a style="color:var(--or);cursor:pointer;margin-inline-start:8px" data-gf-fin="fdelpay" data-gf-id="${esc(p.id)}">حذف</a></b></div>`).join('')||'<div class="empty sm">هنوز پرداختی ثبت نشده</div>';
  const hist=(c.finHist||[]).slice().reverse().map(h=>{const t=h.pays.reduce((a,p)=>a+p.amt,0);return `<div class="kv"><span>${esc(h.title||'دورهٔ قبل')} ${h.start?'· '+jdate(h.start,{month:'short',day:'numeric'}):''}</span><b>${money(t)}</b></div>`}).join('');
  return `<div id="finSum">${finSumHTML(c)}</div>
  <div class="card"><h3>پلن و قیمت</h3>
-  ${B.pk.length?fld('انتخاب از پلن‌های تعریف‌شده',`<select onchange="A.fpkg(this.value)"><option value="">سفارشی</option>${pk}</select>`):'<p class="mut sm" style="margin-bottom:8px">پلن آماده نداری؛ از «مالی و قالب‌ها» در صفحهٔ اصلی پلن تعریف کن یا همین‌جا قیمت را دستی بنویس.</p>'}
-  ${fld('عنوان',`<input value="${esc(f.title)}" placeholder="مثلاً برنامهٔ ۸ هفته‌ای" oninput="A.fset('title',this.value,1)">`)}
-  ${fld('قیمت ('+(B.cur)+')',`<input inputmode="numeric" value="${f.base||''}" placeholder="مثلاً 1500000" oninput="A.fset('base',this.value,1)">`)}
-  <div class="g2">${fld('شروع',`<input type="date" value="${f.start}" onchange="A.fset('start',this.value)">`)}${fld('پایان',`<input type="date" value="${f.end}" onchange="A.fset('end',this.value)">`)}</div>
-  ${fld('نمایش در برنامهٔ شاگرد',`<select onchange="A.fset('share',this.value)"><option value="dates"${f.share==='dates'?' selected':''}>فقط تاریخ اشتراک</option><option value="all"${f.share==='all'?' selected':''}>تاریخ و مبلغ‌ها</option><option value="none"${f.share==='none'?' selected':''}>هیچ‌چیز</option></select>`)}</div>
+  ${B.pk.length?fld('انتخاب از پلن‌های تعریف‌شده',`<select data-gf-fin="fpkg"><option value="">سفارشی</option>${pk}</select>`):'<p class="mut sm" style="margin-bottom:8px">پلن آماده نداری؛ از «مالی و قالب‌ها» در صفحهٔ اصلی پلن تعریف کن یا همین‌جا قیمت را دستی بنویس.</p>'}
+  ${fld('عنوان',`<input value="${esc(f.title)}" placeholder="مثلاً برنامهٔ ۸ هفته‌ای" data-gf-fin="fset" data-gf-field="title">`)}
+  ${fld('قیمت ('+(B.cur)+')',`<input inputmode="numeric" value="${f.base||''}" placeholder="مثلاً 1500000" data-gf-fin="fset" data-gf-field="base">`)}
+  <div class="g2">${fld('شروع',`<input type="date" value="${f.start}" data-gf-fin="fset" data-gf-field="start">`)}${fld('پایان',`<input type="date" value="${f.end}" data-gf-fin="fset" data-gf-field="end">`)}</div>
+  ${fld('نمایش در برنامهٔ شاگرد',`<select data-gf-fin="fset" data-gf-field="share"><option value="dates"${f.share==='dates'?' selected':''}>فقط تاریخ اشتراک</option><option value="all"${f.share==='all'?' selected':''}>تاریخ و مبلغ‌ها</option><option value="none"${f.share==='none'?' selected':''}>هیچ‌چیز</option></select>`)}</div>
  <div class="card"><h3>تخفیف</h3>
-  <div class="wrap" style="margin-bottom:10px">${[5,10,15,20,30].map(n=>`<button class="tb" onclick="A.fdisc(${n})">${fa(n)}٪</button>`).join('')}<button class="tb" onclick="A.fdisc(0)">بدون تخفیف</button></div>
-  <div class="g2">${fld('نوع',`<select onchange="A.fset('dt',this.value)"><option value="p"${f.dt==='p'?' selected':''}>درصد</option><option value="a"${f.dt==='a'?' selected':''}>مبلغ ثابت</option></select>`)}${fld('مقدار',`<input inputmode="decimal" value="${f.dv||''}" oninput="A.fset('dv',this.value,1)">`)}</div>
-  ${fld('دلیل تخفیف',`<input value="${esc(f.dr)}" placeholder="مثلاً تمدید، معرفی دوست، دانشجو" oninput="A.fset('dr',this.value,1)">`)}
-  <div class="g2" style="align-items:end">${fld('کد تخفیف',`<input id="fcode" dir="ltr" style="text-align:right" value="${esc(f.code)}" placeholder="CODE">`)}<button class="btn sm" style="margin:0 0 14px" onclick="A.fcode()">اعمال کد</button></div></div>
+  <div class="wrap" style="margin-bottom:10px">${[5,10,15,20,30].map(n=>`<button class="tb" data-gf-fin="fdisc" data-gf-value="${n}">${fa(n)}٪</button>`).join('')}<button class="tb" data-gf-fin="fdisc" data-gf-value="0">بدون تخفیف</button></div>
+  <div class="g2">${fld('نوع',`<select data-gf-fin="fset" data-gf-field="dt"><option value="p"${f.dt==='p'?' selected':''}>درصد</option><option value="a"${f.dt==='a'?' selected':''}>مبلغ ثابت</option></select>`)}${fld('مقدار',`<input inputmode="decimal" value="${f.dv||''}" data-gf-fin="fset" data-gf-field="dv">`)}</div>
+  ${fld('دلیل تخفیف',`<input value="${esc(f.dr)}" placeholder="مثلاً تمدید، معرفی دوست، دانشجو" data-gf-fin="fset" data-gf-field="dr">`)}
+  <div class="g2" style="align-items:end">${fld('کد تخفیف',`<input id="fcode" dir="ltr" style="text-align:right" value="${esc(f.code)}" placeholder="CODE">`)}<button class="btn sm" style="margin:0 0 14px" data-gf-fin="fcode">اعمال کد</button></div></div>
  <div class="card"><h3>ثبت پرداخت</h3>
   <div class="g2">${fld('مبلغ',`<input id="pamt" inputmode="numeric" placeholder="${B.cur}">`)}${fld('تاریخ',`<input id="pdate" type="date" value="${iso()}">`)}</div>
   ${fld('توضیح',`<input id="pnote" placeholder="مثلاً ۴ رقم آخر کارت یا شمارهٔ پیگیری">`)}
-  <div class="g2"><button class="btn pri sm" style="margin:0;width:100%" onclick="A.fpay()">ثبت پرداخت</button><button class="btn sm" style="margin:0;width:100%" onclick="A.fpayAll()">پر کردن باقی‌مانده</button></div></div>
+  <div class="g2"><button class="btn pri sm" style="margin:0;width:100%" data-gf-fin="fpay">ثبت پرداخت</button><button class="btn sm" style="margin:0;width:100%" data-gf-fin="fpayAll">پر کردن باقی‌مانده</button></div></div>
  <div class="card"><h3>پرداخت‌ها</h3>${pays}</div>
- <div class="card"><h3>فاکتور و تمدید</h3><div class="g2"><button class="btn sm" style="margin:0;width:100%" onclick="A.finvoice('copy')">کپی متن فاکتور</button><button class="btn sm" style="margin:0;width:100%" onclick="A.finvoice('share')">ارسال فاکتور</button></div>
-  <button class="btn" onclick="A.frenew()">تمدید اشتراک (بایگانی دورهٔ فعلی)</button>${hist?`<h3 style="margin:12px 0 6px;font-size:15px">دوره‌های قبلی</h3>${hist}`:''}
-  <button class="btn danger" onclick="A.fclear()">پاک کردن اطلاعات مالی این شاگرد</button></div>`;
+ <div class="card"><h3>فاکتور و تمدید</h3><div class="g2"><button class="btn sm" style="margin:0;width:100%" data-gf-fin="finvoice" data-gf-value="copy">کپی متن فاکتور</button><button class="btn sm" style="margin:0;width:100%" data-gf-fin="finvoice" data-gf-value="share">ارسال فاکتور</button></div>
+  <button class="btn" data-gf-fin="frenew">تمدید اشتراک (بایگانی دورهٔ فعلی)</button>${hist?`<h3 style="margin:12px 0 6px;font-size:15px">دوره‌های قبلی</h3>${hist}`:''}
+  <button class="btn danger" data-gf-fin="fclear">پاک کردن اطلاعات مالی این شاگرد</button></div>`;
 }
 function finRefresh(){const c=C();if(!c)return;const e=$('#finSum');if(e)e.innerHTML=finSumHTML(c)}
 A.fset=(k,v,live)=>{
@@ -199,7 +199,7 @@ function tplBar(c){
  if(!c.plan){
   const sp=c.sport||'body',L=T.filter(t=>t.sport===sp);
   if(!L.length)return T.length?`<div class="card"><p class="mut sm">قالبی برای این رشته نداری (${T.length} قالب برای رشته‌های دیگر).</p></div>`:'';
-  return `<div class="card"><h3>ساخت از قالب</h3>${fld('قالب',`<select id="tplSel">${L.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`)}<button class="btn pri" style="margin:0" data-gf-common="template-use">استفاده از قالب</button></div>`;
+  return `<div class="card"><h3>ساخت از قالب</h3>${fld('قالب',`<select id="tplSel">${L.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>`)}<button class="btn pri" style="margin:0" data-gf-common="template-use">استفاده از قالب</button></div>`;
  }
  return `<div class="card"><h3>ذخیره به‌عنوان قالب</h3><p class="mut sm" style="margin-bottom:8px">برنامهٔ تمرین (و تغذیه و اصلاحی، اگر پر باشند) بدون اطلاعات شخصی ذخیره می‌شود تا برای شاگرد بعدی استفاده کنی.</p><div class="g2" style="align-items:end">${fld('نام قالب',`<input id="tplName" value="${esc(c.plan.title||'')}">`)}<button class="btn sm" style="margin:0 0 14px" data-gf-common="template-save">ذخیره قالب</button></div></div>`;
 }
@@ -265,17 +265,17 @@ function bizView(){
  let debt=0,act=0,exp=0;DB.clients.forEach(c=>{const r=finCalc(c);if(!r)return;debt+=r.due;if(r.dl!=null){if(r.dl<0)exp++;else act++}});
  const tile=(b,l)=>`<div class="tile"><b style="font-size:15px">${b}</b><span>${l}</span></div>`;
  const bars=keys.length?`<div style="display:flex;gap:6px;align-items:flex-end;height:110px;margin:10px 0 4px">${keys.map(k=>`<div style="flex:1;text-align:center"><div style="height:${Math.max(4,Math.round(m[k].s/mx*84))}px;background:var(--grad,var(--or));border-radius:6px"></div><small class="mut" style="font-size:10px">${jdate(m[k].d,{month:'short'})}</small></div>`).join('')}</div>`:'<div class="empty sm">هنوز پرداختی ثبت نشده</div>';
- const pkRows=B.pk.map(p=>`<div class="card" style="background:var(--s2)"><div class="g2">${fld('نام',`<input value="${esc(p.name)}" onchange="A.pkSet('${p.id}','name',this.value)">`)}${fld('مدت (هفته)',`<input inputmode="numeric" value="${p.weeks||''}" onchange="A.pkSet('${p.id}','weeks',this.value)">`)}</div>${fld('قیمت ('+B.cur+')',`<input inputmode="numeric" value="${p.price||''}" onchange="A.pkSet('${p.id}','price',this.value)">`)}<button class="btn danger sm" style="margin:0" onclick="A.pkDel('${p.id}')">حذف پلن</button></div>`).join('');
- const cdRows=B.codes.map(x=>`<div class="card" style="background:var(--s2)"><div class="g2">${fld('کد',`<input dir="ltr" style="text-align:right" value="${esc(x.code)}" onchange="A.cdSet('${x.id}','code',this.value)">`)}${fld('نوع',`<select onchange="A.cdSet('${x.id}','type',this.value)"><option value="p"${x.type==='p'?' selected':''}>درصد</option><option value="a"${x.type==='a'?' selected':''}>مبلغ ثابت</option></select>`)}</div><div class="g3">${fld('مقدار',`<input inputmode="decimal" value="${x.val||''}" onchange="A.cdSet('${x.id}','val',this.value)">`)}${fld('سقف استفاده',`<input inputmode="numeric" value="${x.max||''}" placeholder="نامحدود" onchange="A.cdSet('${x.id}','max',this.value)">`)}${fld('انقضا',`<input type="date" value="${x.exp}" onchange="A.cdSet('${x.id}','exp',this.value)">`)}</div><div class="rowb"><span class="mut sm">استفاده‌شده: ${fa(x.used)}${x.exp&&x.exp<iso()?' · منقضی':''}</span><button class="btn danger sm" style="margin:0" onclick="A.cdDel('${x.id}')">حذف</button></div></div>`).join('');
- const tpl=(DB.templates||[]).map(t=>`<div class="kv"><span>${esc(t.name)} · ${(SPORTS[t.sport]||SPORTS.body).n}</span><b><a style="color:var(--or);cursor:pointer" onclick="A.tplDel('${t.id}')">حذف</a></b></div>`).join('')||'<p class="mut sm">هنوز قالبی نساخته‌ای. در تب «تمرین» هر شاگرد، برنامه را به‌عنوان قالب ذخیره کن.</p>';
+ const pkRows=B.pk.map(p=>`<div class="card" style="background:var(--s2)"><div class="g2">${fld('نام',`<input value="${esc(p.name)}" data-gf-fin="pkSet" data-gf-id="${esc(p.id)}" data-gf-field="name">`)}${fld('مدت (هفته)',`<input inputmode="numeric" value="${p.weeks||''}" data-gf-fin="pkSet" data-gf-id="${esc(p.id)}" data-gf-field="weeks">`)}</div>${fld('قیمت ('+B.cur+')',`<input inputmode="numeric" value="${p.price||''}" data-gf-fin="pkSet" data-gf-id="${esc(p.id)}" data-gf-field="price">`)}<button class="btn danger sm" style="margin:0" data-gf-fin="pkDel" data-gf-id="${esc(p.id)}">حذف پلن</button></div>`).join('');
+ const cdRows=B.codes.map(x=>`<div class="card" style="background:var(--s2)"><div class="g2">${fld('کد',`<input dir="ltr" style="text-align:right" value="${esc(x.code)}" data-gf-fin="cdSet" data-gf-id="${esc(x.id)}" data-gf-field="code">`)}${fld('نوع',`<select data-gf-fin="cdSet" data-gf-id="${esc(x.id)}" data-gf-field="type"><option value="p"${x.type==='p'?' selected':''}>درصد</option><option value="a"${x.type==='a'?' selected':''}>مبلغ ثابت</option></select>`)}</div><div class="g3">${fld('مقدار',`<input inputmode="decimal" value="${x.val||''}" data-gf-fin="cdSet" data-gf-id="${esc(x.id)}" data-gf-field="val">`)}${fld('سقف استفاده',`<input inputmode="numeric" value="${x.max||''}" placeholder="نامحدود" data-gf-fin="cdSet" data-gf-id="${esc(x.id)}" data-gf-field="max">`)}${fld('انقضا',`<input type="date" value="${x.exp}" data-gf-fin="cdSet" data-gf-id="${esc(x.id)}" data-gf-field="exp">`)}</div><div class="rowb"><span class="mut sm">استفاده‌شده: ${fa(x.used)}${x.exp&&x.exp<iso()?' · منقضی':''}</span><button class="btn danger sm" style="margin:0" data-gf-fin="cdDel" data-gf-id="${esc(x.id)}">حذف</button></div></div>`).join('');
+ const tpl=(DB.templates||[]).map(t=>`<div class="kv"><span>${esc(t.name)} · ${(SPORTS[t.sport]||SPORTS.body).n}</span><b><a style="color:var(--or);cursor:pointer" data-gf-fin="tplDel" data-gf-id="${esc(t.id)}">حذف</a></b></div>`).join('')||'<p class="mut sm">هنوز قالبی نساخته‌ای. در تب «تمرین» هر شاگرد، برنامه را به‌عنوان قالب ذخیره کن.</p>';
  const debtors=DB.clients.map(c=>({c,r:finCalc(c)})).filter(x=>x.r&&x.r.due>0).sort((a,b)=>b.r.due-a.r.due).slice(0,8).map(x=>`<div class="kv" style="cursor:pointer" data-gf-intake="debtor" data-gf-id="${esc(x.c.id)}"><span>${esc(x.c.name||'بدون نام')}</span><b style="color:var(--or)">${money(x.r.due)}</b></div>`).join('');
  return shell('مالی و قالب‌ها','',`<div class="pad">
   <div class="t3">${tile(money(thisS),'درآمد این ماه')}${tile(money(debt),'کل بدهی‌ها')}${tile(fa(act)+' / '+fa(exp),'اشتراک فعال / تمام‌شده')}</div>
   <div class="card"><h3>درآمد ماهانه</h3>${bars}<p class="mut sm">بر اساس تاریخ پرداخت‌های ثبت‌شده؛ فقط همین گوشی را می‌شمارد.</p></div>
   ${debtors?`<div class="card"><h3>بدهکاران</h3>${debtors}</div>`:''}
-  <div class="card"><h3>اطلاعات پرداخت (برای فاکتور)</h3><p class="mut sm" style="margin-bottom:8px">فقط روی همین گوشی می‌ماند و در متن فاکتور می‌آید. به شاگردان خودکار فرستاده نمی‌شود.</p>${fld('شمارهٔ کارت',`<input dir="ltr" style="text-align:right" inputmode="numeric" value="${esc(B.card)}" maxlength="19" onchange="A.bset('card',this.value)">`)}${fld('به نام',`<input value="${esc(B.holder)}" onchange="A.bset('holder',this.value)">`)}${fld('واحد پول',`<select onchange="A.bset('cur',this.value)"><option value="تومان"${B.cur==='تومان'?' selected':''}>تومان</option><option value="ریال"${B.cur==='ریال'?' selected':''}>ریال</option></select>`)}</div>
-  <div class="card"><h3>پلن‌ها و قیمت‌ها</h3><p class="mut sm" style="margin-bottom:8px">پلن‌هایی که قیمت دارند، در لینک فرم هم می‌آیند تا شاگرد پلن دلخواهش را انتخاب کند. (اگر آدرس فرم را عوض کنی یا پلن را ویرایش کنی، لینک و QR جدید را دوباره بفرست.)</p>${pkRows}<button class="btn pri" style="margin:0" onclick="A.pkAdd()">+ پلن جدید</button></div>
-  <div class="card"><h3>کدهای تخفیف</h3>${cdRows}<button class="btn pri" style="margin:0" onclick="A.cdAdd()">+ کد تخفیف جدید</button></div>
+  <div class="card"><h3>اطلاعات پرداخت (برای فاکتور)</h3><p class="mut sm" style="margin-bottom:8px">فقط روی همین گوشی می‌ماند و در متن فاکتور می‌آید. به شاگردان خودکار فرستاده نمی‌شود.</p>${fld('شمارهٔ کارت',`<input dir="ltr" style="text-align:right" inputmode="numeric" value="${esc(B.card)}" maxlength="19" data-gf-fin="bset" data-gf-field="card">`)}${fld('به نام',`<input value="${esc(B.holder)}" data-gf-fin="bset" data-gf-field="holder">`)}${fld('واحد پول',`<select data-gf-fin="bset" data-gf-field="cur"><option value="تومان"${B.cur==='تومان'?' selected':''}>تومان</option><option value="ریال"${B.cur==='ریال'?' selected':''}>ریال</option></select>`)}</div>
+  <div class="card"><h3>پلن‌ها و قیمت‌ها</h3><p class="mut sm" style="margin-bottom:8px">پلن‌هایی که قیمت دارند، در لینک فرم هم می‌آیند تا شاگرد پلن دلخواهش را انتخاب کند. (اگر آدرس فرم را عوض کنی یا پلن را ویرایش کنی، لینک و QR جدید را دوباره بفرست.)</p>${pkRows}<button class="btn pri" style="margin:0" data-gf-fin="pkAdd">+ پلن جدید</button></div>
+  <div class="card"><h3>کدهای تخفیف</h3>${cdRows}<button class="btn pri" style="margin:0" data-gf-fin="cdAdd">+ کد تخفیف جدید</button></div>
   <div class="card"><h3>قالب‌های برنامه</h3>${tpl}</div></div>`,'',"home");
 }
 function bizSettingsCard(){return `<div class="card"><h3>مالی، کلاس‌ها و قالب‌ها</h3><button class="btn" style="margin:0 0 8px" ${gfNavAttr({screen:'biz'})}>پلن‌ها، تخفیف‌ها و درآمد</button><button class="btn" style="margin:0" ${gfNavAttr({screen:'classes',clid:null,csid:null})}>کلاس‌های گروهی</button></div>`}
@@ -289,4 +289,55 @@ A.cdSet=(id,k,v)=>{const x=biz().codes.find(c=>c.id===id);if(!x)return;
  else if(k==='type')x.type=v==='a'?'a':'p';else if(k==='val')x.val=Math.max(0,num(v));else if(k==='max')x.max=Math.max(0,parseInt(en(v),10)||0);else if(k==='exp')x.exp=dOk(v);
  if(x.type==='p'&&x.val>100)x.val=100;save();render()};
 A.cdDel=id=>{if(!confirm('این کد حذف شود؟'))return;biz().codes=biz().codes.filter(c=>c.id!==id);save();render()};
+
+// Explicit finance commands: data attributes carry only opaque IDs and fixed field names.
+const gfFinanceRoots = new WeakSet();
+function gfInstallFinanceBindings(root){
+ if(!root||gfFinanceRoots.has(root))return;
+ gfFinanceRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-fin]');
+  if(!el||!root.contains(el)||el.disabled||DB.role!=='coach')return;
+  const c=C(),client=!UI.screen&&UI.ctab==='fin'&&!!c, business=UI.screen==='biz';
+  const a=el.dataset.gfFin,id=el.dataset.gfId,field=el.dataset.gfField,value=el.value;
+  const exists=(list,key)=>typeof key==='string'&&key!==''&&Array.isArray(list)&&list.some(x=>x&&x.id===key);
+  if(client){
+   if(event.type==='input'&&a==='fset'&&['title','base','dv','dr'].includes(field)&&typeof value==='string'){A.fset(field,value,1);return}
+   if(event.type==='change'&&typeof value==='string'){
+    if(a==='fpkg'&&(value===''||exists(biz().pk,value)))A.fpkg(value);
+    if(a==='fset'&&(['start','end'].includes(field)||(field==='dt'&&['a','p'].includes(value))||(field==='share'&&['all','dates','none'].includes(value))))A.fset(field,value);
+    return;
+   }
+   if(event.type!=='click')return;
+   switch(a){
+    case 'fdisc': if(['0','5','10','15','20','30'].includes(el.dataset.gfValue))A.fdisc(Number(el.dataset.gfValue));break;
+    case 'fdelpay': if(exists(c.fin?.pays,id))A.fdelpay(id);break;
+    case 'fcode': A.fcode();break;
+    case 'fpay': A.fpay();break;
+    case 'fpayAll': A.fpayAll();break;
+    case 'finvoice': if(['copy','share'].includes(el.dataset.gfValue))A.finvoice(el.dataset.gfValue);break;
+    case 'frenew': A.frenew();break;
+    case 'fclear': A.fclear();break;
+   }
+   return;
+  }
+  if(!business)return;
+  if(event.type==='change'&&typeof value==='string'){
+   if(a==='bset'&&(['card','holder'].includes(field)||(field==='cur'&&['تومان','ریال'].includes(value))))A.bset(field,value);
+   if(a==='pkSet'&&exists(biz().pk,id)&&['name','weeks','price'].includes(field))A.pkSet(id,field,value);
+   if(a==='cdSet'&&exists(biz().codes,id)&&(['code','val','max','exp'].includes(field)||(field==='type'&&['a','p'].includes(value))))A.cdSet(id,field,value);
+   return;
+  }
+  if(event.type!=='click')return;
+  switch(a){
+   case 'pkAdd': A.pkAdd();break;
+   case 'pkDel': if(exists(biz().pk,id))A.pkDel(id);break;
+   case 'cdAdd': A.cdAdd();break;
+   case 'cdDel': if(exists(biz().codes,id))A.cdDel(id);break;
+   case 'tplDel': if(exists(DB.templates,id))A.tplDel(id);break;
+  }
+ }
+ for(const type of ['click','input','change'])root.addEventListener(type,dispatch);
+}
+
 BIZ_READY=true;

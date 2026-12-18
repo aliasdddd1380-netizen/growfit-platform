@@ -61,7 +61,12 @@ jobs:
             node "$test_file"
             echo "::endgroup::"
           done
-      - name: Full GrowFit Chromium regression (69 scenarios; baseline comparison)
+      - name: Full GrowFit Chromium regression (70 scenarios; baseline comparison)
+        run: python tests/qa_engine/run.py
+      - name: Isolated enforced dashboard CSP QA (70 scenarios)
+        env:
+          GROWFIT_QA_ENFORCE_DASHBOARDS: '1'
+          GROWFIT_QA_REPORTS: qa-reports/strict-csp
         run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test
         run: python tests/admin-browser-smoke.py
@@ -73,5 +78,7 @@ jobs:
           path: |
             qa-reports/latest.json
             qa-reports/latest.html
+            qa-reports/strict-csp/latest.json
+            qa-reports/strict-csp/latest.html
           if-no-files-found: warn
           retention-days: 14

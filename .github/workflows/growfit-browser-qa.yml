@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   regression:
-    name: Build + engine + backend + Chromium (69 scenarios)
+    name: Build + engine + backend + Chromium (70 scenarios)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -91,10 +91,15 @@ jobs:
       - name: Backend regression suite
         run: python -m pytest -q backend/tests
 
-      - name: Full Chromium browser QA (69 scenarios)
+      - name: Full Chromium browser QA (70 scenarios)
         env:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8
+        run: python tests/qa_engine/run.py
+      - name: Isolated enforced dashboard CSP QA (70 scenarios)
+        env:
+          GROWFIT_QA_ENFORCE_DASHBOARDS: '1'
+          GROWFIT_QA_REPORTS: qa-reports/strict-csp
         run: python tests/qa_engine/run.py
 
       - name: Upload browser QA reports and traces
@@ -104,6 +109,8 @@ jobs:
           name: growfit-staging-qa-${{ github.run_number }}
           path: |
             qa-reports/latest.html
+            qa-reports/strict-csp/latest.json
+            qa-reports/strict-csp/latest.html
             qa-reports/latest.json
             qa-reports/report-*.html
             qa-reports/report-*.json

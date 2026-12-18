@@ -204,3 +204,38 @@ liveSend('input',{gfPlayer:'vol'},{value:'0.5'});assert.deepEqual(liveCalls.pop(
 liveSend('input',{gfPlayer:'vol'},{value:'999'});liveSend('click',{gfPlayer:'begin'});assert.equal(liveCalls.length,0);
 liveSend('click',{gfPlayer:'start'});assert.deepEqual(liveCalls.pop(),['lvStart']);liveSend('click',{gfPlayer:'close'});assert.deepEqual(liveCalls.pop(),['close']);
 console.log('PASS: live program and WOD timer callbacks; role, state, IDs, indexes and fields validated');
+
+// Finance callbacks: actual dispatcher with string code generation disabled.
+const finSource=fs.readFileSync(path.join(root,'biz.js'),'utf8');
+assert.doesNotMatch(finSource,/\bon(?:click|input|change)\s*=/);
+const finEvents={},finCalls=[];
+const finRoot={addEventListener(t,fn){(finEvents[t] ||= []).push(fn)},contains:()=>true};
+const finClient={fin:{pays:[{id:"pay'quoted"}]}};
+const finDB={role:'coach',templates:[{id:'template'}]};
+const finBiz={pk:[{id:"package'quoted"}],codes:[{id:'code'}]};
+const finActionNames=['fset','fpkg','fdisc','fdelpay','fcode','fpay','fpayAll','finvoice','frenew','fclear','bset','pkSet','pkAdd','pkDel','cdSet','cdAdd','cdDel','tplDel'];
+const finCtx=vm.createContext({DB:finDB,UI:{screen:null,ctab:'fin'},C:()=>finClient,biz:()=>finBiz,A:Object.fromEntries(finActionNames.map(k=>[k,(...a)=>finCalls.push([k,...a])])),finRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(finSource.split('// Explicit finance commands:')[1].replace(/^ data attributes carry only opaque IDs and fixed field names\.\n/,'').split('BIZ_READY=true;')[0],finCtx);
+vm.runInContext('gfInstallFinanceBindings(finRoot);gfInstallFinanceBindings(finRoot)',finCtx);
+assert.equal(finEvents.click.length,1);
+function finSend(type,a,extra={},value=''){const el={dataset:{gfFin:a,...extra},value};el.closest=()=>el;for(const f of finEvents[type])f({type,target:el})}
+finSend('input','fset',{gfField:'base'},'100000');assert.deepEqual(finCalls.pop(),['fset','base','100000',1]);
+finSend('change','fpkg',{},"package'quoted");assert.deepEqual(finCalls.pop(),['fpkg',"package'quoted"]);
+finSend('click','fdisc',{gfValue:'20'});assert.deepEqual(finCalls.pop(),['fdisc',20]);
+finSend('click','fdelpay',{gfId:"pay'quoted"});assert.deepEqual(finCalls.pop(),['fdelpay',"pay'quoted"]);
+finSend('click','finvoice',{gfValue:'share'});assert.deepEqual(finCalls.pop(),['finvoice','share']);
+finSend('change','fset',{gfField:'share'},'none');assert.deepEqual(finCalls.pop(),['fset','share','none']);
+finSend('click','fpay');assert.deepEqual(finCalls.pop(),['fpay']);
+finSend('change','fset',{gfField:'__proto__'},'bad');finSend('change','fset',{gfField:'share'},'bad');
+finSend('input','fset',{gfField:'share'},'none');finSend('click','fdisc',{gfValue:'1e1'});
+finSend('click','fdelpay',{gfId:'foreign'});finSend('change','fpkg',{},'foreign');finSend('click','pkAdd');
+assert.equal(finCalls.length,0);
+finCtx.UI.screen='biz';
+finSend('change','pkSet',{gfId:"package'quoted",gfField:'price'},'500');assert.deepEqual(finCalls.pop(),['pkSet',"package'quoted",'price','500']);
+finSend('change','cdSet',{gfId:'code',gfField:'type'},'a');assert.deepEqual(finCalls.pop(),['cdSet','code','type','a']);
+finSend('click','pkAdd');assert.deepEqual(finCalls.pop(),['pkAdd']);
+finSend('click','tplDel',{gfId:'template'});assert.deepEqual(finCalls.pop(),['tplDel','template']);
+finSend('click','fclear');finSend('click','tplDel',{gfId:'unknown'});finSend('change','cdSet',{gfId:'code',gfField:'type'},'invalid');
+finSend('change','pkSet',{gfId:'foreign',gfField:'price'},'50');finSend('change','pkSet',{gfId:"package'quoted",gfField:'__proto__'},'50');
+finCtx.DB.role='student';finSend('click','pkAdd');finCtx.UI.screen=null;finSend('click','fpay');assert.equal(finCalls.length,0);
+console.log('PASS: finance callbacks; invalid roles, contexts, fields, IDs and values rejected');

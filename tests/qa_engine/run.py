@@ -883,6 +883,57 @@ def main() -> int:
                         ctx.close()
                 record("69 coach training plan and WOD use explicit callbacks", plan_callbacks)
 
+                def finance_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.on("dialog", lambda dialog: dialog.accept())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator("#side nav button").filter(has_text="مالی و قالب‌ها").click()
+                        assert pg.evaluate("UI.screen") == "biz"
+                        before = pg.evaluate("biz().pk.length")
+                        pg.locator('[data-gf-fin="pkAdd"]').click()
+                        assert pg.evaluate("biz().pk.length") == before + 1
+                        price = pg.locator('[data-gf-fin="pkSet"][data-gf-field="price"]').last
+                        price.fill("100000")
+                        price.press("Tab")
+                        assert pg.evaluate("biz().pk.at(-1).price") == 100000
+                        package_id = pg.evaluate("biz().pk.at(-1).id")
+                        pg.locator('[data-gf-fin="cdAdd"]').click()
+                        assert pg.evaluate("biz().codes.length") >= 1
+                        code = pg.locator('[data-gf-fin="cdSet"][data-gf-field="code"]').last
+                        code.fill("QA10")
+                        code.press("Tab")
+                        assert pg.evaluate("biz().codes.at(-1).code") == "QA10"
+                        pg.locator("#side nav button").first.click()
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="مالی").click()
+                        assert pg.evaluate("UI.ctab") == "fin"
+                        pg.locator('[data-gf-fin="fpkg"]').select_option(package_id)
+                        assert pg.evaluate("C().fin.base") == 100000
+                        pg.locator('[data-gf-fin="fdisc"][data-gf-value="20"]').click()
+                        assert pg.evaluate("finCalc(C()).final") == 80000
+                        pg.locator('#pamt').fill('30000')
+                        pg.locator('[data-gf-fin="fpay"]').click()
+                        assert pg.evaluate("finCalc(C()).due") == 50000
+                        pg.locator('[data-gf-fin="fpayAll"]').click()
+                        assert pg.locator("#pamt").input_value() == "50000"
+                        pg.locator('[data-gf-fin="fdelpay"]').click()
+                        assert pg.evaluate("finCalc(C()).paid") == 0
+                        pg.locator('[data-gf-fin="fset"][data-gf-field="share"]').select_option("none")
+                        assert pg.evaluate("finPub(C()) === null")
+                        pg.locator('[data-gf-fin="frenew"]').click()
+                        assert pg.evaluate("C().finHist.length") == 1
+                        assert pg.locator('[data-gf-fin][onclick], [data-gf-fin][onchange], [data-gf-fin][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("70 coach finance, discounts, payments and renewal use explicit callbacks", finance_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -971,7 +1022,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 69 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 70 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

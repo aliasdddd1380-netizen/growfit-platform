@@ -239,3 +239,42 @@ finSend('click','fclear');finSend('click','tplDel',{gfId:'unknown'});finSend('ch
 finSend('change','pkSet',{gfId:'foreign',gfField:'price'},'50');finSend('change','pkSet',{gfId:"package'quoted",gfField:'__proto__'},'50');
 finCtx.DB.role='student';finSend('click','pkAdd');finCtx.UI.screen=null;finSend('click','fpay');assert.equal(finCalls.length,0);
 console.log('PASS: finance callbacks; invalid roles, contexts, fields, IDs and values rejected');
+
+// Group classes: explicit dispatcher, opaque IDs, current class/session validation.
+const classSource=fs.readFileSync(path.join(root,'class-x.js'),'utf8');
+assert.doesNotMatch(classSource,/\bon(?:click|input|change)\s*=/);
+const classEvents={},classCalls=[];
+const classRoot={addEventListener(t,fn){(classEvents[t] ||= []).push(fn)},contains:()=>true};
+const classA={id:"class'quoted",sessions:[{id:"session'quoted"},{id:'second'}]};
+const classB={id:'other',sessions:[{id:'foreign'}]};
+const classDB={role:'coach',classes:[classA,classB]};
+const classUI={screen:'classes',clid:null,csid:null};
+const classActionNames=['clAdd','clOpen','clSet','clDel','csAdd','csOpen','csMv','csDup','csDel','csSet','csText','csPdf'];
+const classCtx=vm.createContext({DB:classDB,UI:classUI,SPORTS:{grp:{},cf:{}},curCls:()=>classDB.classes.find(c=>c.id===classUI.clid),curSes:()=>classDB.classes.find(c=>c.id===classUI.clid)?.sessions.find(s=>s.id===classUI.csid),A:Object.fromEntries(classActionNames.map(k=>[k,(...a)=>classCalls.push([k,...a])])),classRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(classSource.split('// Explicit group class commands:')[1].replace(/^ IDs, fields and movement directions are inert data\.\n/,'').split('TX_READY=true;')[0],classCtx);
+vm.runInContext('gfInstallClassBindings(classRoot);gfInstallClassBindings(classRoot)',classCtx);
+assert.equal(classEvents.click.length,1);assert.equal(classEvents.change.length,1);
+function classSend(type,a,extra={},value=''){const el={dataset:{gfClass:a,...extra},value};el.closest=()=>el;for(const f of classEvents[type])f({type,target:el})}
+classSend('click','clAdd');assert.deepEqual(classCalls.pop(),['clAdd']);
+classSend('click','clOpen',{gfId:classA.id});assert.deepEqual(classCalls.pop(),['clOpen',classA.id]);
+classSend('click','clOpen',{gfId:'missing'});classSend('click','csAdd');assert.equal(classCalls.length,0);
+classUI.clid=classA.id;
+classSend('change','clSet',{gfField:'name'},'name');assert.deepEqual(classCalls.pop(),['clSet','name','name']);
+classSend('change','clSet',{gfField:'type'},'cf');assert.deepEqual(classCalls.pop(),['clSet','type','cf']);
+classSend('click','csAdd');assert.deepEqual(classCalls.pop(),['csAdd']);
+classSend('click','csOpen',{gfId:"session'quoted"});assert.deepEqual(classCalls.pop(),['csOpen',"session'quoted"]);
+classSend('click','csMv',{gfId:"session'quoted",gfDir:'1'});assert.deepEqual(classCalls.pop(),['csMv',"session'quoted",1]);
+classSend('click','csDup',{gfId:'second'});assert.deepEqual(classCalls.pop(),['csDup','second']);
+classSend('click','csDel',{gfId:'second'});assert.deepEqual(classCalls.pop(),['csDel','second']);
+for(const a of ['csOpen','csDup','csDel','csMv'])classSend('click',a,{gfId:'foreign',gfDir:'1'});
+for(const dir of ['0','2','01','1e0','__proto__','-1'])classSend('click','csMv',{gfId:"session'quoted",gfDir:dir});
+classSend('change','clSet',{gfField:'type'},'__proto__');classSend('change','clSet',{gfField:'__proto__'},'x');classSend('click','csPdf');assert.equal(classCalls.length,0);
+classUI.csid="session'quoted";
+classSend('change','csSet',{gfField:'title'},'session');assert.deepEqual(classCalls.pop(),['csSet','title','session']);
+classSend('click','csText',{gfValue:'copy'});assert.deepEqual(classCalls.pop(),['csText','copy']);
+classSend('click','csPdf');assert.deepEqual(classCalls.pop(),['csPdf']);
+classSend('click','csText',{gfValue:'bad'});classSend('change','csSet',{gfField:'__proto__'},'x');classSend('click','clDel');classSend('click','csDel',{gfId:'second'});
+classUI.csid='foreign';classSend('click','csPdf');
+classUI.csid=null;classUI.screen='settings';classSend('click','clDel');
+classUI.screen='classes';classDB.role='student';classSend('click','clDel');classUI.clid=null;classSend('click','clAdd');assert.equal(classCalls.length,0);
+console.log('PASS: class/session callbacks; foreign IDs, invalid direction/field, role and context rejected');

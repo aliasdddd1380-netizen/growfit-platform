@@ -934,6 +934,71 @@ def main() -> int:
                         ctx.close()
                 record("70 coach finance, discounts, payments and renewal use explicit callbacks", finance_callbacks)
 
+                def class_session_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.on("dialog", lambda dialog: dialog.accept())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator("#side nav button").filter(has_text="کلاس‌ها").click()
+                        assert pg.evaluate("UI.screen") == "classes"
+                        count = pg.evaluate("(DB.classes || []).length")
+                        pg.locator('[data-gf-class="clAdd"]').click()
+                        assert pg.evaluate("DB.classes.length") == count + 1
+                        class_id = pg.evaluate("UI.clid")
+                        name = pg.locator('[data-gf-class="clSet"][data-gf-field="name"]')
+                        name.fill("QA Group Class")
+                        name.press("Tab")
+                        assert pg.evaluate("curCls().name") == "QA Group Class"
+                        pg.locator('[data-gf-class="csAdd"]').click()
+                        assert pg.evaluate("curCls().sessions.length") == 1
+                        original_id = pg.evaluate("UI.csid")
+                        title = pg.locator('[data-gf-class="csSet"][data-gf-field="title"]')
+                        title.fill("QA Group Session")
+                        title.press("Tab")
+                        duration = pg.locator('[data-gf-class="csSet"][data-gf-field="dur"]')
+                        duration.fill("45")
+                        duration.press("Tab")
+                        assert pg.evaluate("curSes().title") == "QA Group Session"
+                        assert pg.evaluate("curSes().dur") == "45"
+                        pg.locator('[data-gf-plan="add-ex"]').click()
+                        assert pg.evaluate("curSes().ex.length") >= 1
+                        assert pg.evaluate("C().plan.weeks[0][0] === curSes()")
+                        original_ex_id = pg.evaluate("curSes().ex[0].id")
+                        assert "QA Group Session" in pg.evaluate("sesText(curCls(), curSes())")
+                        pg.locator('[data-gf-back="session"]').click()
+                        assert pg.evaluate("UI.csid === null")
+                        pg.locator('[data-gf-class="csDup"]').click()
+                        assert pg.evaluate("curCls().sessions.length") == 2
+                        clone_id = pg.evaluate("curCls().sessions[1].id")
+                        assert clone_id != original_id
+                        assert pg.evaluate("curCls().sessions[1].ex[0].id") != original_ex_id
+                        pg.locator('[data-gf-class="csMv"][data-gf-dir="-1"]').last.click()
+                        assert pg.evaluate("curCls().sessions[0].id") == clone_id
+                        pg.locator('[data-gf-class="csDel"]').first.click()
+                        assert pg.evaluate("curCls().sessions.length") == 1
+                        assert pg.evaluate("curCls().sessions[0].id") == original_id
+                        pg.locator('[data-gf-class="csOpen"]').last.click()
+                        assert pg.evaluate("curSes().title") == "QA Group Session"
+                        assert pg.evaluate("curSes().ex[0].id") == original_ex_id
+                        pg.locator('[data-gf-back="session"]').click()
+                        pg.locator('[data-gf-back="class"]').click()
+                        assert pg.evaluate("UI.clid === null")
+                        pg.locator('[data-gf-class="clOpen"]').filter(has_text="QA Group Class").click()
+                        assert pg.evaluate("UI.clid") == class_id
+                        assert pg.locator('[data-gf-class][onclick], [data-gf-class][onchange], [data-gf-class][oninput]').count() == 0
+                        pg.locator('[data-gf-class="clDel"]').click()
+                        assert pg.evaluate("DB.classes.length") == count
+                        assert pg.evaluate("UI.clid === null")
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("71 group classes and sessions use explicit callbacks", class_session_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -1022,7 +1087,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 70 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 71 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   regression:
-    name: Build + engine + backend + Chromium (70 scenarios)
+    name: Build + engine + backend + Chromium (71 scenarios)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -91,12 +91,12 @@ jobs:
       - name: Backend regression suite
         run: python -m pytest -q backend/tests
 
-      - name: Full Chromium browser QA (70 scenarios)
+      - name: Full Chromium browser QA (71 scenarios)
         env:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8
         run: python tests/qa_engine/run.py
-      - name: Isolated enforced dashboard CSP QA (70 scenarios)
+      - name: Isolated enforced dashboard CSP QA (71 scenarios)
         env:
           GROWFIT_QA_ENFORCE_DASHBOARDS: '1'
           GROWFIT_QA_REPORTS: qa-reports/strict-csp

@@ -175,3 +175,32 @@ intakeCtx.UI.sTab='diet';intakeSend('micro-filter',{},'input',{value:'food'});as
 assert.doesNotMatch(fs.readFileSync(path.join(root,'coach-intake.js'),'utf8'),/\bon(?:click|change|input)\s*=/);
 assert.doesNotMatch(fs.readFileSync(path.join(root,'plan-sharing.js'),'utf8'),/\bonclick="A\.(?:refreshOnlinePlan|acceptOnlinePlan)\(/);
 console.log('PASS: intake forms, reminders, plan delivery, water and role/ID validation');
+
+// Live training dispatcher: real handler, explicit actions, no dynamic compilation.
+const liveSource=fs.readFileSync(path.join(root,'live-x.js'),'utf8');
+assert.doesNotMatch(liveSource,/\bon(?:click|change|input)="/);
+const liveEvents={},liveCalls=[];
+const liveRoot={addEventListener(t,fn){(liveEvents[t] ||= []).push(fn)},contains:()=>true};
+const liveProgram={id:"p'quoted",st:[{}]};
+const liveActionNames=['lvQuick','lvNew','lvPlay','lvEdit','lvDup','lvSend','lvDelP','lvSet','lvSt','lvAssign','lvStAdd','lvMv','lvStDel','lvLink','lvClr','lvPick','lvEx'];
+const livePlayerNames=['lvSet','lvStart','lvBegin','lvTest','lvFull','lvToggleSound','lvPause','lvSkip','lvRestart','lvFinish'];
+const liveCtx=vm.createContext({document:liveRoot,DB:{role:'coach',clients:[{id:'client'}]},UI:{screen:'live'},LV:{state:'ready',p:{mode:'ft'}},LV_PRE:{tab:{}},LV_MODES:{int:{}},lvList:()=>[liveProgram],lvCur:()=>liveProgram,exForTimer:id=>id==='wod'?{k:'wod'}:null,kindOf:e=>e.k,lvClose:()=>liveCalls.push(['close']),window:Object.fromEntries(livePlayerNames.map(k=>[k,(...a)=>liveCalls.push([k,...a])])),A:Object.fromEntries(liveActionNames.map(k=>[k,(...a)=>liveCalls.push([k,...a])]))},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(liveSource.split('// Explicit live training commands;')[1].replace(/^ attributes hold data, not executable code\.\n/,'').split('LV_READY=true;')[0],liveCtx);
+vm.runInContext('gfInstallLiveBindings(document)',liveCtx);assert.equal(liveEvents.click.length,1);
+function liveSend(type,dataset,props={}){const el={dataset,...props};el.closest=sel=>sel==='#lvp'?(dataset.gfPlayer?el:null):sel==='#app'?(dataset.gfLive?el:null):el;for(const f of liveEvents[type])f({type,target:el})}
+liveSend('click',{gfLive:'quick',gfKey:'tab'});assert.deepEqual(liveCalls.pop(),['lvQuick','tab']);
+liveSend('click',{gfLive:'play',gfId:liveProgram.id,gfTv:'false'});assert.deepEqual(liveCalls.pop(),['lvPlay',liveProgram.id,false]);
+liveSend('click',{gfLive:'new',gfKey:'__proto__'});liveSend('click',{gfLive:'delete',gfId:'missing'});assert.equal(liveCalls.length,0);
+liveCtx.UI.screen='livee';liveSend('change',{gfLive:'set',gfField:'name'},{value:'new name'});assert.deepEqual(liveCalls.pop(),['lvSet','name','new name']);
+liveSend('change',{gfLive:'step-set',gfI:'0',gfField:'n'},{value:'step'});assert.deepEqual(liveCalls.pop(),['lvSt',0,'n','step']);
+for(const i of ['-1','1','01','1e0','__proto__',''])liveSend('click',{gfLive:'step-delete',gfI:i});
+liveSend('change',{gfLive:'set',gfField:'__proto__'},{value:'bad'});assert.equal(liveCalls.length,0);
+liveSend('change',{gfLive:'assign',gfId:'client',gfProgram:liveProgram.id},{type:'checkbox',checked:true});assert.deepEqual(liveCalls.pop(),['lvAssign','client',liveProgram.id,true]);
+liveCtx.DB.role='student';liveSend('click',{gfLive:'step-add'});liveCtx.UI.screen='live';liveSend('click',{gfLive:'delete',gfId:liveProgram.id});assert.equal(liveCalls.length,0);
+liveCtx.UI.screen=null;liveCtx.UI.sTab='train';liveSend('click',{gfLive:'exercise',gfId:'wod',gfTv:'true'});assert.deepEqual(liveCalls.pop(),['lvEx','wod',true]);
+liveSend('click',{gfLive:'exercise',gfId:'bad',gfTv:'true'});assert.equal(liveCalls.length,0);
+liveSend('change',{gfPlayer:'mode'},{value:'beep'});assert.deepEqual(liveCalls.pop(),['lvSet','mode','beep']);
+liveSend('input',{gfPlayer:'vol'},{value:'0.5'});assert.deepEqual(liveCalls.pop(),['lvSet','vol',0.5]);
+liveSend('input',{gfPlayer:'vol'},{value:'999'});liveSend('click',{gfPlayer:'begin'});assert.equal(liveCalls.length,0);
+liveSend('click',{gfPlayer:'start'});assert.deepEqual(liveCalls.pop(),['lvStart']);liveSend('click',{gfPlayer:'close'});assert.deepEqual(liveCalls.pop(),['close']);
+console.log('PASS: live program and WOD timer callbacks; role, state, IDs, indexes and fields validated');

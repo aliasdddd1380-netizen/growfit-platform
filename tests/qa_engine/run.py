@@ -146,6 +146,20 @@ def main() -> int:
                     trace_contexts.append((trace_name, trace_ctx))
                 def monitor_page(pg):
                     tracked_pages.append(pg)
+                    # Test-only promotion of the server's candidate CSP on isolated dashboard responses.
+                    # No production header or backend configuration is changed.
+                    if os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1":
+                        def enforce_dashboard(route):
+                            response = route.fetch(max_redirects=0)
+                            headers = dict(response.headers)
+                            if response.status == 200:
+                                candidate = headers.get("content-security-policy-report-only")
+                                if not candidate:
+                                    raise RuntimeError("Missing dashboard candidate CSP")
+                                headers["content-security-policy"] = candidate
+                                headers.pop("content-security-policy-report-only", None)
+                            route.fulfill(response=response, headers=headers)
+                        pg.route(re.compile(re.escape(base) + r"/(?:coach|student)\.html(?:\?.*)?$"), enforce_dashboard)
                     pg.on("pageerror", lambda exc: page_errors.append(str(exc)))
                     def on_console(msg):
                         if msg.type == "error" and "content security policy" not in msg.text.lower():
@@ -788,6 +802,13 @@ def main() -> int:
                             pg.set_viewport_size({"width": 390, "height": 844})
                             pg.locator("#next-dock button").nth(2 if role == "coach" else 1).click()
                             assert pg.evaluate("UI.screen === 'live'" if role == "coach" else "UI.sTab === 'train'"), role + " dock"
+                            if role == "coach" and os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1":
+                                pg.locator('[data-gf-live="quick"][data-gf-key="tab"]').click()
+                                assert pg.evaluate("LV.state") == "ready"
+                                pg.locator('[data-gf-player="mode"]').select_option('beep')
+                                assert pg.evaluate("lvSnd().mode") == 'beep'
+                                pg.locator('[data-gf-player="close"]').click()
+                                assert pg.evaluate("LV === null")
                             assert not errors, errors
                         finally:
                             ctx.close()
@@ -853,6 +874,11 @@ def main() -> int:
                         pg.locator('[data-gf-plan="wod-delete"]').last.click()
                         assert pg.evaluate('curEx()[0].wod.mv.length') == old
                         assert pg.locator('[data-gf-plan][onclick], [data-gf-plan][onchange]').count() == 0
+                        if os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1":
+                            pg.locator('[data-gf-live="exercise"][data-gf-tv="false"]').first.click()
+                            assert pg.evaluate("LV.state") == "ready"
+                            pg.locator('[data-gf-player="close"]').click()
+                            assert pg.evaluate("LV === null")
                     finally:
                         ctx.close()
                 record("69 coach training plan and WOD use explicit callbacks", plan_callbacks)
@@ -932,6 +958,7 @@ def main() -> int:
         normalized = violation
         csp_counts[normalized] = csp_counts.get(normalized, 0) + 1
     print(f"CSP Report-Only violations: {len(csp_violations)}")
+    print("Dashboard CSP test mode:", "ENFORCED (isolated)" if os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1" else "REPORT-ONLY")
     print(f"CSP Enforced violations: {len(csp_enforced_violations)}")
     print("CSP Report-Only unique messages:")
     for message, count in sorted(csp_counts.items(), key=lambda item: (-item[1], item[0]))[:80]:

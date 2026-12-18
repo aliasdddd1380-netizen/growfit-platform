@@ -52,7 +52,7 @@ def validate_staging_database(
         raise RuntimeError("Staging database is missing or empty; initialize it explicitly before startup.")
     if db.suffix.lower() not in (".sqlite", ".sqlite3", ".db"):
         raise RuntimeError("Staging database must be a SQLite database file.")
-    if not any("staging" in part.lower() for part in db.parts):
+    if not any(part.lower() == "staging" or part.lower().startswith(".growfit-staging") or part.lower().endswith("-staging") or part.lower().startswith("staging-") for part in db.parts):
         raise RuntimeError("Staging database path must contain a dedicated 'staging' directory.")
     if db == root or root in db.parents:
         raise RuntimeError("Staging database must be outside the Git repository.")

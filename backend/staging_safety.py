@@ -44,8 +44,8 @@ def validate_staging_database(
     if raw_db_path.is_symlink() or raw_marker_path.is_symlink():
         raise RuntimeError("Staging database and marker must not be symbolic links.")
 
-    db = raw_db_path.resolve(strict=True)
-    marker = raw_marker_path.resolve(strict=True)
+    db = raw_db_path.resolve()
+    marker = raw_marker_path.resolve()
     root = Path(repo_root).resolve() if repo_root else Path(__file__).resolve().parents[1]
 
     if not db.is_file() or db.stat().st_size == 0:

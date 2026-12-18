@@ -53,6 +53,14 @@ def main() -> int:
         manifest = {"version": 1, "namespace": slug, "counts": {"student":70,"coach":28,"admin":2}, "accounts": accounts}
     if len(manifest["accounts"]) != 100 or sum(1 for a in manifest["accounts"] if a["role"]=="student") != 70 or sum(1 for a in manifest["accounts"] if a["role"]=="coach") != 28 or sum(1 for a in manifest["accounts"] if a["role"]=="admin") != 2:
         raise SystemExit("REFUSED: manifest role distribution must be exactly 70/28/2.")
+    tmp = secrets_path.with_suffix(secrets_path.suffix + ".tmp")
+    tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    try: os.chmod(tmp, 0o600)
+    except OSError: pass
+    tmp.replace(secrets_path)
+    try: os.chmod(secrets_path, 0o600)
+    except OSError: pass
+
     migrate(db_path)
     created = 0
     with connect(db_path) as db:
@@ -78,13 +86,6 @@ def main() -> int:
                     (account["id"], email_key(account["email"]), password_hash(account["password"])))
             created += 1
         db.commit()
-    tmp = secrets_path.with_suffix(secrets_path.suffix + ".tmp")
-    tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    try: os.chmod(tmp, 0o600)
-    except OSError: pass
-    tmp.replace(secrets_path)
-    try: os.chmod(secrets_path, 0o600)
-    except OSError: pass
     print(f"GUS accounts ready: 70 students, 28 coaches, 2 admins; newly created={created}.")
     print(f"Private credentials manifest: {secrets_path}")
     print("Database target explicitly marked Staging; Production was not accessed.")

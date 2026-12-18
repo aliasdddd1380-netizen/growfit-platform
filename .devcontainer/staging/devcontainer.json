@@ -1,0 +1,30 @@
+{
+  "name": "GrowFit Isolated Staging",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.13-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "containerEnv": {
+    "GROWFIT_ENV": "staging",
+    "GROWFIT_DB_PATH": "/workspaces/.growfit-staging/data/growfit-staging.sqlite3",
+    "GROWFIT_STAGING_MARKER": "/workspaces/.growfit-staging/data/.growfit-staging-marker",
+    "GROWFIT_SIM_SECRETS": "/home/vscode/.growfit-user-simulation/accounts.private.json"
+  },
+  "forwardPorts": [8010],
+  "portsAttributes": {
+    "8010": {
+      "label": "GrowFit Isolated Staging",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "python -m pip install --upgrade pip && python -m pip install -r backend/requirements-dev.txt && python source/build.py",
+  "postAttachCommand": "bash tools/codespaces/startup.sh",
+  "postStartCommand": "bash tools/codespaces/startup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-python.vscode-pylance"]
+    }
+  }
+}

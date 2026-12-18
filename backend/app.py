@@ -15,6 +15,7 @@ from messaging import router as messaging_router
 from privacy import router as privacy_router, PRIVACY_POLICY_VERSION
 from admin import router as admin_router
 from training_plans import router as training_plans_router
+from staging_safety import validate_staging_database
 import json
 import secrets
 from html.parser import HTMLParser
@@ -66,6 +67,10 @@ def create_app(db_path=None):
     path = Path(db_path or os.environ.get('GROWFIT_DB_PATH', Path(__file__).parent/'data'/'growfit.sqlite3')).resolve()
     @asynccontextmanager
     async def lifespan(app):
+        if os.environ.get('GROWFIT_ENV') == 'staging':
+            # Validate the explicitly selected database read-only before any migration.
+            # A missing/incorrect DB must fail startup, never create a blank fallback DB.
+            validate_staging_database(db_path=path, marker_path=os.environ.get('GROWFIT_STAGING_MARKER'), repo_root=Path(__file__).resolve().parents[1], expected_schema=SCHEMA_VERSION)
         migrate(path)
         yield
     app = FastAPI(title='GrowFit foundation', version='0.4.8', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

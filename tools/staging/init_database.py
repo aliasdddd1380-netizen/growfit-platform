@@ -36,7 +36,7 @@ def main() -> int:
         raise SystemExit("REFUSED: symbolic links are not allowed.")
     db = db.resolve()
     marker = marker.resolve()
-    if db.suffix.lower() not in (".sqlite", ".sqlite3", ".db") or "staging" not in {p.lower() for p in db.parts}:
+    if db.suffix.lower() not in (".sqlite", ".sqlite3", ".db") or not any("staging" in p.lower() for p in db.parts):
         raise SystemExit("REFUSED: database path must be a SQLite file inside a dedicated staging directory.")
     if db == ROOT or ROOT in db.parents:
         raise SystemExit("REFUSED: Staging database must be outside the Git repository.")

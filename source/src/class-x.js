@@ -19,7 +19,7 @@ function classesView(){
  if(UI.clid&&curCls())return classView();
  UI.clid=null;UI.csid=null;UI.cvc=null;
  const L=DB.classes||[];
- return shell('کلاس‌ها','تمرین گروهی',`<div class="pad">${L.map(c=>`<div class="card tap" onclick="A.clOpen('${c.id}')"><div class="rowb"><b>${esc(c.name||'بدون نام')}</b><span class="chip">${esc((SPORTS[c.type]||SPORTS.grp).n)}</span></div><p class="mut sm" style="margin-top:4px">${fa(c.sessions.length)} جلسه${c.sched?' · '+esc(c.sched):''}${c.level?' · '+esc(c.level):''}</p></div>`).join('')||'<div class="empty">هنوز کلاسی نساخته‌ای. مثلاً «فیتنس بانوان» یا «TRX صبح».</div>'}<button class="btn pri" onclick="A.clAdd()">+ کلاس جدید</button></div>`,'',"go({screen:null,clid:null,csid:null})");
+ return shell('کلاس‌ها','تمرین گروهی',`<div class="pad">${L.map(c=>`<div class="card tap" data-gf-class="clOpen" data-gf-id="${esc(c.id)}"><div class="rowb"><b>${esc(c.name||'بدون نام')}</b><span class="chip">${esc((SPORTS[c.type]||SPORTS.grp).n)}</span></div><p class="mut sm" style="margin-top:4px">${fa(c.sessions.length)} جلسه${c.sched?' · '+esc(c.sched):''}${c.level?' · '+esc(c.level):''}</p></div>`).join('')||'<div class="empty">هنوز کلاسی نساخته‌ای. مثلاً «فیتنس بانوان» یا «TRX صبح».</div>'}<button class="btn pri" data-gf-class="clAdd">+ کلاس جدید</button></div>`,'',"classes");
 }
 A.clAdd=()=>{DB.classes=DB.classes||[];if(DB.classes.length>=60)return toast('حداکثر ۶۰ کلاس');const c={id:uid(),name:'کلاس جدید',type:'grp',level:'',size:'',place:'',sched:'',note:'',sessions:[]};DB.classes.push(c);save();go({screen:'classes',clid:c.id,csid:null})};
 A.clOpen=id=>go({screen:'classes',clid:id,csid:null});
@@ -27,12 +27,12 @@ A.clClose=()=>{UI.cvc=null;go({clid:null,csid:null})};
 A.clSet=(k,v)=>{const c=curCls();if(!c)return;if(k==='type')c.type=SPORTS[v]?v:'grp';else if(k==='name')c.name=itStr(v,80);else if(k==='level')c.level=itStr(v,40);else if(k==='size')c.size=itStr(v,10);else if(k==='place')c.place=itStr(v,60);else if(k==='sched')c.sched=itStr(v,80);else if(k==='note')c.note=itStr(v,600);save();if(k==='type')render()};
 A.clDel=()=>{if(!confirm('این کلاس و همهٔ جلسه‌هایش حذف شود؟'))return;DB.classes=DB.classes.filter(c=>c.id!==UI.clid);save();go({clid:null,csid:null,cvc:null})};
 function classView(){
- const c=curCls(),F=(l,k,v,ph)=>fld(l,`<input value="${esc(v)}" placeholder="${esc(ph||'')}" onchange="A.clSet('${k}',this.value)">`);
- const ss=c.sessions.map((s,i)=>`<div class="card"><div class="rowb"><b style="cursor:pointer" onclick="A.csOpen('${s.id}')">${fa(i+1)}. ${esc(s.title||'جلسه بدون عنوان')}</b><span class="acts"><button onclick="A.csMv('${s.id}',-1)">↑</button><button onclick="A.csMv('${s.id}',1)">↓</button></span></div><div class="wrap" style="margin:6px 0">${s.date?`<span class="chip">${jdate(s.date)}</span>`:''}${s.dur?`<span class="chip">${fa(s.dur)} دقیقه</span>`:''}<span class="chip">${fa(s.ex.length)} حرکت</span>${s.type?`<span class="chip or">${esc(SPORTS[s.type].n)}</span>`:''}${s.focus?`<span class="chip">${esc(s.focus)}</span>`:''}</div><div class="g3"><button class="btn pri sm" style="margin:0;width:100%" onclick="A.csOpen('${s.id}')">باز کردن</button><button class="btn sm" style="margin:0;width:100%" onclick="A.csDup('${s.id}')">کپی</button><button class="btn danger sm" style="margin:0;width:100%" onclick="A.csDel('${s.id}')">حذف</button></div></div>`).join('');
+ const c=curCls(),F=(l,k,v,ph)=>fld(l,`<input value="${esc(v)}" placeholder="${esc(ph||'')}" data-gf-class="clSet" data-gf-field="${k}">`);
+ const ss=c.sessions.map((s,i)=>`<div class="card"><div class="rowb"><b style="cursor:pointer" data-gf-class="csOpen" data-gf-id="${esc(s.id)}">${fa(i+1)}. ${esc(s.title||'جلسه بدون عنوان')}</b><span class="acts"><button data-gf-class="csMv" data-gf-id="${esc(s.id)}" data-gf-dir="-1">↑</button><button data-gf-class="csMv" data-gf-id="${esc(s.id)}" data-gf-dir="1">↓</button></span></div><div class="wrap" style="margin:6px 0">${s.date?`<span class="chip">${jdate(s.date)}</span>`:''}${s.dur?`<span class="chip">${fa(s.dur)} دقیقه</span>`:''}<span class="chip">${fa(s.ex.length)} حرکت</span>${s.type?`<span class="chip or">${esc(SPORTS[s.type].n)}</span>`:''}${s.focus?`<span class="chip">${esc(s.focus)}</span>`:''}</div><div class="g3"><button class="btn pri sm" style="margin:0;width:100%" data-gf-class="csOpen" data-gf-id="${esc(s.id)}">باز کردن</button><button class="btn sm" style="margin:0;width:100%" data-gf-class="csDup" data-gf-id="${esc(s.id)}">کپی</button><button class="btn danger sm" style="margin:0;width:100%" data-gf-class="csDel" data-gf-id="${esc(s.id)}">حذف</button></div></div>`).join('');
  return shell(esc(c.name||'کلاس'),'تمرین گروهی',`<div class="pad">
-  <div class="card"><h3>مشخصات کلاس</h3>${F('نام کلاس','name',c.name)}${fld('نوع کلاس',`<select onchange="A.clSet('type',this.value)">${Object.keys(SPORTS).map(k=>`<option value="${k}"${k===c.type?' selected':''}>${SPORTS[k].n}</option>`).join('')}</select>`)}<div class="g2">${F('سطح','level',c.level,'مبتدی / متوسط')}${F('ظرفیت','size',c.size,'نفر')}</div>${F('زمان برگزاری','sched',c.sched,'مثلاً شنبه و دوشنبه ۱۸:۰۰')}${F('مکان','place',c.place)}${fld('توضیح',`<textarea rows="2" onchange="A.clSet('note',this.value)">${esc(c.note)}</textarea>`)}</div>
+  <div class="card"><h3>مشخصات کلاس</h3>${F('نام کلاس','name',c.name)}${fld('نوع کلاس',`<select data-gf-class="clSet" data-gf-field="type">${Object.keys(SPORTS).map(k=>`<option value="${k}"${k===c.type?' selected':''}>${SPORTS[k].n}</option>`).join('')}</select>`)}<div class="g2">${F('سطح','level',c.level,'مبتدی / متوسط')}${F('ظرفیت','size',c.size,'نفر')}</div>${F('زمان برگزاری','sched',c.sched,'مثلاً شنبه و دوشنبه ۱۸:۰۰')}${F('مکان','place',c.place)}${fld('توضیح',`<textarea rows="2" data-gf-class="clSet" data-gf-field="note">${esc(c.note)}</textarea>`)}</div>
   <h3 style="margin:14px 0 8px">جلسه‌ها (${fa(c.sessions.length)})</h3>${ss||'<div class="empty sm">هنوز جلسه‌ای ننوشته‌ای.</div>'}
-  <button class="btn pri" onclick="A.csAdd()">+ جلسهٔ جدید</button><button class="btn danger" onclick="A.clDel()">حذف کلاس</button></div>`,'',"A.clClose()");
+  <button class="btn pri" data-gf-class="csAdd">+ جلسهٔ جدید</button><button class="btn danger" data-gf-class="clDel">حذف کلاس</button></div>`,'',"class");
 }
 A.csAdd=()=>{const c=curCls();if(c.sessions.length>=300)return toast('حداکثر ۳۰۰ جلسه');const s={id:uid(),title:'جلسه '+fa(c.sessions.length+1),date:'',dur:'60',focus:'',equip:'',note:'',type:null,ex:[]};c.sessions.push(s);save();A.csOpen(s.id)};
 A.csMv=(id,d)=>{const a=curCls().sessions,i=a.findIndex(s=>s.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;save();render()};
@@ -57,17 +57,17 @@ function blkSel(e,i){
 function withBlk(html,e,i){return html.replace(/<\/div>\s*$/,blkSel(e,i)+'</div>')}
 function addExCard(){
  const sp=SPORTS[dayKey()],nsys=(UI.nsys&&sp.sys.indexOf(UI.nsys)>=0)?UI.nsys:sp.sys[0],ns=SYS[nsys];
- return `<div class="card"><h3>افزودن حرکت</h3>${fld('سیستم تمرینی',`<select onchange="UI.nsys=this.value;render()">${sp.sys.map(k=>`<option value="${k}"${k===nsys?' selected':''}>${SYS[k].n}</option>`).join('')}</select>`)}<p class="mut sm" style="margin-bottom:10px">${ns.h}</p><button class="btn pri" style="margin:0" onclick="A.addEx()">${ns.g?'+ افزودن گروه ('+fa(ns.g)+' حرکت)':'+ افزودن حرکت'}</button></div>`;
+ return `<div class="card"><h3>افزودن حرکت</h3>${fld('سیستم تمرینی',`<select data-gf-plan="new-system">${sp.sys.map(k=>`<option value="${k}"${k===nsys?' selected':''}>${SYS[k].n}</option>`).join('')}</select>`)}<p class="mut sm" style="margin-bottom:10px">${ns.h}</p><button class="btn pri" style="margin:0" data-gf-plan="add-ex">${ns.g?'+ افزودن گروه ('+fa(ns.g)+' حرکت)':'+ افزودن حرکت'}</button></div>`;
 }
 function sessionView(){
  const cl=curCls(),s=curSes(),c=C();
  UI.w=0;UI.d=0;
- const F=(l,k,v,ph,t)=>fld(l,`<input${t?` type="${t}"`:''} value="${esc(v)}" placeholder="${esc(ph||'')}" onchange="A.csSet('${k}',this.value)">`);
+ const F=(l,k,v,ph,t)=>fld(l,`<input${t?` type="${t}"`:''} value="${esc(v)}" placeholder="${esc(ph||'')}" data-gf-class="csSet" data-gf-field="${k}">`);
  return shell(esc(s.title||'جلسه'),esc(cl.name),`<div class="pad">
-  <div class="card"><h3>مشخصات جلسه</h3>${F('عنوان','title',s.title)}<div class="g2">${F('تاریخ','date',s.date,'','date')}${F('مدت (دقیقه)','dur',s.dur)}</div>${F('تمرکز جلسه','focus',s.focus,'مثلاً کل بدن، پایین‌تنه، هوازی')}${F('تجهیزات','equip',s.equip,'مثلاً TRX، دمبل، باکس')}${fld('یادداشت',`<textarea rows="2" onchange="A.csSet('note',this.value)">${esc(s.note)}</textarea>`)}${dayTypeField(c)}</div>
+  <div class="card"><h3>مشخصات جلسه</h3>${F('عنوان','title',s.title)}<div class="g2">${F('تاریخ','date',s.date,'','date')}${F('مدت (دقیقه)','dur',s.dur)}</div>${F('تمرکز جلسه','focus',s.focus,'مثلاً کل بدن، پایین‌تنه، هوازی')}${F('تجهیزات','equip',s.equip,'مثلاً TRX، دمبل، باکس')}${fld('یادداشت',`<textarea rows="2" data-gf-class="csSet" data-gf-field="note">${esc(s.note)}</textarea>`)}${dayTypeField(c)}</div>
   ${s.ex.map((e,i)=>withBlk(exCard(e,i),e,i)).join('')||'<div class="empty sm">حرکتی اضافه نشده</div>'}
   ${dayExtras(c)}${addExCard()}
-  <div class="card"><h3>خروجی</h3><p class="mut sm" style="margin-bottom:8px">برای ارسال در گروه تلگرام یا واتس‌اپ، چاپ یا ذخیره PDF.</p><div class="g3"><button class="btn sm" style="margin:0;width:100%" onclick="A.csText('copy')">کپی متن</button><button class="btn sm" style="margin:0;width:100%" onclick="A.csText('share')">ارسال</button><button class="btn pri sm" style="margin:0;width:100%" onclick="A.csPdf()">PDF</button></div></div></div>`,'',"A.csClose()");
+  <div class="card"><h3>خروجی</h3><p class="mut sm" style="margin-bottom:8px">برای ارسال در گروه تلگرام یا واتس‌اپ، چاپ یا ذخیره PDF.</p><div class="g3"><button class="btn sm" style="margin:0;width:100%" data-gf-class="csText" data-gf-value="copy">کپی متن</button><button class="btn sm" style="margin:0;width:100%" data-gf-class="csText" data-gf-value="share">ارسال</button><button class="btn pri sm" style="margin:0;width:100%" data-gf-class="csPdf">PDF</button></div></div></div>`,'',"session");
 }
 /* ---------- output ---------- */
 function exDetail(e){
@@ -124,4 +124,50 @@ A.csPdf=()=>{
  const old=document.title;document.title='GrowFit-'+(cl.name||'class')+'-'+iso();
  setTimeout(()=>{try{window.print()}catch(e){toast('چاپ در این مرورگر پشتیبانی نمی‌شود')}setTimeout(()=>{document.title=old},1500)},250);
 };
+
+// Explicit group class commands: IDs, fields and movement directions are inert data.
+const gfClassRoots = new WeakSet();
+function gfInstallClassBindings(root){
+ if(!root||gfClassRoots.has(root))return;
+ gfClassRoots.add(root);
+ const validId=id=>typeof id==='string'&&id!==''&&!['__proto__','constructor','prototype'].includes(id);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-class]');
+  if(!el||!root.contains(el)||el.disabled||DB.role!=='coach'||UI.screen!=='classes')return;
+  const a=el.dataset.gfClass,id=el.dataset.gfId,field=el.dataset.gfField,value=el.value;
+  const c=curCls(),s=curSes();
+  const list=!UI.clid&&!UI.csid,detail=!!c&&!UI.csid,session=!!c&&!!s&&!!UI.csid;
+  if(list){
+   if(event.type!=='click')return;
+   if(a==='clAdd')A.clAdd();
+   if(a==='clOpen'&&validId(id)&&(DB.classes||[]).some(x=>x&&x.id===id))A.clOpen(id);
+   return;
+  }
+  if(detail){
+   if(event.type==='change'&&a==='clSet'&&typeof value==='string'&&(['name','level','size','place','sched','note'].includes(field)||(field==='type'&&Object.hasOwn(SPORTS,value)))){A.clSet(field,value);return}
+   if(event.type!=='click')return;
+   if(a==='csAdd'){A.csAdd();return}
+   if(a==='clDel'){A.clDel();return}
+   if(!validId(id)||!Array.isArray(c.sessions))return;
+   const i=c.sessions.findIndex(x=>x&&x.id===id);if(i<0)return;
+   switch(a){
+    case 'csOpen': A.csOpen(id);break;
+    case 'csDup': A.csDup(id);break;
+    case 'csDel': A.csDel(id);break;
+    case 'csMv': {
+     const d=el.dataset.gfDir;if(!['-1','1'].includes(d))break;
+     const j=i+Number(d);if(j>=0&&j<c.sessions.length)A.csMv(id,Number(d));break;
+    }
+   }
+   return;
+  }
+  if(!session)return;
+  if(event.type==='change'&&a==='csSet'&&typeof value==='string'&&['title','date','dur','focus','equip','note'].includes(field)){A.csSet(field,value);return}
+  if(event.type!=='click')return;
+  if(a==='csText'&&['copy','share'].includes(el.dataset.gfValue))A.csText(el.dataset.gfValue);
+  if(a==='csPdf')A.csPdf();
+ }
+ for(const type of ['click','change'])root.addEventListener(type,dispatch);
+}
+
 TX_READY=true;

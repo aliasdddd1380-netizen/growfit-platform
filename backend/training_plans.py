@@ -2,7 +2,7 @@
 import json, uuid
 from fastapi import APIRouter, HTTPException, Request, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
-from auth import current_user, limit
+from auth import current_user, limit, PRIVACY_POLICY_VERSION
 from db import connect
 
 MAX_PLAN_BYTES = 1024 * 1024
@@ -58,9 +58,11 @@ def router(path):
         with connect(path) as c:
             rows = c.execute(
                 "SELECT a.id,a.first_name,a.last_name,a.email FROM coach_student_links l "
-                "JOIN accounts a ON a.id=l.student_id WHERE l.coach_id=? AND l.status='active' "
+                "JOIN accounts a ON a.id=l.student_id "
+                "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
+                "WHERE l.coach_id=? AND l.status='active' "
                 "AND a.role='student' AND a.disabled_at IS NULL ORDER BY a.first_name,a.last_name",
-                (u['id'],)
+                (PRIVACY_POLICY_VERSION, u['id'],)
             ).fetchall()
         return [{'id':a,'name':(b+' '+d).strip(),'email':e} for a,b,d,e in rows]
 
@@ -78,9 +80,10 @@ def router(path):
             c.execute('BEGIN IMMEDIATE')
             allowed = c.execute(
                 "SELECT 1 FROM coach_student_links l JOIN accounts s ON s.id=l.student_id "
+                "JOIN privacy_consents pc ON pc.account_id=s.id AND pc.policy_version=? "
                 "WHERE l.coach_id=? AND l.student_id=? AND l.status='active' "
                 "AND s.role='student' AND s.disabled_at IS NULL",
-                (u['id'], body.student_id)
+                (PRIVACY_POLICY_VERSION, u['id'], body.student_id)
             ).fetchone()
             if not allowed:
                 raise HTTPException(404, 'Active coach-student connection not found')
@@ -112,9 +115,10 @@ def router(path):
                 "SELECT p.id,p.title,p.payload,p.status,p.created_at,p.seen_at,a.first_name,a.last_name,a.email "
                 "FROM shared_training_plans p JOIN accounts a ON a.id=p.coach_id "
                 "JOIN coach_student_links l ON l.coach_id=p.coach_id AND l.student_id=p.student_id "
-                "WHERE p.student_id=? AND l.status='active' AND a.disabled_at IS NULL "
+                "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
+                "WHERE p.student_id=? AND l.status='active' AND a.role='coach' AND a.disabled_at IS NULL "
                 "ORDER BY p.created_at DESC,p.rowid DESC LIMIT ? OFFSET ?",
-                (u['id'],limit_n,offset)
+                (PRIVACY_POLICY_VERSION, u['id'],limit_n,offset)
             ).fetchall()
         return [{'id':a,'title':b,'plan':json.loads(c),'status':d,'created_at':e,'seen_at':f,
                  'coach_name':(g+' '+h).strip(),'coach_email':i} for a,b,c,d,e,f,g,h,i in rows]
@@ -128,8 +132,10 @@ def router(path):
             result = c.execute(
                 "UPDATE shared_training_plans SET status='seen',seen_at=CURRENT_TIMESTAMP "
                 "WHERE id=? AND student_id=? AND EXISTS (SELECT 1 FROM coach_student_links l "
+                "JOIN accounts a ON a.id=l.coach_id AND a.role='coach' AND a.disabled_at IS NULL "
+                "JOIN privacy_consents pc ON pc.account_id=a.id AND pc.policy_version=? "
                 "WHERE l.coach_id=shared_training_plans.coach_id AND l.student_id=shared_training_plans.student_id AND l.status='active')",
-                (plan_id,u['id'])
+                (plan_id,u['id'],PRIVACY_POLICY_VERSION)
             )
             if not result.rowcount:
                 raise HTTPException(404,'Training plan not found')

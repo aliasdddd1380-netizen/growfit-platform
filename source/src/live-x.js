@@ -157,22 +157,22 @@ function lvDraw(){
  const p=LV.p,sn=lvSnd();
  if(LV.state==='ready'){
   el.className='lvp ph-prep'+(LV.tv?' tv':'');
-  el.innerHTML=`<div class="lv-top"><button class="lv-ib" onclick="lvClose()" aria-label="بستن">✕</button><div class="lv-tt"><b>${esc(p.name)}</b>${p.cls?`<span>${esc(p.cls)}</span>`:''}</div><div class="lv-clock" id="lvck"></div></div>
+  el.innerHTML=`<div class="lv-top"><button class="lv-ib" data-gf-player="close" aria-label="بستن">✕</button><div class="lv-tt"><b>${esc(p.name)}</b>${p.cls?`<span>${esc(p.cls)}</span>`:''}</div><div class="lv-clock" id="lvck"></div></div>
   <div class="lv-ready"><div class="lv-big">${lvFmt(LV.total)}</div><p>مدت کل برنامه · ${fa(LV.segs.filter(s=>s.k==='work').length)} بخش کار${p.mode==='int'&&p.rounds>1?` · ${fa(p.rounds)} دور`:''}</p>
-   <div class="lv-set"><label>صدا<select onchange="lvSet('mode',this.value)"><option value="horn"${sn.mode==='horn'?' selected':''}>بوق باشگاهی (کراس‌فیت)</option><option value="beep"${sn.mode==='beep'?' selected':''}>بوق ملایم</option></select></label>
-   <label>بلندی صدا<input type="range" min="0.2" max="1" step="0.05" value="${sn.vol}" oninput="lvSet('vol',+this.value)"></label>
+   <div class="lv-set"><label>صدا<select data-gf-player="mode"><option value="horn"${sn.mode==='horn'?' selected':''}>بوق باشگاهی (کراس‌فیت)</option><option value="beep"${sn.mode==='beep'?' selected':''}>بوق ملایم</option></select></label>
+   <label>بلندی صدا<input type="range" min="0.2" max="1" step="0.05" value="${sn.vol}" data-gf-player="vol"></label>
    <label>شروع خودکار در ساعت<input type="time" id="lvAt" value="${esc(p.at||'')}"></label></div>
-   <div class="lv-btns"><button class="lv-b pri" onclick="lvStart()">▶ شروع</button><button class="lv-b" onclick="lvTest()">آزمایش صدا</button><button class="lv-b" onclick="lvFull()">تمام‌صفحه</button></div>
+   <div class="lv-btns"><button class="lv-b pri" data-gf-player="start">▶ شروع</button><button class="lv-b" data-gf-player="test">آزمایش صدا</button><button class="lv-b" data-gf-player="full">تمام‌صفحه</button></div>
    <p class="lv-hint">برای وصل شدن به بلندگوی باشگاه، گوشی را با بلوتوث یا کابل AUX به سیستم صوتی وصل کن و قبل از شروع «آزمایش صدا» را بزن. صفحهٔ گوشی را روشن نگه دار؛ این برنامه صفحه را خودکار روشن نگه می‌دارد.</p></div>`;
   lvClock();LV.timer=setInterval(lvClock,1000);return;
  }
  el.className='lvp'+(LV.tv?' tv':'');
- el.innerHTML=`<div class="lv-top"><button class="lv-ib" onclick="lvClose()" aria-label="بستن">✕</button><div class="lv-tt"><b>${esc(p.name)}</b>${p.cls?`<span>${esc(p.cls)}</span>`:''}</div><div class="lv-clock" id="lvck"></div><button class="lv-ib" onclick="lvToggleSound()" id="lvsb" aria-label="صدا">${sn.on?'🔊':'🔇'}</button><button class="lv-ib" onclick="lvFull()" aria-label="تمام‌صفحه">⛶</button></div>
+ el.innerHTML=`<div class="lv-top"><button class="lv-ib" data-gf-player="close" aria-label="بستن">✕</button><div class="lv-tt"><b>${esc(p.name)}</b>${p.cls?`<span>${esc(p.cls)}</span>`:''}</div><div class="lv-clock" id="lvck"></div><button class="lv-ib" data-gf-player="sound" id="lvsb" aria-label="صدا">${sn.on?'🔊':'🔇'}</button><button class="lv-ib" data-gf-player="full" aria-label="تمام‌صفحه">⛶</button></div>
  <div class="lv-main"><div class="lv-media" id="lvm"></div>
   <div class="lv-center"><div class="lv-phase" id="lvph"></div><div class="lv-time" id="lvt"></div><div class="lv-name" id="lvn"></div><div class="lv-reps" id="lvr"></div><div class="lv-cue" id="lvc"></div></div>
   <div class="lv-side"><div class="lv-chip" id="lvrd"></div><div class="lv-next" id="lvnx"></div><div class="lv-list" id="lvls"></div></div></div>
  <div class="lv-prog"><i id="lvpg"></i></div>
- <div class="lv-ctl"><button class="lv-b" onclick="lvSkip(-1)">⏮ قبلی</button><button class="lv-b pri" id="lvpp" onclick="lvPause()">⏸ توقف</button><button class="lv-b" onclick="lvSkip(1)">بعدی ⏭</button><button class="lv-b" onclick="lvRestart()">↺ از اول</button>${p.mode==='ft'?'<button class="lv-b" onclick="lvFinish()">🏁 پایان</button>':''}</div>`;
+ <div class="lv-ctl"><button class="lv-b" data-gf-player="prev">⏮ قبلی</button><button class="lv-b pri" id="lvpp" data-gf-player="pause">⏸ توقف</button><button class="lv-b" data-gf-player="next">بعدی ⏭</button><button class="lv-b" data-gf-player="restart">↺ از اول</button>${p.mode==='ft'?'<button class="lv-b" data-gf-player="finish">🏁 پایان</button>':''}</div>`;
  LV.last=-1;lvClock();lvTick();
 }
 function lvClock(){const e=document.getElementById('lvck');if(e){const d=new Date();e.textContent=fa(pad(d.getHours())+':'+pad(d.getMinutes()))}
@@ -194,7 +194,7 @@ window.lvStart=async()=>{
   const d=new Date(),[h,m]=at.split(':').map(Number),t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0);if(t<=d)t.setDate(t.getDate()+1);
   LV.target=t.getTime();LV.state='wait';
   const el=document.getElementById('lvp');el.className='lvp ph-prep'+(LV.tv?' tv':'');
-  el.innerHTML=`<div class="lv-top"><button class="lv-ib" onclick="lvClose()" aria-label="بستن">✕</button><div class="lv-tt"><b>${esc(LV.p.name)}</b>${LV.p.cls?`<span>${esc(LV.p.cls)}</span>`:''}</div><div class="lv-clock" id="lvck"></div></div><div class="lv-ready"><p>شروع برنامه در ساعت ${fa(at)}</p><div class="lv-big" id="lvwt"></div><p class="lv-hint">این صفحه و صدای دستگاه را روشن نگه دار. وقتی ساعت برسد، تایمر خودش شروع می‌شود.</p><div class="lv-btns"><button class="lv-b pri" onclick="lvBegin()">همین الان شروع کن</button></div></div>`;
+  el.innerHTML=`<div class="lv-top"><button class="lv-ib" data-gf-player="close" aria-label="بستن">✕</button><div class="lv-tt"><b>${esc(LV.p.name)}</b>${LV.p.cls?`<span>${esc(LV.p.cls)}</span>`:''}</div><div class="lv-clock" id="lvck"></div></div><div class="lv-ready"><p>شروع برنامه در ساعت ${fa(at)}</p><div class="lv-big" id="lvwt"></div><p class="lv-hint">این صفحه و صدای دستگاه را روشن نگه دار. وقتی ساعت برسد، تایمر خودش شروع می‌شود.</p><div class="lv-btns"><button class="lv-b pri" data-gf-player="begin">همین الان شروع کن</button></div></div>`;
   lvClock();LV.timer=setInterval(()=>{lvClock();if(Date.now()>=LV.target){clearInterval(LV.timer);lvBegin()}},250);return;
  }
  lvBegin();
@@ -289,47 +289,47 @@ function exForTimer(id){
  return null;
 }
 A.lvEx=(id,tv)=>{const e=exForTimer(id);if(!e)return;const p=kindOf(e)==='wod'?wodToProg(e):intToProg(e);if(p)lvOpen(p,tv)};
-const lvBtn=e=>{const k=kindOf(e);return (k==='wod'||k==='int')?`<div class="wrap lvbtns"><button class="btn sm" onclick="A.lvEx('${e.id}',false)">⏱ تایمر</button><button class="btn sm" onclick="A.lvEx('${e.id}',true)">📺 صفحهٔ بزرگ</button></div>`:''};
+const lvBtn=e=>{const k=kindOf(e);return (k==='wod'||k==='int')?`<div class="wrap lvbtns"><button class="btn sm" data-gf-live="exercise" data-gf-id="${esc(e.id)}" data-gf-tv="false">⏱ تایمر</button><button class="btn sm" data-gf-live="exercise" data-gf-id="${esc(e.id)}" data-gf-tv="true">📺 صفحهٔ بزرگ</button></div>`:''};
 const lvWrap=(e,h)=>{const b=lvBtn(e);if(!b||typeof h!=='string')return h;const i=h.lastIndexOf('</div>');return i<0?h+b:h.slice(0,i)+b+h.slice(i)};
 function liveStuCard(){
  const L=(S().live||[]);if(!L.length)return '';
- return `<div class="card lvhome" onclick="go({screen:'live'})" style="cursor:pointer"><div class="rowb"><div><b>⏱ تمرین زنده</b><div class="mut sm">${fa(L.length)} برنامهٔ تایمردار از مربی؛ تاباتا، سیرکوئیت و ...</div></div><span class="chip or">باز کردن</span></div></div>`;
+ return `<div class="card lvhome" ${gfNavAttr({screen:'live'})} style="cursor:pointer"><div class="rowb"><div><b>⏱ تمرین زنده</b><div class="mut sm">${fa(L.length)} برنامهٔ تایمردار از مربی؛ تاباتا، سیرکوئیت و ...</div></div><span class="chip or">باز کردن</span></div></div>`;
 }
 /* ---------- coach library and editor ---------- */
 function lvList(){return DB.role==='coach'?(DB.live=DB.live||[]):(S().live=S().live||[])}
 function lvCard(p,coach){
  const w=p.st.length,d=lvDur(p);
  return `<div class="card lvcard"><div class="rowb"><div style="min-width:0"><b>${esc(p.name)}</b><div class="wrap" style="margin:4px 0 0"><span class="chip or">${LV_MODES[p.mode]}</span><span class="chip">${fa(lvFmt(d))}</span><span class="chip">${fa(w)} حرکت</span>${p.cls?`<span class="chip">${esc(p.cls)}</span>`:''}</div></div></div>${p.desc?`<p class="mut sm" style="margin-top:6px">${esc(p.desc)}</p>`:''}
- <div class="g2" style="margin-top:10px"><button class="btn pri sm" style="width:100%" onclick="A.lvPlay('${p.id}',false)">▶ اجرا</button><button class="btn sm" style="width:100%" onclick="A.lvPlay('${p.id}',true)">📺 صفحهٔ بزرگ</button></div>
- ${coach?`<div class="wrap" style="margin-top:6px"><button class="btn sm" onclick="A.lvEdit('${p.id}')">ویرایش</button><button class="btn sm" onclick="A.lvDup('${p.id}')">کپی</button><button class="btn sm" onclick="A.lvSend('${p.id}')">ارسال فایل</button><button class="btn sm danger" onclick="A.lvDelP('${p.id}')">حذف</button></div>`:''}</div>`;
+ <div class="g2" style="margin-top:10px"><button class="btn pri sm" style="width:100%" data-gf-live="play" data-gf-id="${esc(p.id)}" data-gf-tv="false">▶ اجرا</button><button class="btn sm" style="width:100%" data-gf-live="play" data-gf-id="${esc(p.id)}" data-gf-tv="true">📺 صفحهٔ بزرگ</button></div>
+ ${coach?`<div class="wrap" style="margin-top:6px"><button class="btn sm" data-gf-live="edit" data-gf-id="${esc(p.id)}">ویرایش</button><button class="btn sm" data-gf-live="duplicate" data-gf-id="${esc(p.id)}">کپی</button><button class="btn sm" data-gf-live="send" data-gf-id="${esc(p.id)}">ارسال فایل</button><button class="btn sm danger" data-gf-live="delete" data-gf-id="${esc(p.id)}">حذف</button></div>`:''}</div>`;
 }
 function liveView(){
  const L=lvList(),co=DB.role==='coach';
  return shell('تمرین زنده و تایمر','برنامه‌های تایمردار؛ تاباتا، سیرکوئیت، EMOM، AMRAP',`<div class="pad">
-  <div class="card"><h3>تایمر سریع</h3><div class="wrap"><button class="btn sm" onclick="A.lvQuick('tab')">تاباتا</button><button class="btn sm" onclick="A.lvQuick('emom')">EMOM</button><button class="btn sm" onclick="A.lvQuick('amrap')">AMRAP</button><button class="btn sm" onclick="A.lvQuick('ft')">For Time</button></div><p class="mut sm">بدون ذخیره، همین الان اجرا می‌شود.</p></div>
-  ${co?`<div class="card"><h3>ساخت برنامهٔ جدید</h3><div class="wrap">${Object.keys(LV_PRE).map(k=>`<button class="btn sm" onclick="A.lvNew('${k}')">${LV_PRE[k].n}</button>`).join('')}</div><p class="mut sm">یک الگو را انتخاب کن و حرکت‌ها، زمان‌ها، عکس و ویدیو را خودت بنویس. می‌توانی روی صفحهٔ بزرگ باشگاه نشان بدهی؛ با بوق شروع و پایان.</p></div>`:''}
-  ${L.length?L.map(p=>lvCard(p,co)).join(''):`<div class="empty">${co?'هنوز برنامه‌ای نساخته‌ای.':'مربی هنوز برنامهٔ زنده‌ای نفرستاده است.'}</div>`}</div>`,'',"go({screen:null})");
+  <div class="card"><h3>تایمر سریع</h3><div class="wrap"><button class="btn sm" data-gf-live="quick" data-gf-key="tab">تاباتا</button><button class="btn sm" data-gf-live="quick" data-gf-key="emom">EMOM</button><button class="btn sm" data-gf-live="quick" data-gf-key="amrap">AMRAP</button><button class="btn sm" data-gf-live="quick" data-gf-key="ft">For Time</button></div><p class="mut sm">بدون ذخیره، همین الان اجرا می‌شود.</p></div>
+  ${co?`<div class="card"><h3>ساخت برنامهٔ جدید</h3><div class="wrap">${Object.keys(LV_PRE).map(k=>`<button class="btn sm" data-gf-live="new" data-gf-key="${esc(k)}">${LV_PRE[k].n}</button>`).join('')}</div><p class="mut sm">یک الگو را انتخاب کن و حرکت‌ها، زمان‌ها، عکس و ویدیو را خودت بنویس. می‌توانی روی صفحهٔ بزرگ باشگاه نشان بدهی؛ با بوق شروع و پایان.</p></div>`:''}
+  ${L.length?L.map(p=>lvCard(p,co)).join(''):`<div class="empty">${co?'هنوز برنامه‌ای نساخته‌ای.':'مربی هنوز برنامهٔ زنده‌ای نفرستاده است.'}</div>`}</div>`,'',"home");
 }
 function liveEditView(){
  const p=lvList().find(x=>x.id===UI.lvid);if(!p){UI.screen='live';return liveView()}
- const f=(l,h)=>fld(l,h),I=(k,v,o)=>`<input value="${esc(v)}" ${o||''} onchange="A.lvSet('${k}',this.value)">`;
+ const f=(l,h)=>fld(l,h),I=(k,v,o)=>`<input value="${esc(v)}" ${o||''} data-gf-live="set" data-gf-field="${k}">`;
  const cl=DB.clients.filter(c=>c.name);
- const st=p.st.map((s,i)=>`<div class="card lvst"><div class="rowb"><b>${fa(i+1)}</b><div class="acts" style="display:flex;gap:6px"><button class="btn sm" onclick="A.lvMv(${i},-1)">↑</button><button class="btn sm" onclick="A.lvMv(${i},1)">↓</button><button class="btn sm danger" onclick="A.lvStDel(${i})">✕</button></div></div>
-  ${f('نام حرکت',`<input value="${esc(s.n)}" onchange="A.lvSt(${i},'n',this.value)" placeholder="مثلاً اسکوات پرشی">`)}
-  ${p.mode==='int'?`<div class="g2">${f('کار (ثانیه)',`<input data-n="1" inputmode="numeric" value="${esc(s.w)}" onchange="A.lvSt(${i},'w',this.value)">`)}${f('استراحت بعدش (ثانیه)',`<input data-n="1" inputmode="numeric" value="${esc(s.r)}" onchange="A.lvSt(${i},'r',this.value)">`)}</div>`:''}
-  ${f('تکرار یا توضیح کوتاه',`<input value="${esc(s.reps)}" onchange="A.lvSt(${i},'reps',this.value)" placeholder="مثلاً ۱۵ تکرار یا ۲۴ کیلو">`)}
-  ${p.mode==='int'?f('نکتهٔ اجرا',`<input value="${esc(s.cue)}" onchange="A.lvSt(${i},'cue',this.value)" placeholder="مثلاً کمر صاف">`):''}
+ const st=p.st.map((s,i)=>`<div class="card lvst"><div class="rowb"><b>${fa(i+1)}</b><div class="acts" style="display:flex;gap:6px"><button class="btn sm" data-gf-live="step-up" data-gf-i="${i}">↑</button><button class="btn sm" data-gf-live="step-down" data-gf-i="${i}">↓</button><button class="btn sm danger" data-gf-live="step-delete" data-gf-i="${i}">✕</button></div></div>
+  ${f('نام حرکت',`<input value="${esc(s.n)}" data-gf-live="step-set" data-gf-i="${i}" data-gf-field="n" placeholder="مثلاً اسکوات پرشی">`)}
+  ${p.mode==='int'?`<div class="g2">${f('کار (ثانیه)',`<input data-n="1" inputmode="numeric" value="${esc(s.w)}" data-gf-live="step-set" data-gf-i="${i}" data-gf-field="w">`)}${f('استراحت بعدش (ثانیه)',`<input data-n="1" inputmode="numeric" value="${esc(s.r)}" data-gf-live="step-set" data-gf-i="${i}" data-gf-field="r">`)}</div>`:''}
+  ${f('تکرار یا توضیح کوتاه',`<input value="${esc(s.reps)}" data-gf-live="step-set" data-gf-i="${i}" data-gf-field="reps" placeholder="مثلاً ۱۵ تکرار یا ۲۴ کیلو">`)}
+  ${p.mode==='int'?f('نکتهٔ اجرا',`<input value="${esc(s.cue)}" data-gf-live="step-set" data-gf-i="${i}" data-gf-field="cue" placeholder="مثلاً کمر صاف">`):''}
   <div class="lvmed">${s.img?`<img src="${s.img}" alt="" class="lvth">`:''}${s.idb?'<span class="chip">ویدیو روی این دستگاه</span>':''}${s.vid?`<span class="chip" dir="ltr">${esc(s.vid.slice(0,34))}…</span>`:''}</div>
-  <div class="wrap"><button class="btn sm" onclick="A.lvPick(${i},'img')">🖼 عکس یا GIF</button><button class="btn sm" onclick="A.lvPick(${i},'vid')">🎬 فایل ویدیو</button><button class="btn sm" onclick="A.lvLink(${i})">🔗 لینک ویدیو</button>${(s.img||s.idb||s.vid)?`<button class="btn sm danger" onclick="A.lvClr(${i})">حذف رسانه</button>`:''}</div></div>`).join('');
+  <div class="wrap"><button class="btn sm" data-gf-live="step-pick" data-gf-i="${i}" data-gf-field="img">🖼 عکس یا GIF</button><button class="btn sm" data-gf-live="step-pick" data-gf-i="${i}" data-gf-field="vid">🎬 فایل ویدیو</button><button class="btn sm" data-gf-live="step-link" data-gf-i="${i}">🔗 لینک ویدیو</button>${(s.img||s.idb||s.vid)?`<button class="btn sm danger" data-gf-live="step-clear" data-gf-i="${i}">حذف رسانه</button>`:''}</div></div>`).join('');
  return shell('ویرایش برنامهٔ زنده',esc(p.name),`<div class="pad">
   <div class="card">${f('نام برنامه',I('name',p.name))}${f('نام کلاس یا توضیح (در صفحهٔ بزرگ دیده می‌شود)',I('cls',p.cls,'placeholder="مثلاً کلاس کراس‌فیت ساعت ۱۸"'))}${f('توضیح',I('desc',p.desc))}
-   <div class="g2">${f('نوع',`<select onchange="A.lvSet('mode',this.value)">${Object.keys(LV_MODES).map(k=>`<option value="${k}"${k===p.mode?' selected':''}>${LV_MODES[k]}</option>`).join('')}</select>`)}${f('شمارش معکوس شروع (ثانیه)',`<input data-n="1" inputmode="numeric" value="${p.prep}" onchange="A.lvSet('prep',this.value)">`)}</div>
-   ${p.mode==='int'?`<div class="g2">${f('تعداد دور',`<input data-n="1" inputmode="numeric" value="${p.rounds}" onchange="A.lvSet('rounds',this.value)">`)}${f('استراحت بین دورها (ثانیه)',`<input data-n="1" inputmode="numeric" value="${p.restRound}" onchange="A.lvSet('restRound',this.value)">`)}</div>`:f(p.mode==='amrap'?'مدت (دقیقه)':'سقف زمان (دقیقه)',`<input data-n="1" inputmode="numeric" value="${p.cap}" onchange="A.lvSet('cap',this.value)">`)}
+   <div class="g2">${f('نوع',`<select data-gf-live="set" data-gf-field="mode">${Object.keys(LV_MODES).map(k=>`<option value="${k}"${k===p.mode?' selected':''}>${LV_MODES[k]}</option>`).join('')}</select>`)}${f('شمارش معکوس شروع (ثانیه)',`<input data-n="1" inputmode="numeric" value="${p.prep}" data-gf-live="set" data-gf-field="prep">`)}</div>
+   ${p.mode==='int'?`<div class="g2">${f('تعداد دور',`<input data-n="1" inputmode="numeric" value="${p.rounds}" data-gf-live="set" data-gf-field="rounds">`)}${f('استراحت بین دورها (ثانیه)',`<input data-n="1" inputmode="numeric" value="${p.restRound}" data-gf-live="set" data-gf-field="restRound">`)}</div>`:f(p.mode==='amrap'?'مدت (دقیقه)':'سقف زمان (دقیقه)',`<input data-n="1" inputmode="numeric" value="${p.cap}" data-gf-live="set" data-gf-field="cap">`)}
    <p class="mut sm">مدت کل: <b>${fa(lvFmt(lvDur(p)))}</b></p></div>
-  <h3 style="margin:8px 0">${p.mode==='int'?'ایستگاه‌ها':'حرکت‌ها'}</h3>${st}<button class="btn" onclick="A.lvStAdd()">+ حرکت جدید</button>
-  <div class="g2"><button class="btn pri" onclick="A.lvPlay('${p.id}',false)">▶ اجرا</button><button class="btn" onclick="A.lvPlay('${p.id}',true)">📺 صفحهٔ بزرگ</button></div>
-  ${cl.length?`<div class="card"><h3>اختصاص به شاگردان</h3><p class="mut sm" style="margin-bottom:6px">برنامه همراه فایل برنامهٔ شاگرد فرستاده می‌شود و داخل اپ او پیدا می‌شود.</p>${cl.map(c=>`<label class="sw2" style="margin:4px 0"><input type="checkbox" ${(c.liveIds||[]).indexOf(p.id)>=0?'checked':''} onchange="A.lvAssign('${c.id}','${p.id}',this.checked)"><span>${esc(c.name)}</span></label>`).join('')}</div>`:''}
-  <input type="file" id="lvmed" hidden></div>`,'',"go({screen:'live'})");
+  <h3 style="margin:8px 0">${p.mode==='int'?'ایستگاه‌ها':'حرکت‌ها'}</h3>${st}<button class="btn" data-gf-live="step-add">+ حرکت جدید</button>
+  <div class="g2"><button class="btn pri" data-gf-live="play" data-gf-id="${esc(p.id)}" data-gf-tv="false">▶ اجرا</button><button class="btn" data-gf-live="play" data-gf-id="${esc(p.id)}" data-gf-tv="true">📺 صفحهٔ بزرگ</button></div>
+  ${cl.length?`<div class="card"><h3>اختصاص به شاگردان</h3><p class="mut sm" style="margin-bottom:6px">برنامه همراه فایل برنامهٔ شاگرد فرستاده می‌شود و داخل اپ او پیدا می‌شود.</p>${cl.map(c=>`<label class="sw2" style="margin:4px 0"><input type="checkbox" ${(c.liveIds||[]).indexOf(p.id)>=0?'checked':''} data-gf-live="assign" data-gf-id="${esc(c.id)}" data-gf-program="${esc(p.id)}"><span>${esc(c.name)}</span></label>`).join('')}</div>`:''}
+  <input type="file" id="lvmed" hidden></div>`,'',"live");
 }
 const lvCur=()=>lvList().find(x=>x.id===UI.lvid);
 A.lvNew=k=>{const t=LV_PRE[k],p=cleanLive(Object.assign(clone(t),{id:uid(),name:t.n}));lvList().push(p);save();UI.lvid=p.id;go({screen:'livee'})};
@@ -361,4 +361,66 @@ A.lvPick=(i,kind)=>{
  };
  inp.click();
 };
+// Explicit live training commands; attributes hold data, not executable code.
+const gfLiveRoots=new WeakSet();
+function gfInstallLiveBindings(root){
+ if(!root||gfLiveRoots.has(root))return;
+ gfLiveRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-live],[data-gf-player]');
+  if(!el||!root.contains(el)||el.disabled||!['coach','student'].includes(DB.role))return;
+  const d=el.dataset,coach=DB.role==='coach';
+  if(d.gfPlayer){
+   if(!LV||!el.closest('#lvp'))return;
+   if(event.type==='change'&&d.gfPlayer==='mode'&&['horn','beep'].includes(el.value))window.lvSet('mode',el.value);
+   if(event.type==='input'&&d.gfPlayer==='vol'&&Number.isFinite(Number(el.value))&&Number(el.value)>=.2&&Number(el.value)<=1)window.lvSet('vol',Number(el.value));
+   if(event.type!=='click')return;
+   switch(d.gfPlayer){
+    case 'close':lvClose();break;
+    case 'start':if(LV.state==='ready')window.lvStart();break;
+    case 'begin':if(LV.state==='wait')window.lvBegin();break;
+    case 'test':if(LV.state==='ready')window.lvTest();break;
+    case 'full':window.lvFull();break;
+    case 'sound':window.lvToggleSound();break;
+    case 'pause':window.lvPause();break;
+    case 'prev':window.lvSkip(-1);break;
+    case 'next':window.lvSkip(1);break;
+    case 'restart':window.lvRestart();break;
+    case 'finish':if(LV.p.mode==='ft')window.lvFinish();break;
+   }return;
+  }
+  if(!el.closest('#app'))return;
+  const a=d.gfLive,id=d.gfId,tv=d.gfTv==='true';
+  if(a==='exercise'){
+   const planContext=coach?(!UI.screen&&UI.ctab==='plan')||(UI.screen==='classes'&&typeof UI.cvc==='function'&&!!UI.csid):!UI.screen&&UI.sTab==='train';
+   if(event.type==='click'&&planContext&&['true','false'].includes(d.gfTv)){
+    const e=exForTimer(id);if(e&&['wod','int'].includes(kindOf(e)))A.lvEx(id,tv);
+   }return;
+  }
+  if(UI.screen!=='live'&&!(coach&&UI.screen==='livee'))return;
+  const editor=coach&&UI.screen==='livee',p=editor?lvCur():null;
+  const list=lvList(),exists=typeof id==='string'&&list.some(x=>x.id===id),raw=d.gfI;
+  const i=p&&/^(0|[1-9][0-9]*)$/.test(raw||'')&&Number.isSafeInteger(Number(raw))&&Number(raw)<p.st.length?Number(raw):-1;
+  if(event.type==='change'&&p){
+   if(a==='set'&&['name','cls','desc','mode','prep','rounds','restRound','cap'].includes(d.gfField)&&(d.gfField!=='mode'||Object.hasOwn(LV_MODES,el.value)))A.lvSet(d.gfField,el.value);
+   if(a==='step-set'&&i>=0&&['n','w','r','reps','cue'].includes(d.gfField))A.lvSt(i,d.gfField,el.value);
+   if(a==='assign'&&el.type==='checkbox'&&d.gfProgram===p.id&&DB.clients.some(c=>c.id===id))A.lvAssign(id,p.id,el.checked);
+   return;
+  }
+  if(event.type!=='click')return;
+  if(a==='quick'&&UI.screen==='live'&&['tab','emom','amrap','ft'].includes(d.gfKey))A.lvQuick(d.gfKey);
+  if(a==='play'&&exists&&['true','false'].includes(d.gfTv)&&(!editor||p?.id===id))A.lvPlay(id,tv);
+  if(!coach)return;
+  if(UI.screen==='live'){
+   if(a==='new'&&Object.hasOwn(LV_PRE,d.gfKey))A.lvNew(d.gfKey);
+   if(exists){switch(a){case 'edit':A.lvEdit(id);break;case 'duplicate':A.lvDup(id);break;case 'send':A.lvSend(id);break;case 'delete':A.lvDelP(id);break;}}
+  }
+  if(!p)return;
+  if(a==='step-add')A.lvStAdd();
+  if(i<0)return;
+  switch(a){case 'step-up':A.lvMv(i,-1);break;case 'step-down':A.lvMv(i,1);break;case 'step-delete':A.lvStDel(i);break;case 'step-link':A.lvLink(i);break;case 'step-clear':A.lvClr(i);break;case 'step-pick':if(['img','vid'].includes(d.gfField))A.lvPick(i,d.gfField);break;}
+ }
+ for(const type of ['click','change','input'])root.addEventListener(type,dispatch);
+}
+gfInstallLiveBindings(document);
 LV_READY=true;

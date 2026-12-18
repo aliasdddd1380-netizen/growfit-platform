@@ -532,3 +532,50 @@ def test_admin_account_update_duplicate_email_returns_conflict_without_mutation(
             'SELECT email FROM accounts WHERE id=?', (second_id,)
         ).fetchone()[0] == 'other-email@example.com'
 
+
+
+def test_admin_browser_session_cookie_and_origin_protection(tmp_path):
+    from admin import ADMIN_COOKIE, ADMIN_COOKIE_PATH
+    c,p,h=next(setup(tmp_path))
+    credentials={'email':'root@growfit.test','password':'a very strong admin password'}
+    endpoint='/api/v1/admin/browser-login'
+    assert c.post(endpoint,json=credentials).status_code==403
+    assert c.post(endpoint,json=credentials,headers={'Origin':'https://evil.test'}).status_code==403
+    with TestClient(create_app(p),base_url='https://testserver') as browser:
+        origin={'Origin':'https://testserver','Sec-Fetch-Site':'same-origin'}
+        assert browser.post(endpoint,json=credentials,headers={**origin,'Sec-Fetch-Site':'cross-site'}).status_code==403
+        response=browser.post(endpoint,json=credentials,headers=origin)
+        assert response.status_code==200,response.text
+        assert 'access_token' not in response.json()
+        cookie=response.headers['set-cookie'].lower()
+        for item in ('httponly','secure','samesite=strict','path='+ADMIN_COOKIE_PATH):
+            assert item in cookie,cookie
+        first_token=browser.cookies.get(ADMIN_COOKIE)
+        assert browser.get('/api/v1/admin/me').status_code==200
+        assert browser.get('/api/v1/admin/me',headers={'Sec-Fetch-Site':'cross-site'}).status_code==403
+        assert browser.post('/api/v1/admin/logout').status_code==403
+        assert browser.post('/api/v1/admin/logout',headers={'Origin':'https://evil.test'}).status_code==403
+        assert browser.get('/api/v1/admin/me').status_code==200
+        assert browser.post(endpoint,json=credentials,headers=origin).status_code==200
+        assert c.get('/api/v1/admin/me',headers={'Authorization':'Bearer '+first_token}).status_code==401
+        current_token=browser.cookies.get(ADMIN_COOKIE)
+        assert browser.post('/api/v1/admin/logout',headers=origin).status_code==200
+        assert browser.get('/api/v1/admin/me').status_code==401
+        assert c.get('/api/v1/admin/me',headers={'Authorization':'Bearer '+current_token}).status_code==401
+        assert c.get('/api/v1/admin/me',headers=h).status_code==200
+
+
+def test_security_changes_invalidate_user_reset_tokens(tmp_path):
+    from auth import issue_reset
+    c,p,h=next(setup(tmp_path))
+    aid,payload,_=_create_account_and_login(c,h,'old-reset@example.com')
+    endpoint='/api/v1/admin/accounts/'+aid
+    for changes in ({'email':'new-reset@example.com'},{'role':'coach' if payload['role']=='student' else 'student'}):
+        token=issue_reset(p,payload['email'])
+        assert c.patch(endpoint,headers=h,json=changes).status_code==200
+        assert c.post('/api/v1/auth/reset-password',json={'token':token,'new_password':'a different strong password'}).status_code==400
+        payload.update(changes)
+    token=issue_reset(p,payload['email'])
+    assert c.delete(endpoint,headers=h).status_code==200
+    assert c.post(endpoint+'/restore',headers=h).status_code==200
+    assert c.post('/api/v1/auth/reset-password',json={'token':token,'new_password':'a different strong password'}).status_code==400

@@ -38,6 +38,10 @@ jobs:
         run: |
           cd source
           python build.py
+      - name: Built distribution CSP release gate
+        run: |
+          python tests/test_csp_dist_audit.py
+          python tools/audit_csp_dist.py --dist source/dist
       - name: Compile Python
         run: python -m compileall -q backend
       - name: Admin API tests
@@ -51,6 +55,7 @@ jobs:
           node tests/domain-smoke.js
           node tests/integrated-qa-72.js
           node tests/timer-bridge-runtime.js
+          node tests/security-shell-actions.js
       - name: Schematic and exercise workspace regression
         shell: bash
         run: |
@@ -60,8 +65,24 @@ jobs:
             node "$test_file"
             echo "::endgroup::"
           done
-      - name: Full GrowFit Chromium regression (66 scenarios; baseline comparison)
-        continue-on-error: true
+      - name: Full GrowFit Chromium regression (76 scenarios; baseline comparison)
+        run: python tests/qa_engine/run.py
+      - name: Isolated enforced all-page CSP QA (76 scenarios)
+        env:
+          GROWFIT_QA_ENFORCE_ALL_PAGES: '1'
+          GROWFIT_QA_REPORTS: qa-reports/strict-csp
         run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test
         run: python tests/admin-browser-smoke.py
+      - name: Upload browser QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growfit-pr-browser-qa-${{ github.run_number }}
+          path: |
+            qa-reports/latest.json
+            qa-reports/latest.html
+            qa-reports/strict-csp/latest.json
+            qa-reports/strict-csp/latest.html
+          if-no-files-found: warn
+          retention-days: 14

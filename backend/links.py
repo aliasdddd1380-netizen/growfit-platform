@@ -1,7 +1,7 @@
 """Explicit coach/student consent. No implicit access to workspace snapshots."""
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
-from auth import current_user, email_key, limit
+from auth import current_user, email_key, limit, PRIVACY_POLICY_VERSION
 from db import connect
 
 class Invite(BaseModel):
@@ -38,6 +38,14 @@ def router(path):
         u=actor(request)
         if u['role']!='student' or u['id']!=student_id: raise HTTPException(403,'Forbidden')
         with connect(path) as c:
+            c.execute('BEGIN IMMEDIATE')
+            # Declining remains possible even if the inviter is no longer eligible.
+            if body.accept and not c.execute(
+                "SELECT 1 FROM accounts a JOIN privacy_consents pc ON pc.account_id=a.id "
+                "WHERE a.id=? AND a.role='coach' AND a.disabled_at IS NULL AND pc.policy_version=?",
+                (coach_id, PRIVACY_POLICY_VERSION)
+            ).fetchone():
+                raise HTTPException(404,'No pending invitation')
             result=c.execute("UPDATE coach_student_links SET status=? WHERE coach_id=? AND student_id=? AND status='pending'",('active' if body.accept else 'revoked',coach_id,student_id))
             if not result.rowcount: raise HTTPException(404,'No pending invitation')
             c.commit()

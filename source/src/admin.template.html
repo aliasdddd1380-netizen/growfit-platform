@@ -10,7 +10,7 @@
   <section class="login-card">
     <div class="brand-mark">G</div><p class="eyebrow">GROWFIT CONTROL CENTER</p>
     <h1>ورود مدیر سیستم</h1><p class="muted">دسترسی مدیریت فقط برای حساب ادمین تأییدشده فعال است.</p>
-    <form id="loginForm">
+    <form id="loginForm" method="post" action="/api/v1/admin/browser-login">
       <label>ایمیل مدیر<input name="email" type="email" autocomplete="username" required></label>
       <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label>
       <button class="primary">ورود امن</button><p id="loginError" class="error"></p>

@@ -11,7 +11,7 @@ function msgThread(mine,theirs,meL,otherL){
  if(!all.length)return '<p class="mut sm">هنوز پیامی نیست.</p>';
  return '<div class="msgs">'+all.map(m=>`<div class="mg1 ${m.me?'me':'ot'}"><small>${m.me?meL:otherL} · ${m.at?jdate(iso(new Date(m.at))):''}</small><p>${esc(m.text)}</p></div>`).join('')+'</div>'}
 function msgForm(hint){
- return `<textarea id="msgTxt" class="inp" rows="2" maxlength="500" placeholder="پیام خود را بنویس…" aria-label="متن پیام"></textarea><button class="btn pri sm" style="margin-top:8px" onclick="A.msgSend()">ثبت پیام</button><p class="mut sm" style="margin-top:6px">${hint}</p>`}
+ return `<textarea id="msgTxt" class="inp" rows="2" maxlength="500" placeholder="پیام خود را بنویس…" aria-label="متن پیام"></textarea><button class="btn pri sm" style="margin-top:8px" data-gf-intake="offline-message">ثبت پیام</button><p class="mut sm" style="margin-top:6px">${hint}</p>`}
 function msgCoachCard(c){
  if(window.GF_SERVER)return `<div class="card"><h3>پیام‌رسانی خصوصی آنلاین</h3><p class="mut sm">گفت‌وگوهای مربی و شاگرد اکنون در سرور GrowFit و با مجوز مستقل شاگرد مدیریت می‌شوند.</p><a class="btn pri" href="/athletes.html?role=${window.GF_SERVER.role}">باز کردن پیام‌ها</a></div>`;
  return `<div class="card"><h3>پیام به شاگرد (ارسال با فایل)</h3>${msgThread(c.msgOut,c.msgIn,'من (مربی)','شاگرد')}${msgForm('در حالت آفلاین، پیام داخل فایل برنامه قرار می‌گیرد و با ارسال فایل به شاگرد می‌رسد.')}</div>`}

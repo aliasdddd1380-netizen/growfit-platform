@@ -48,7 +48,7 @@ function microFoods(bid){/* per ingredient of one meal, scaled to its grams */
  return '<h5>به‌تفکیک غذاهای وعده</h5>'+MEALS[bid][2].map(x=>`<details class="mic sub"><summary>${esc(FOODS[x[0]][0])} (${fa(x[1])} گرم) ${microFoodTag(x[0])}</summary>${microFoodBody(x[0],x[1])}</details>`).join('')}
 function microFilter(q){q=(q||'').trim();document.querySelectorAll('.mfood').forEach(e=>{e.style.display=!q||e.textContent.indexOf(q)>=0?'':'none'})}
 function microFoodTable(){
- return '<details class="mic"><summary>جدول ریزمغذی همهٔ غذاها (به ازای ۱۰۰ گرم)</summary><div class="mg"><input class="inp" placeholder="جستجوی غذا…" oninput="microFilter(this.value)" aria-label="جستجوی غذا">'+FOODS.map((f,i)=>`<details class="mic sub mfood"><summary>${esc(f[0])} ${microFoodTag(i)}</summary>${microFoodBody(i,100)}</details>`).join('')+'<p class="mut sm">داده USDA FoodData Central؛ «نامشخص» یعنی مقدار ثبت نشده است، نه صفر.</p></div></details>'}
+ return '<details class="mic"><summary>جدول ریزمغذی همهٔ غذاها (به ازای ۱۰۰ گرم)</summary><div class="mg"><input class="inp" placeholder="جستجوی غذا…" data-gf-intake="micro-filter" aria-label="جستجوی غذا">'+FOODS.map((f,i)=>`<details class="mic sub mfood"><summary>${esc(f[0])} ${microFoodTag(i)}</summary>${microFoodBody(i,100)}</details>`).join('')+'<p class="mut sm">داده USDA FoodData Central؛ «نامشخص» یعنی مقدار ثبت نشده است، نه صفر.</p></div></details>'}
 function microBank(bi){/* bank-sheet row: status chip + breakdown before adding */
  if(MIC_S[bi]==null)return '';
  const tag=MIC_S[bi]===0?'<span class="chip ok">ریزمغذی کامل</span>':MIC_S[bi]===1?'<span class="chip">ریزمغذی ناقص</span>':'<span class="chip">ریزمغذی تقریبی</span>';
@@ -58,5 +58,5 @@ const WATER_GOAL=8;
 function waterCard(){
  const w=(S().water||{}),n=w[iso()]||0;
  const cups=Array.from({length:WATER_GOAL},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
- return `<section class="dcard d-water"><div class="dh"><h3>آب مصرفی</h3><span class="d-leg">هدف: ${fa(WATER_GOAL)} لیوان</span></div><div class="wcups">${cups}</div><div class="rowb" style="margin-top:12px"><span><b class="num" style="font-size:26px">${fa(n)}</b> <span class="mut sm">/ ${fa(WATER_GOAL)} لیوان امروز</span></span><span class="wbtn"><button class="btn sm" onclick="A.waterAdd(-1)" aria-label="کم کردن یک لیوان">−</button><button class="btn pri sm" onclick="A.waterAdd(1)">+ یک لیوان</button></span></div></section>`}
+ return `<section class="dcard d-water"><div class="dh"><h3>آب مصرفی</h3><span class="d-leg">هدف: ${fa(WATER_GOAL)} لیوان</span></div><div class="wcups">${cups}</div><div class="rowb" style="margin-top:12px"><span><b class="num" style="font-size:26px">${fa(n)}</b> <span class="mut sm">/ ${fa(WATER_GOAL)} لیوان امروز</span></span><span class="wbtn"><button class="btn sm" data-gf-intake="water-down" aria-label="کم کردن یک لیوان">−</button><button class="btn pri sm" data-gf-intake="water-up">+ یک لیوان</button></span></div></section>`}
 A.waterAdd=d=>{const s=S();s.water=s.water||{};const k=iso();s.water[k]=Math.max(0,Math.min(20,(s.water[k]||0)+d));save();render()};

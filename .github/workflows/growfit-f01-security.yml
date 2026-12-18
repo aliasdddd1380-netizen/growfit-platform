@@ -6,6 +6,8 @@ on:
     paths:
       - "backend/**"
       - "run_local.py"
+      - "tests/qa_engine/**"
+      - "tests/admin-browser-smoke.py"
       - ".github/workflows/growfit-f01-security.yml"
   workflow_dispatch:
 

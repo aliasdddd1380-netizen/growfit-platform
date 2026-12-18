@@ -1,13 +1,15 @@
 """Restricted GrowFit administration API. Admins are provisioned out-of-band only."""
 from __future__ import annotations
 import hashlib, json, secrets, sqlite3, time, uuid
-from fastapi import APIRouter, HTTPException, Request, Depends
+from fastapi import APIRouter, HTTPException, Request, Depends, Response
 from pydantic import BaseModel, Field
-from auth import password_hash, verify, email_key, clean_person_name, iran_mobile
+from auth import password_hash, verify, email_key, clean_person_name, iran_mobile, same_browser_origin, external_scheme
 from db import connect
 from proxy_policy import client_ip
 
 TTL = 4 * 3600
+ADMIN_COOKIE = "gf_admin_session"
+ADMIN_COOKIE_PATH = "/api/v1/admin"
 
 class AdminLogin(BaseModel):
     email: str = Field(min_length=3, max_length=254)
@@ -115,11 +117,25 @@ def _release_admin_login_attempt(path, reservations):
 def router(path):
     r = APIRouter(prefix='/api/v1/admin', tags=['admin'])
 
-    def actor(request: Request):
+    def session_token(request: Request):
         header = request.headers.get('authorization', '')
-        if not header.startswith('Bearer ') or len(header) > 160:
+        if header:
+            if not header.startswith('Bearer ') or len(header) > 160:
+                raise HTTPException(401, 'Admin authentication required')
+            return header[7:]
+        token = request.cookies.get(ADMIN_COOKIE, '')
+        if not token or len(token) > 128:
             raise HTTPException(401, 'Admin authentication required')
-        token = header[7:]
+        # Cookies are ambient credentials: reject cross-origin mutations.
+        site = request.headers.get('sec-fetch-site', '')
+        if site and site != 'same-origin':
+            raise HTTPException(403, 'Origin rejected')
+        if request.method not in ('GET', 'HEAD', 'OPTIONS') and not same_browser_origin(request):
+            raise HTTPException(403, 'Origin rejected')
+        return token
+
+    def actor(request: Request):
+        token = session_token(request)
         with connect(path) as c:
             row = c.execute(
                 'SELECT a.id,a.email FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_id '
@@ -159,8 +175,8 @@ def router(path):
                 # Re-check status inside the write transaction before issuing a session.
                 active = c.execute(
                     'SELECT 1 FROM admin_accounts '
-                    'WHERE id=? AND disabled_at IS NULL AND password_hash=?',
-                    (row[0], row[1]),
+                    'WHERE id=? AND disabled_at IS NULL AND password_hash=? AND email=?',
+                    (row[0], row[1], email),
                 ).fetchone()
                 if active:
                     token = secrets.token_urlsafe(48)
@@ -187,17 +203,37 @@ def router(path):
         _release_admin_login_attempt(path, reservations)
         return {'access_token': token, 'token_type': 'bearer', 'expires_in': TTL}
 
+    @r.post('/browser-login')
+    def browser_login(body: AdminLogin, request: Request, response: Response):
+        site = request.headers.get('sec-fetch-site', '')
+        if (site and site != 'same-origin') or not same_browser_origin(request):
+            raise HTTPException(403, 'Origin rejected')
+        result = login(body, request)
+        token = result['access_token']
+        old = request.cookies.get(ADMIN_COOKIE, '')
+        if old and len(old) <= 128:
+            with connect(path) as c:
+                c.execute('DELETE FROM admin_sessions WHERE token_hash=?', (digest(old),))
+                c.commit()
+        response.set_cookie(ADMIN_COOKIE, token, httponly=True,
+                            secure=external_scheme(request)=='https', samesite='strict',
+                            max_age=TTL, path=ADMIN_COOKIE_PATH)
+        return {'status': 'ok', 'expires_in': TTL}
+
     @r.get('/me')
     def me(admin=Depends(actor)):
         return admin
 
     @r.post('/logout')
-    def logout(request: Request, admin=Depends(actor)):
-        token = request.headers['authorization'][7:]
+    def logout(request: Request, response: Response, admin=Depends(actor)):
+        token = session_token(request)
         with connect(path) as c:
             c.execute('DELETE FROM admin_sessions WHERE token_hash=?', (digest(token),))
             audit(c, admin, 'admin.logout')
             c.commit()
+        if request.cookies.get(ADMIN_COOKIE) == token:
+            response.delete_cookie(ADMIN_COOKIE, path=ADMIN_COOKIE_PATH, httponly=True,
+                                   secure=external_scheme(request)=='https', samesite='strict')
         return {'status': 'ok'}
 
     @r.get('/overview')
@@ -281,6 +317,7 @@ def router(path):
                 # session survives a role/email change if the transaction commits.
                 if revoke_sessions:
                     c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+                    c.execute('DELETE FROM password_resets WHERE account_id=?',(account_id,))
                 audit(c, admin, 'account.update', account_id, {'fields':sorted(list(fields.keys()) + (['disabled'] if disabled is not None else []))})
                 c.commit()
         except sqlite3.IntegrityError:
@@ -311,6 +348,7 @@ def router(path):
             result = c.execute('UPDATE accounts SET disabled_at=CURRENT_TIMESTAMP WHERE id=? AND disabled_at IS NULL',(account_id,))
             if not result.rowcount: raise HTTPException(404,'Active account not found')
             c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+            c.execute('DELETE FROM password_resets WHERE account_id=?',(account_id,))
             audit(c, admin, 'account.disable', account_id, {'mode':'reversible'})
             c.commit()
         return {'status':'disabled','recoverable':True}
@@ -344,6 +382,8 @@ def router(path):
             c.execute('BEGIN IMMEDIATE')
             result = c.execute('UPDATE accounts SET disabled_at=NULL WHERE id=? AND disabled_at IS NOT NULL',(account_id,))
             if not result.rowcount: raise HTTPException(404,'Disabled account not found')
+            c.execute('DELETE FROM sessions WHERE account_id=?',(account_id,))
+            c.execute('DELETE FROM password_resets WHERE account_id=?',(account_id,))
             audit(c, admin, 'account.restore', account_id)
             c.commit()
         return {'status':'restored'}

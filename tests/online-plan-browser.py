@@ -61,7 +61,7 @@ def main():
                     coach.locator('#np-t').fill('G01 delivery');coach.locator('#np-w').fill('2');coach.locator('#np-d').fill('1')
                     coach.evaluate("A.createPlan(); A.addEx(); curEx()[0].name='اسکوات'; save(); go({ctab:'send'})")
                     def send():
-                        coach.locator('button[onclick="A.sendPlan()"]').click()
+                        coach.locator('button[data-gf-intake="send-plan"]').click()
                         coach.locator('dialog select').select_option(ids['student'])
                         coach.locator('dialog button',has_text='ارسال آنلاین برنامه').click()
                         coach.locator('dialog').wait_for(state='detached',timeout=10000)
@@ -77,7 +77,7 @@ def main():
                     send()
                     student.locator('#gf-online-plan-card').get_by_text('برنامه جدید: G01 update').wait_for(timeout=15000)
                     assert student.evaluate('S().plan.title')=='G01 delivery'
-                    student.locator('#gf-online-plan-card button[onclick="A.acceptOnlinePlan()"]').click()
+                    student.locator('#gf-online-plan-card button[data-gf-intake="online-accept"]').click()
                     student.wait_for_function("S().plan?.title==='G01 update'")
                     assert student.evaluate('S().onlinePlanArchive[0].logs["0-0"].fin')
                     assert not errors,errors

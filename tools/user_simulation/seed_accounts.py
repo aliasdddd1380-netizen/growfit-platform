@@ -17,7 +17,7 @@ def require_staging() -> tuple[Path, Path]:
     if not raw_db or not raw_marker or not raw_secrets:
         raise SystemExit("REFUSED: explicitly set GROWFIT_DB_PATH, GROWFIT_STAGING_MARKER and GROWFIT_SIM_SECRETS.")
     db_path, marker, secrets_path = Path(raw_db).expanduser().resolve(), Path(raw_marker).expanduser().resolve(), Path(raw_secrets).expanduser().resolve()
-    if not db_path.is_absolute() or db_path == Path("/") or not db_path.name.endswith((".sqlite", ".sqlite3", ".db")):
+    if not db_path.is_absolute() or db_path == Path("/") or not db_path.name.endswith((".sqlite", ".sqlite3", ".db")) or "staging" not in str(db_path).lower():
         raise SystemExit("REFUSED: GROWFIT_DB_PATH must be an explicit SQLite database file.")
     if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != "GROWFIT_STAGING_ONLY":
         raise SystemExit("REFUSED: Staging marker is missing or invalid.")

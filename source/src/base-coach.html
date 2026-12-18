@@ -1010,6 +1010,7 @@ function render(keep=true){
  $('#app').innerHTML=view();if(keep)scrollTo(0,y);
 }
 function view(){
+ if(UI.pdf&&!gfPdfContextValid())gfClearPdf();
  if(UI.mb&&!gfDietBankMeal(gfDietCoach()))UI.mb=null;
  if(BUILD!=='student'&&(DB.role!=='coach'||!UI.unlocked)){location.href='login.html?role=coach';return ''}
  if(UI.screen==='settings')return settingsView();
@@ -1174,9 +1175,9 @@ function mbSheet(){
 }
 function corrTab(c){
  const it=c.corr.items;
- return `<div class="card"><h3>حرکات پیشنهادی بر اساس ارزیابی</h3>${c.anoms.length?`<div class="wrap">${c.anoms.map(n=>`<button class="btn sm" onclick="A.addCorr(${ANOMN.indexOf(n)})">+ ${n}</button>`).join('')}</div>`:'<p class="mut sm">در تب پروفایل ناهنجاری‌ها را انتخاب کن تا حرکات پیشنهادی اینجا بیاید.</p>'}</div>
- ${it.map((x,i)=>{const b='c.corr.items.'+i;return `<div class="card ex"><div class="rowb">${inp(b+'.name',x.name,{cls:'name',ph:'نام حرکت'})}<button class="btn sm danger" onclick="A.delCorr(${i})">حذف</button></div><div class="g3" style="margin-top:10px"><div><label>ست</label>${inp(b+'.sets',x.sets,{n:1})}</div><div><label>تکرار یا زمان</label>${inp(b+'.reps',x.reps)}</div><div><label>نوبت در هفته</label>${inp(b+'.freq',x.freq,{n:1})}</div></div></div>`}).join('')}
- <button class="btn" onclick="A.addCorrBlank()">+ حرکت دلخواه</button>
+ return `<div class="card"><h3>حرکات پیشنهادی بر اساس ارزیابی</h3>${c.anoms.length?`<div class="wrap">${c.anoms.map(n=>`<button class="btn sm" data-gf-report="corr-suggest" data-gf-i="${ANOMN.indexOf(n)}">+ ${n}</button>`).join('')}</div>`:'<p class="mut sm">در تب پروفایل ناهنجاری‌ها را انتخاب کن تا حرکات پیشنهادی اینجا بیاید.</p>'}</div>
+ ${it.map((x,i)=>{const b='c.corr.items.'+i;return `<div class="card ex"><div class="rowb">${inp(b+'.name',x.name,{cls:'name',ph:'نام حرکت'})}<button class="btn sm danger" data-gf-report="corr-delete" data-gf-i="${i}">حذف</button></div><div class="g3" style="margin-top:10px"><div><label>ست</label>${inp(b+'.sets',x.sets,{n:1})}</div><div><label>تکرار یا زمان</label>${inp(b+'.reps',x.reps)}</div><div><label>نوبت در هفته</label>${inp(b+'.freq',x.freq,{n:1})}</div></div></div>`}).join('')}
+ <button class="btn" data-gf-report="corr-add">+ حرکت دلخواه</button>
  <div class="card">${fld('توضیح برای شاگرد',area('c.corr.note',c.corr.note,'مثلاً قبل از هر جلسه تمرین انجام شود'))}</div>
  <button class="btn" data-gf-intake="pdf-corr">ساخت PDF برنامه اصلاحی</button>`;
 }
@@ -1227,7 +1228,7 @@ function analyticsHTML(plan,logs){
  if(ac!=null)T.push(tile(fnum(ac),'نسبت بار حاد به مزمن (هفته انتخابی)'));
  const ch=(t,v,o)=>v.some(x=>x>0)?`<div class="card"><h3>${t}</h3>${line([{v:v.map(x=>x||null),c:'#C6F432'}],o||{})}</div>`:'';
  const ri=v=>fa(Math.round(v));
- const names=[];plan.weeks.forEach(w=>w.forEach(d=>d.ex.forEach(e=>{if(e.name&&kindOf(e)==='str'&&names.indexOf(e.name)<0)names.push(e.name)})));
+ const names=gfAnalyticsNames(plan);
  if(names.indexOf(UI.aex)<0)UI.aex=names[0]||'';
  const act=plan.weeks.map((wk,wi)=>{let mx=null;wk.forEach((day,di)=>{const L=logs[wi+'-'+di];day.ex.forEach(e=>{if(e.name!==UI.aex||!L)return;(L.sets[e.id]||[]).forEach(x=>{if(x&&x.d&&num(x.w)>(mx||0))mx=num(x.w)})})});return mx});
  const pln=plan.weeks.map(wk=>{let mx=null;wk.forEach(day=>day.ex.forEach(e=>{if(e.name===UI.aex&&num(e.weight)>(mx||0))mx=num(e.weight)}));return mx});
@@ -1240,7 +1241,7 @@ function analyticsHTML(plan,logs){
  ${ch('تماس‌های پلایومتریک هر هفته',R.map(r=>r.jump),{f:ri})}
  ${ch('اینتروال و بازی هر هفته (دقیقه)',R.map(r=>r.cond),{f:ri})}
  <div class="card"><h3>میانگین فشار تمرین هر هفته</h3>${line([{v:R.map(r=>r.rpe),c:'#22d3ee'}],{min:1,max:10,f:v=>fa(Math.round(v))})}</div>
- ${names.length?`<div class="card"><h3>روند وزنه یک حرکت</h3><select onchange="A.aex(this.value)" style="margin-bottom:8px">${names.map(n=>`<option${n===UI.aex?' selected':''}>${esc(n)}</option>`).join('')}</select>${line([{v:pln,c:'#6b6b78',dash:1},{v:act,c:'#C6F432'}])}<p class="mut sm">خط قرمز: بیشترین وزنه انجام‌شده. خط خاکستری: وزنه برنامه.</p></div>`:''}
+ ${names.length?`<div class="card"><h3>روند وزنه یک حرکت</h3><select data-gf-report="analytics-ex" style="margin-bottom:8px">${names.map(n=>`<option value="${esc(n)}"${n===UI.aex?' selected':''}>${esc(n)}</option>`).join('')}</select>${line([{v:pln,c:'#6b6b78',dash:1},{v:act,c:'#C6F432'}])}<p class="mut sm">خط قرمز: بیشترین وزنه انجام‌شده. خط خاکستری: وزنه برنامه.</p></div>`:''}
  ${hasMus?`<div class="card"><h3>جدول ست‌های انجام‌شده (عضله × هفته)</h3>${heat(R,'done')}</div>`:''}`;
 }
 
@@ -1579,10 +1580,10 @@ function pdfSrc(){
 }
 function exportSheet(){
  const src=pdfSrc(),o=UI.po;
- const tg=(k,l,ok)=>`<button class="tb ${o[k]&&ok!==false?'on':''}" onclick="A.po('${k}')"${ok===false?' disabled style="opacity:.4"':''}>${l}</button>`;
- return `<div class="sheet" onclick="if(event.target===this)A.pdfClose()"><div><h3>ساخت PDF</h3><p class="mut sm">چه چیزی داخل PDF باشد؟</p><div class="wrap">${tg('prof','مشخصات و محاسبات بدن')}${tg('plan','برنامه تمرین',!!src.plan)}${tg('diet','برنامه غذایی',src.diet.meals.length>0)}${tg('corr','برنامه اصلاحی',src.corr.items.length>0)}${tg('desc','شرح حرکت‌ها')}</div>
- ${src.plan?`<div class="f"><label>هفته‌ها</label><select onchange="UI.po.week=this.value"><option value="all">همه هفته‌ها</option>${src.plan.weeks.map((_,i)=>`<option value="${i}"${String(o.week)===String(i)?' selected':''}>فقط هفته ${fa(i+1)}</option>`).join('')}</select></div>`:''}
- <button class="btn pri" style="margin:14px 0 8px" onclick="A.makePdf()">ساخت PDF</button><p class="mut sm">صفحه چاپ باز می‌شود؛ گزینه «Save as PDF» (ذخیره به‌صورت PDF) را انتخاب کن.</p><button class="btn" style="margin:8px 0 0" onclick="A.pdfClose()">بستن</button></div></div>`;
+ const tg=(k,l,ok)=>`<button class="tb ${o[k]&&ok!==false?'on':''}" data-gf-report="pdf-option" data-gf-key="${k}"${ok===false?' disabled style="opacity:.4"':''}>${l}</button>`;
+ return `<div class="sheet" data-gf-report="pdf-backdrop"><div><h3>ساخت PDF</h3><p class="mut sm">چه چیزی داخل PDF باشد؟</p><div class="wrap">${tg('prof','مشخصات و محاسبات بدن')}${tg('plan','برنامه تمرین',!!src.plan)}${tg('diet','برنامه غذایی',src.diet.meals.length>0)}${tg('corr','برنامه اصلاحی',src.corr.items.length>0)}${tg('desc','شرح حرکت‌ها')}</div>
+ ${src.plan?`<div class="f"><label>هفته‌ها</label><select data-gf-report="pdf-week"><option value="all">همه هفته‌ها</option>${src.plan.weeks.map((_,i)=>`<option value="${i}"${String(o.week)===String(i)?' selected':''}>فقط هفته ${fa(i+1)}</option>`).join('')}</select></div>`:''}
+ <button class="btn pri" style="margin:14px 0 8px" data-gf-report="pdf-make">ساخت PDF</button><p class="mut sm">صفحه چاپ باز می‌شود؛ گزینه «Save as PDF» (ذخیره به‌صورت PDF) را انتخاب کن.</p><button class="btn" style="margin:8px 0 0" data-gf-report="pdf-close">بستن</button></div></div>`;
 }
 function pdfParams(e,src,wi){
  const k=kindOf(e),KD=KIND[k],sy=SYS[e.sys]||SYS.st,ch=[],c=t=>ch.push(`<span class="pc">${t}</span>`);
@@ -1690,15 +1691,17 @@ A.panelEnergyDuration=(i,raw)=>{
  const settings=day.energyPreview=day.energyPreview||{},old=settings[b.key];settings[b.key]=Object.assign({},old&&old.signature===b.signature?old:{choice:'',verified:false}, {source:'coach_selected',signature:b.signature,durationSeconds:v.value});save();render();
 };
 A.install=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;render()};
-A.pdfOpen=w=>{UI.po={prof:true,plan:w==='plan'||w==='all',diet:w==='diet'||w==='all',corr:w==='corr'||w==='all',desc:true,week:'all'};UI.pdf=true;render()};
-A.po=k=>{UI.po[k]=!UI.po[k];render()};
-A.pdfClose=()=>{UI.pdf=false;render()};
+A.pdfOpen=w=>{const ctx=gfPdfContext();if(!ctx||!['plan','diet','corr','all'].includes(w))return;UI.pdfContext=ctx;UI.po={prof:true,plan:w==='plan'||w==='all',diet:w==='diet'||w==='all',corr:w==='corr'||w==='all',desc:true,week:'all'};UI.pdf=true;render()};
+A.po=k=>{if(!gfPdfContextValid()||!gfPdfOption(k))return;UI.po[k]=!UI.po[k];render()};
+A.pdfClose=()=>{gfClearPdf();render()};
 A.hint=id=>{UI.hint=(UI.hint===id?'':id);render()};
 A.makePdf=()=>{
+ if(!gfPdfContextValid())return;
  const src=pdfSrc(),o=UI.po;
+ if(o.week!=='all'&&gfReportIndex(String(o.week),src.plan?.weeks?.length||0)<0)return;
  const has=(o.prof)||(o.plan&&src.plan)||(o.diet&&src.diet.meals.length)||(o.corr&&src.corr.items.length);
  if(!has)return toast('حداقل یک بخش را انتخاب کن');
- $('#printroot').innerHTML=pdfHTML(o,src);UI.pdf=false;render();
+ $('#printroot').innerHTML=pdfHTML(o,src);gfClearPdf();render();
  const old=document.title;document.title='GrowFit-'+(src.profile.name||'plan')+'-'+iso();
  setTimeout(()=>{try{window.print()}catch(e){toast('چاپ در این مرورگر پشتیبانی نمی‌شود')}setTimeout(()=>{document.title=old},1500)},250);
 };
@@ -1868,6 +1871,71 @@ const logPack=()=>{const s=S(),p=s.profile||{};return{pack:{app:'fitplan',kind:'
 A.sendLog=()=>{const x=logPack();shareFile(x.pack,x.file,x.title)};
 A.dlLog=()=>{const x=logPack();dl(x.pack,x.file);toast('فایل گزارش دانلود شد')};
 
+// Explicit correction, analytics and PDF commands.
+const gfReportRoots=new WeakSet();
+function gfReportIndex(raw,length){
+ return typeof raw==='string'&&/^(0|[1-9][0-9]*)$/.test(raw)&&Number.isSafeInteger(Number(raw))&&Number(raw)<length?Number(raw):-1;
+}
+function gfAnalyticsNames(plan){
+ const names=[];
+ for(const week of plan?.weeks||[])for(const day of week)for(const ex of day.ex||[])if(typeof ex.name==='string'&&ex.name&&kindOf(ex)==='str'&&!names.includes(ex.name))names.push(ex.name);
+ return names;
+}
+function gfPdfContext(){
+ if(UI.screen)return null;
+ if(DB.role==='coach'){
+  const owner=C();
+  return owner&&['plan','diet','corr','send'].includes(UI.ctab)?{owner,role:'coach',tab:UI.ctab}:null;
+ }
+ if(DB.role==='student'&&UI.sTab==='me'&&S()?.plan)return {owner:S(),role:'student',tab:UI.sTab};
+ return null;
+}
+function gfPdfContextValid(){
+ const now=gfPdfContext(),old=UI.pdfContext;
+ return !!(UI.pdf&&UI.po&&now&&old&&old.owner===now.owner&&old.role===now.role&&old.tab===now.tab);
+}
+function gfClearPdf(){UI.pdf=false;UI.pdfContext=null}
+function gfPdfOption(key){
+ if(!['prof','plan','diet','corr','desc'].includes(key))return false;
+ const src=pdfSrc();
+ return key==='plan'?!!src.plan:key==='diet'?src.diet.meals.length>0:key==='corr'?src.corr.items.length>0:true;
+}
+function gfInstallReportBindings(root){
+ if(!root||gfReportRoots.has(root))return;
+ gfReportRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-report]');
+  if(!el||!root.contains(el)||el.disabled)return;
+  const a=el.dataset.gfReport;
+  if(a.startsWith('pdf-')){
+   if(!gfPdfContextValid())return;
+   if(event.type==='change'&&a==='pdf-week'){
+    const weeks=pdfSrc().plan?.weeks;
+    if(Array.isArray(weeks)&&(el.value==='all'||gfReportIndex(el.value,weeks.length)>=0))UI.po.week=el.value;
+   }
+   if(event.type==='click'){
+    if(a==='pdf-option'&&gfPdfOption(el.dataset.gfKey))A.po(el.dataset.gfKey);
+    if(a==='pdf-close'||(a==='pdf-backdrop'&&event.target===el))A.pdfClose();
+    if(a==='pdf-make')A.makePdf();
+   }
+   return;
+  }
+  if(UI.screen)return;
+  const coach=DB.role==='coach'?C():null;
+  if(event.type==='change'&&a==='analytics-ex'){
+   const plan=coach&&UI.ctab==='rep'&&coach.logs?coach.plan:DB.role==='student'&&UI.sTab==='ana'?S()?.plan:null;
+   if(plan&&gfAnalyticsNames(plan).includes(el.value))A.aex(el.value);
+   return;
+  }
+  if(event.type!=='click'||!coach||UI.ctab!=='corr'||!Array.isArray(coach.corr?.items))return;
+  const i=gfReportIndex(el.dataset.gfI,a==='corr-suggest'?ANOMN.length:coach.corr.items.length);
+  if(a==='corr-add')A.addCorrBlank();
+  if(a==='corr-delete'&&i>=0)A.delCorr(i);
+  if(a==='corr-suggest'&&i>=0&&coach.anoms?.includes(ANOMN[i]))A.addCorr(i);
+ }
+ for(const type of ['click','change'])root.addEventListener(type,dispatch);
+}
+
 /* ================= init ================= */
 gfInstallUiBindings($('#app'));
 gfInstallPlanBindings($('#app'));
@@ -1879,6 +1947,7 @@ gfInstallFinanceBindings($('#app'));
 gfInstallClassBindings($('#app'));
 gfInstallSportBindings($('#app'));
 gfInstallDietBindings($('#app'));
+gfInstallReportBindings($('#app'));
 $('#timerpill').addEventListener('click',e=>{if(e.target?.closest?.('[data-gf-stop-timer]'))stopTimer()});
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();

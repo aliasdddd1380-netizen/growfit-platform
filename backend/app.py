@@ -70,7 +70,7 @@ def create_app(db_path=None):
         if os.environ.get('GROWFIT_ENV') == 'staging':
             # Validate the explicitly selected database read-only before any migration.
             # A missing/incorrect DB must fail startup, never create a blank fallback DB.
-            validate_staging_database(repo_root=Path(__file__).resolve().parents[1], expected_schema=SCHEMA_VERSION)
+            validate_staging_database(db_path=path, marker_path=os.environ.get('GROWFIT_STAGING_MARKER'), repo_root=Path(__file__).resolve().parents[1], expected_schema=SCHEMA_VERSION)
         migrate(path)
         yield
     app = FastAPI(title='GrowFit foundation', version='0.4.8', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

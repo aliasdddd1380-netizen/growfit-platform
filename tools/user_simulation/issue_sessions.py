@@ -14,8 +14,11 @@ def main():
     db_path=Path(db_raw).expanduser().resolve(); marker=Path(marker_raw).expanduser().resolve(); manifest_path=Path(secrets_raw).expanduser().resolve()
     if not marker.is_file() or marker.read_text(encoding="utf-8").strip()!="GROWFIT_STAGING_ONLY": raise SystemExit("REFUSED: invalid Staging marker.")
     if "staging" not in str(db_path).lower(): raise SystemExit("REFUSED: database path must explicitly include staging.")
+    if ROOT == manifest_path or ROOT in manifest_path.parents: raise SystemExit("REFUSED: private manifest must be outside the repository.")
     if not manifest_path.is_file(): raise SystemExit("Run seed_accounts.py first.")
     manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    accounts=manifest.get("accounts", [])
+    if len(accounts)!=100 or sum(a.get("role")=="student" for a in accounts)!=70 or sum(a.get("role")=="coach" for a in accounts)!=28 or sum(a.get("role")=="admin" for a in accounts)!=2: raise SystemExit("REFUSED: manifest must contain exactly 70 students, 28 coaches and 2 admins.")
     sessions=[]; now=int(time.time())
     with connect(db_path) as db:
         db.execute("BEGIN IMMEDIATE")

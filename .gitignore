@@ -161,3 +161,6 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 .growfit-backup/
+
+# GrowFit User Simulation reports contain synthetic test data and stay out of Git
+qa-reports/user-simulation/

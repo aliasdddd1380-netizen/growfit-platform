@@ -47,9 +47,6 @@ async def run(args):
                 results.append({"email": item["email"], "role": item["role"], "http_status": None,
                                 "observed_role": None, "status": "FAIL",
                                 "duration_ms": round((time.perf_counter()-started)*1000, 2), "error": str(exc)[:400]})
-        started = time.perf_counter()
-        await asyncio.gather(*(one(item) for item in sessions))
-        elapsed = round(time.perf_counter()-started, 3)
         async def logout(item):
             path = "/api/v1/admin/logout" if item["role"] == "admin" else "/api/v1/auth/logout"
             try:
@@ -57,7 +54,14 @@ async def run(args):
                 return {"email": item["email"], "status": "PASS" if response.status_code == 200 else "WARN", "http_status": response.status_code}
             except Exception as exc:
                 return {"email": item["email"], "status": "FAIL", "error": str(exc)[:300]}
-        cleanup = await asyncio.gather(*(logout(item) for item in sessions))
+        started = time.perf_counter()
+        try:
+            await asyncio.gather(*(one(item) for item in sessions))
+        finally:
+            # Always attempt revocation, including when the run is interrupted
+            # or a future request implementation raises unexpectedly.
+            cleanup = await asyncio.gather(*(logout(item) for item in sessions))
+        elapsed = round(time.perf_counter()-started, 3)
     passed = sum(x["status"] == "PASS" for x in results)
     failed = len(results)-passed
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

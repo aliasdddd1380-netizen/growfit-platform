@@ -1,0 +1,31 @@
+name: GrowFit User Simulation Unit QA
+
+on:
+  push:
+    branches:
+      - feature/gus-user-simulation
+  pull_request:
+    branches:
+      - qa/integrated-phase7.1-staging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Install test dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Compile simulation package
+        run: python -m compileall -q tools/user_simulation
+      - name: Verify Staging safety gates
+        run: python -m pytest -q tests/user_simulation

@@ -429,3 +429,110 @@ reportSend('click','pdf-close');assert.deepEqual(reportCalls.pop(),['pdfClose'])
 vm.runInContext('gfClearPdf()',reportCtx);assert.equal(reportUI.pdf,false);assert.equal(reportUI.pdfContext,null);
 assert.equal(reportCalls.length,0);
 console.log('PASS: corrective exercises, progress and PDF callbacks; valid exercises, options, current record and role enforced');
+
+// Athlete execution commands: current training day, current exercise and visible control constraints.
+assert.doesNotMatch(template,/\s+on(?:click|input|change)\s*=\s*["']/i);
+const executionEvents={},executionCalls=[];
+const executionRoot={addEventListener(t,f){(executionEvents[t]||=[]).push(f)},contains:el=>!el.detached};
+const executionStrength={id:"strength'quoted",name:'QA Strength',k:'str',sys:'st',weight:'',slots:[{rest:90},{rest:90}],ds:'Instruction'};
+const executionWarm={id:'warm',name:'QA Warmup',k:'card',sys:'cwu',slots:[{}]};
+const executionInterval={id:'interval',name:'QA Interval',k:'int',sys:'hiit',slots:[{rest:30},{rest:30}]};
+const executionGroup={id:'group',name:'QA First',k:'str',sys:'ss',g:'A',weight:5,slots:[{rest:15,grouped:true,groupIsLast:false}]};
+const executionWod={id:'wod',name:'QA WOD',k:'wod',sys:'wft'};
+const executionForeign={id:'foreign',name:'Foreign',k:'str',sys:'st',slots:[{}]};
+const executionBad={id:'__proto__',name:'Bad',k:'str',sys:'st',slots:[{}]};
+const executionStudent={plan:{weeks:[[{ex:[executionStrength,executionWarm,executionInterval,executionGroup,executionWod,executionBad]},{ex:[executionForeign]}]]},logs:{'0-0':{energyTracking:{enabled:false}},'0-1':{energyTracking:{enabled:true}}}};
+const executionDB={role:'student'},executionUI={screen:null,sTab:'train',w:0,d:0,find:'',energyRestEdit:null};
+const executionInput={value:'12'};
+const executionCtx=vm.createContext({DB:executionDB,UI:executionUI,S:()=>executionStudent,kindOf:e=>e.k,num:x=>Number(x)||0,effW:()=>0,energySlotsOf:e=>e.slots,plannedRestAverage:x=>x.length>1?x[0].rest:null,sugg:e=>e===executionStrength?{w:10}:null,libDesc:()=>'', $:()=>executionInput,A:Object.fromEntries(['setEnergyEnabled','setEnergyDuration','setEnergyRestOverride','setEnergyRestAverage','setEnergySegmentRole','confirmPlannedRest','setEnergyRecoveryType','toggleEnergyRestEdit','find','fx','doFind','hint'].map(k=>[k,(...a)=>executionCalls.push([k,...a])])),executionRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(template.split('// Explicit athlete energy, trial-weight and exercise-help commands.')[1].split('/* ================= init ================= */')[0],executionCtx);
+vm.runInContext('gfInstallExecutionBindings(executionRoot);gfInstallExecutionBindings(executionRoot)',executionCtx);
+assert.equal(executionEvents.change.length,1);assert.equal(executionEvents.click.length,1);
+function executionSend(type,action,id,extra={},props={}){
+ const el={dataset:{gfExecution:action,gfSession:'0-0',gfId:id,...extra},...props};el.closest=()=>el;
+ for(const f of executionEvents[type])f({type,target:el});
+}
+const strengthId=executionStrength.id;
+executionSend('change','duration',strengthId,{gfI:'0'},{value:'35'});assert.equal(executionCalls.length,0);
+executionSend('change','energy-enable',undefined,{}, {type:'radio',checked:true,value:'enabled'});assert.deepEqual(executionCalls.pop(),['setEnergyEnabled',true]);
+executionSend('change','energy-enable',undefined,{}, {type:'radio',checked:false,value:'disabled'});
+executionSend('change','energy-enable',undefined,{}, {type:'text',checked:true,value:'enabled'});
+executionSend('change','energy-enable',undefined,{}, {type:'radio',checked:true,value:'unknown'});
+assert.equal(executionCalls.length,0);
+executionStudent.logs['0-0'].energyTracking.enabled=true;
+executionSend('change','duration',strengthId,{gfI:'1'},{value:'00:35'});assert.deepEqual(executionCalls.pop(),['setEnergyDuration',strengthId,1,'00:35']);
+executionSend('change','duration','wod',{gfI:'0'},{value:'600'});assert.deepEqual(executionCalls.pop(),['setEnergyDuration','wod',0,'600']);
+for(const i of ['-1','2','01','1e0','__proto__'])executionSend('change','duration',strengthId,{gfI:i},{value:'35'});
+executionSend('change','duration','wod',{gfI:'1'},{value:'35'});
+executionSend('change','duration','foreign',{gfI:'0'},{value:'35'});
+executionSend('change','duration','__proto__',{gfI:'0'},{value:'35'});
+executionSend('change','duration',strengthId,{gfI:'0',gfSession:'0-1'},{value:'35'});
+executionSend('change','duration',strengthId,{gfI:'0'},{value:'35',detached:true});
+assert.equal(executionCalls.length,0);
+executionSend('change','rest-average',strengthId,{}, {value:'01:30'});assert.deepEqual(executionCalls.pop(),['setEnergyRestAverage',strengthId,'01:30']);
+executionSend('click','rest-confirm',strengthId);assert.deepEqual(executionCalls.pop(),['confirmPlannedRest',strengthId]);
+executionSend('click','rest-toggle',strengthId);assert.deepEqual(executionCalls.pop(),['toggleEnergyRestEdit',strengthId]);
+executionSend('change','rest-override',strengthId,{gfI:'0'},{value:'45'});assert.equal(executionCalls.length,0);
+executionUI.energyRestEdit=strengthId;
+executionSend('change','rest-override',strengthId,{gfI:'0'},{value:'45'});assert.deepEqual(executionCalls.pop(),['setEnergyRestOverride',strengthId,0,'45']);
+executionSend('change','rest-override',strengthId,{gfI:'1'},{value:'45'});assert.equal(executionCalls.length,0);
+executionUI.energyRestEdit='group';
+executionSend('change','rest-override','group',{gfI:'0'},{value:'15'});assert.deepEqual(executionCalls.pop(),['setEnergyRestOverride','group',0,'15']);
+executionSend('change','recovery-type','interval',{}, {value:'active_recovery'});assert.deepEqual(executionCalls.pop(),['setEnergyRecoveryType','interval','active_recovery']);
+executionSend('change','segment-role','warm',{}, {value:'warmup'});assert.deepEqual(executionCalls.pop(),['setEnergySegmentRole','warm','warmup']);
+executionSend('change','recovery-type',strengthId,{}, {value:'active_recovery'});
+executionSend('change','segment-role',strengthId,{}, {value:'warmup'});
+executionSend('change','segment-role','warm',{}, {value:'__proto__'});
+executionSend('change','recovery-type','interval',{}, {value:'unknown'});
+executionSend('click','rest-confirm','wod');assert.equal(executionCalls.length,0);
+executionSend('click','hint',strengthId);assert.deepEqual(executionCalls.pop(),['hint',strengthId]);
+executionSend('click','trial-open',strengthId);assert.deepEqual(executionCalls.pop(),['find',strengthId]);
+executionSend('click','trial-save',strengthId);assert.equal(executionCalls.length,0);
+executionUI.find=strengthId;
+executionSend('click','trial-save',strengthId);assert.deepEqual(executionCalls.pop(),['doFind',strengthId]);
+executionSend('click','trial-close',strengthId);assert.deepEqual(executionCalls.pop(),['find','']);
+executionSend('click','trial-formula',strengthId);assert.deepEqual(executionCalls.pop(),['fx',strengthId]);
+executionSend('click','trial-open','interval');executionSend('click','trial-open','group');executionSend('click','hint','warm');
+executionUI.sTab='diet';executionSend('click','trial-open',strengthId);
+executionUI.sTab='train';executionDB.role='coach';executionSend('change','duration',strengthId,{gfI:'0'},{value:'30'});
+executionDB.role='student';executionUI.d=1;executionSend('change','duration',strengthId,{gfI:'0'},{value:'30'});
+assert.equal(executionCalls.length,0);
+console.log('PASS: athlete execution energy, rest, trial and hint callbacks; invalid sessions, IDs, slot indexes, roles and hidden commands rejected');
+
+// Integrated athlete read-only schematic: scoped trigger and trusted iframe scripts.
+const schematicSource=fs.readFileSync(path.join(root,'exercise-intelligence/athlete-schematic-preview.js'),'utf8');
+assert.doesNotMatch(schematicSource,/\s+on(?:click|input|change)\s*=\s*["']/i);
+const schematicEvents={},schematicNodes=[],schematicCalls=[];
+const schematicApp={addEventListener(type,f){schematicEvents[type]=f},contains:el=>!el.detached};
+const schematicExercise={name:'Known',m:'Chest',s:'Triceps',k:'str'};
+const schematicDay={ex:[schematicExercise,{name:'WOD',k:'wod'}]};
+const schematicDB={role:'student'},schematicUI={screen:null,sTab:'train',w:0,d:0};
+const schematicDoc={
+ currentScript:{nonce:'QA-valid_nonce123'},
+ getElementById:()=>schematicApp,
+ createElement(tag){const node={tag,children:[],setAttribute(k,v){this[k]=v},append(...els){this.children.push(...els)},addEventListener(){},showModal(){},close(){},remove(){}};schematicNodes.push(node);return node},
+ body:{append(){}}
+};
+const schematicCtx=vm.createContext({BUILD:'student',DB:schematicDB,UI:schematicUI,S:()=>({plan:{weeks:[[schematicDay,schematicDay]]}}),A:{},kindOf:e=>e.k,render:()=>{},document:schematicDoc,window:{addEventListener(){}},GF_ATHLETE_PREVIEW_RECORDS:[{id:'confirmed',name:'Known',m:'Chest',s:'Triceps'}],GF_ATHLETE_PREVIEW_HTML:'<script data-gf-athlete-code>/* trusted */</script><script data-gf-athlete-code>/* trusted second */</script>'},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(schematicSource,schematicCtx);
+const trigger=schematicCtx.GrowFitAthleteSchematicTrigger(schematicExercise);
+assert.match(trigger,/data-gf-schematic-index="0"/);
+assert.match(trigger,/data-gf-schematic-session="0-0"/);
+assert.equal(schematicCtx.GrowFitAthleteSchematicTrigger(schematicDay.ex[1]),'');
+function schematicClick(raw,session='0-0',props={}){
+ const el={dataset:{gfSchematicIndex:raw,gfSchematicSession:session},...props};el.closest=()=>el;schematicEvents.click({target:el});
+}
+schematicClick('0');
+const frame=schematicNodes.find(x=>x.tag==='iframe');
+assert.equal(frame.sandbox,'allow-scripts');
+assert.equal((frame.srcdoc.match(/nonce="QA-valid_nonce123"/g)||[]).length,2);
+assert.doesNotMatch(frame.srcdoc,/data-gf-athlete-code/);
+schematicCtx.A.athleteSchematicPreview=i=>schematicCalls.push(i);
+for(const i of ['-1','01','1e0','1','2','9007199254740992','__proto__'])schematicClick(i);
+schematicClick('0','0-1');schematicClick('0','0-0',{detached:true});
+schematicUI.screen='settings';schematicClick('0');
+schematicUI.screen=null;schematicUI.d=1;schematicClick('0');
+schematicUI.d=0;schematicDB.role='coach';schematicClick('0');
+assert.equal(schematicCalls.length,0);
+schematicDB.role='student';schematicClick('0');assert.deepEqual(schematicCalls,[0]);
+console.log('PASS: integrated athlete schematic trigger rejects stale sessions, malformed/wod indexes and other roles; trusted iframe scripts reuse only server nonce');

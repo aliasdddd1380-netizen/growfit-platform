@@ -1208,6 +1208,127 @@ def main() -> int:
                         ctx.close()
                 record("74 corrective exercises, progress selector and PDF use record-scoped callbacks", correction_report_pdf_callbacks)
 
+                def athlete_execution_energy_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "student.qa@example.test", "password": PASSWORD, "role": "student"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.goto(base + "/student.html", wait_until="domcontentloaded")
+                        # Synthetic plan and athlete data in this isolated browser only.
+                        pg.evaluate("""() => {
+                            const s=S(), strength=newEx('st',''), warm=newEx('cwu',''), interval=newEx('hiit','');
+                            Object.assign(strength,{id:'qa-strength',name:'QA Strength',sets:2,rest:90,weight:'',ds:'QA movement instruction'});
+                            Object.assign(warm,{id:'qa-warm',name:'QA Warmup',sets:1});
+                            Object.assign(interval,{id:'qa-interval',name:'QA Interval',sets:2,rest:30});
+                            s.profile={name:'QA Athlete',age:30,sex:'m',weight:70,height:175,sport:'body',activity:'2',goal:'keep'};
+                            s.plan={id:uid(),title:'QA Execution',prog:2.5,rir:2,dl:0,days:['QA First Day','QA Second Day'],
+                                weeks:[[{ex:[strength,warm,interval]},{ex:[clone(strength)]}]]};
+                            s.logs={};s.trial={};s.weights=[];s.start=iso();
+                            Object.assign(UI,{screen:null,sTab:'train',w:0,d:0,find:'',fx:'',hint:'',energyRestEdit:null});
+                            render(false);
+                        }""")
+                        def action(name, eid=None, index=None):
+                            css = f'[data-gf-execution="{name}"]'
+                            if eid is not None:
+                                css += f'[data-gf-id="{eid}"]'
+                            if index is not None:
+                                css += f'[data-gf-i="{index}"]'
+                            return pg.locator(css)
+
+                        def change_field(field, value):
+                            field.fill(value)
+                            field.press("Tab")
+
+                        assert pg.locator('[data-gf-execution="duration"]').count() == 0
+                        pg.locator('[data-gf-execution="energy-enable"][value="enabled"]').click()
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.enabled") is True
+                        duration = action("duration", "qa-strength", 0)
+                        change_field(duration, "00:35")
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.recordingMethod") == "user_estimated"
+                        change_field(duration, "00:99")
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        action("rest-confirm", "qa-strength").click()
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].averageRestSeconds") == 90
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].averageRestRecordingMethod") == "athlete_confirmed_coach_prescription"
+                        change_field(action("rest-average", "qa-strength"), "01:15")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].averageRestSeconds") == 75
+                        action("rest-toggle", "qa-strength").click()
+                        assert action("rest-override", "qa-strength", 1).count() == 0
+                        change_field(action("rest-override", "qa-strength", 0), "00:25")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].restOverrides['0'].durationSeconds") == 25
+                        action("rest-toggle", "qa-strength").click()
+                        assert action("rest-override", "qa-strength", 0).count() == 0
+                        action("segment-role", "qa-warm").select_option("warmup")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-warm'].segmentRole") == "warmup"
+                        action("recovery-type", "qa-interval").select_option("active_recovery")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-interval'].recoveryType") == "active_recovery"
+                        action("hint", "qa-strength").click()
+                        assert pg.get_by_text("QA movement instruction", exact=True).is_visible()
+                        action("hint", "qa-strength").click()
+                        action("trial-open", "qa-strength").click()
+                        action("trial-close", "qa-strength").click()
+                        assert pg.locator("#tw").count() == 0
+                        action("trial-open", "qa-strength").click()
+                        pg.locator("#tw").fill("20")
+                        pg.locator("#tr").fill("10")
+                        action("trial-save", "qa-strength").click()
+                        assert pg.evaluate("S().trial['QA Strength'].w") == 20
+                        assert pg.evaluate("S().trial['QA Strength'].r") == 10
+                        action("trial-formula", "qa-strength").click()
+                        assert pg.evaluate("UI.fx") == "qa-strength"
+                        pg.locator('[data-gf-execution="energy-enable"][value="disabled"]').click()
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.enabled") is False
+                        assert action("duration", "qa-strength", 0).count() == 0
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        pg.locator('[data-gf-nav]').filter(has_text="QA Second Day").click()
+                        assert pg.evaluate("UI.d") == 1
+                        pg.locator('[data-gf-execution="energy-enable"][value="enabled"]').click()
+                        # Same movement ID on another day: reject a stale command from day zero.
+                        pg.evaluate("""() => {
+                            const input=document.createElement('input');
+                            Object.assign(input.dataset,{gfExecution:'duration',gfId:'qa-strength',gfI:'0',gfSession:'0-0'});
+                            input.value='99';document.querySelector('#app').appendChild(input);
+                            input.dispatchEvent(new Event('change',{bubbles:true}));input.remove();
+                        }""")
+                        assert pg.evaluate("!S().logs['0-1'].sets['qa-strength']?.[0]?.energyTiming")
+                        change_field(action("duration", "qa-strength", 0), "00:40")
+                        assert pg.evaluate("S().logs['0-1'].sets['qa-strength'][0].energyTiming.durationSeconds") == 40
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        assert pg.locator('[data-gf-execution][onclick],[data-gf-execution][onchange],[data-gf-execution][oninput]').count() == 0
+                        # The integrated athlete schematic is an independent generated bundle.
+                        trigger = pg.locator('[data-gf-schematic-index="0"][data-gf-schematic-session="0-1"]')
+                        trigger.click()
+                        dialog = pg.locator(".gf-athlete-schematic-dialog")
+                        assert dialog.is_visible()
+                        assert dialog.locator("iframe").count() == 0  # Unmatched QA exercise: no guessed map.
+                        dialog.locator("button").click()
+                        assert dialog.count() == 0
+                        known_name = pg.evaluate("""() => {
+                            const records=GF_ATHLETE_PREVIEW_RECORDS;
+                            const r=records.find(x=>x.name&&records.filter(y=>y.name===x.name).length===1);
+                            const ex=newEx('st','');
+                            Object.assign(ex,{id:'qa-schematic',name:r.name,m:r.m||'',s:r.s||'',weight:10,sets:1});
+                            S().plan.weeks[0][1].ex.push(ex);render(false);return r.name;
+                        }""")
+                        pg.locator('[data-gf-schematic-index="1"][data-gf-schematic-session="0-1"]').click()
+                        assert dialog.locator("iframe").get_attribute("sandbox") == "allow-scripts"
+                        preview = pg.frame_locator(".gf-athlete-schematic-dialog iframe")
+                        preview.locator("#exerciseTitle").filter(has_text=known_name).wait_for(state="visible", timeout=15000)
+                        assert preview.locator("#exerciseTitle").text_content() == known_name
+                        preview.locator("#view").select_option("front")
+                        assert preview.locator("#view").input_value() == "front"
+                        dialog.locator("button").click()
+                        assert dialog.count() == 0
+                        assert pg.locator('[data-gf-schematic-index][onclick]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("75 athlete execution energy, trial weight, help and read-only schematic use scoped callbacks", athlete_execution_energy_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -1296,7 +1417,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 74 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 75 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

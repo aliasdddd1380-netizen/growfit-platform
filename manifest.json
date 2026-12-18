@@ -1,0 +1,43 @@
+{
+  "format": "growfit-full-backup-v1",
+  "repository": "aliasdddd1380-netizen/growfit-platform",
+  "branch": "backup/staging-automatic",
+  "created_at": "2026-12-18T14:27:43.241016+00:00",
+  "reason": "filesystem-change",
+  "source_branch": "qa/integrated-phase7.1-staging",
+  "source_commit": "e2ae312701e7796f83249eaf3c0ef87350504cbf",
+  "source_fingerprint": "e9e1fcdeae90ea15c00dd5a52291ea6b57a99b8526d03734545729f58e67579f",
+  "database_sha256": "a6c579d3348d92dc0696cd49001238c058c9daf09a74c28d2e8f3f0a03fee885",
+  "database_schema_version": 12,
+  "project_file_count": 411,
+  "retention": 7,
+  "snapshots": [
+    {
+      "file": "snapshots/20261218T142746932943Z.gfbak",
+      "created_at": "2026-12-18T14:27:43.241016+00:00",
+      "sha256": "e3186b8434a038f74512388a28ab105fe88ae5d1269bc0247d2a19e8c013beb0",
+      "bytes": 12764236,
+      "source_branch": "qa/integrated-phase7.1-staging",
+      "source_commit": "e2ae312701e7796f83249eaf3c0ef87350504cbf",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261218T142457098734Z.gfbak",
+      "created_at": "2026-12-18T14:24:53.840814+00:00",
+      "sha256": "4b4a01af0e6674ac4afe4efc130f9d37493d69363b04562f49a37721d956b77b",
+      "bytes": 12764196,
+      "source_branch": "qa/integrated-phase7.1-staging",
+      "source_commit": "e2ae312701e7796f83249eaf3c0ef87350504cbf",
+      "database_schema_version": 12
+    },
+    {
+      "file": "snapshots/20261218T141737964675Z.gfbak",
+      "created_at": "2026-12-18T14:17:35.895848+00:00",
+      "sha256": "3873fee9128e6f1a55862d81c00fc034cc84f2e6132388704d64aa24f61e813b",
+      "bytes": 12761420,
+      "source_branch": "qa/integrated-phase7.1-staging",
+      "source_commit": "ca627d28ea53eab6b2e0ba5f0970da0060cf0137",
+      "database_schema_version": 12
+    }
+  ]
+}

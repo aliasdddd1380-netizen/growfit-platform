@@ -12,7 +12,7 @@ def target_url(value):
         raise SystemExit("REFUSED: GROWFIT_ENV must be staging")
     p = urlsplit(value)
     allowed = {x.strip().lower() for x in os.environ.get("GROWFIT_SIM_ALLOWED_HOSTS", "").split(",") if x.strip()}
-    if p.scheme != "https" or not p.hostname or p.hostname.lower() not in allowed or p.path not in ("", "/") or p.query or p.fragment:
+    if p.scheme != "https" or not p.hostname or p.username or p.password or p.port not in (None, 443) or p.hostname.lower() not in allowed or p.path not in ("", "/") or p.query or p.fragment:
         raise SystemExit("REFUSED: target must be an exact allowlisted HTTPS Staging origin")
     if p.hostname.lower() in ("localhost", "127.0.0.1", "::1") or re.search(r"(^|\.)prod(uction)?($|\.)", p.hostname.lower()):
         raise SystemExit("REFUSED: Production and loopback targets are blocked")

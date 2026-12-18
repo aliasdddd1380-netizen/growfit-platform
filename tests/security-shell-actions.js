@@ -278,3 +278,37 @@ classUI.csid='foreign';classSend('click','csPdf');
 classUI.csid=null;classUI.screen='settings';classSend('click','clDel');
 classUI.screen='classes';classDB.role='student';classSend('click','clDel');classUI.clid=null;classSend('click','clAdd');assert.equal(classCalls.length,0);
 console.log('PASS: class/session callbacks; foreign IDs, invalid direction/field, role and context rejected');
+
+// Sports settings: explicit actions and owned catalog/active-record checks.
+const sportSource=fs.readFileSync(path.join(root,'sport-x.js'),'utf8');
+assert.doesNotMatch(sportSource,/\bon(?:click|input|change)\s*=/);
+const sportEvents={},sportCalls=[];
+const sportRoot={addEventListener(t,fn){(sportEvents[t] ||= []).push(fn)},contains:()=>true};
+const sportDB={role:'coach'},sportUI={screen:'sports'};
+const sportConfig={on:{body:{coach:''}},custom:[]},sportSelector={value:'body'};
+const sportActionNames=['spGym','spOnly','spOn','spf','spAdd','spCopy','spShare','spJson'];
+let sportLink='http://example.test/sport.html';
+const sportCtx=vm.createContext({DB:sportDB,UI:sportUI,SPORTS:{body:{},run:{},x1:{}},SPORT_BY:{body:{},run:{},x1:{}},SPORTS_CAT:[['body'],['run']],spCfg:()=>sportConfig,$:()=>sportSelector,formLink:()=>sportLink,A:Object.fromEntries(sportActionNames.map(k=>[k,(...a)=>sportCalls.push([k,...a])])),sportRoot},{codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(sportSource.split('// Explicit sports settings:')[1].replace(/^ never interpret IDs or option values as source code\.\n/,'').split('SX_READY=true;')[0],sportCtx);
+vm.runInContext('gfInstallSportBindings(sportRoot);gfInstallSportBindings(sportRoot)',sportCtx);
+assert.equal(sportEvents.click.length,1);assert.equal(sportEvents.change.length,1);
+function sportSend(type,a,extra={},props={}){const el={dataset:{gfSport:a,...extra},...props};el.closest=()=>el;for(const f of sportEvents[type])f({type,target:el})}
+sportSend('change','spGym',{}, {value:'QA Club'});assert.deepEqual(sportCalls.pop(),['spGym','QA Club']);
+sportSend('change','spOnly',{}, {type:'checkbox',checked:false});assert.deepEqual(sportCalls.pop(),['spOnly',false]);
+sportSend('change','spOn',{gfKey:'run'},{type:'checkbox',checked:true});assert.deepEqual(sportCalls.pop(),['spOn','run',true]);
+sportSend('change','spf',{gfKey:'body',gfField:'coach'},{value:'Coach'});assert.deepEqual(sportCalls.pop(),['spf','body','coach','Coach']);
+sportSend('click','spAdd');assert.deepEqual(sportCalls.pop(),['spAdd']);
+sportSend('click','spJson');assert.deepEqual(sportCalls.pop(),['spJson']);
+sportSend('click','spCopy');assert.deepEqual(sportCalls.pop(),['spCopy']);
+sportSend('click','spShare');assert.deepEqual(sportCalls.pop(),['spShare']);
+for(const k of ['unknown','__proto__','constructor','prototype'])sportSend('change','spOn',{gfKey:k},{type:'checkbox',checked:true});
+sportSend('change','spOn',{gfKey:'body'},{type:'text',checked:true});
+sportSend('change','spOnly',{}, {type:'checkbox',checked:'true'});
+sportSend('change','spf',{gfKey:'run',gfField:'coach'},{value:'inactive'});
+sportSend('change','spf',{gfKey:'body',gfField:'__proto__'},{value:'bad'});
+sportSelector.value='x1';sportSend('click','spAdd');
+sportSelector.value='__proto__';sportSend('click','spAdd');
+sportLink='';sportSend('click','spJson');
+sportUI.screen='settings';sportSend('change','spGym',{}, {value:'bad'});
+sportUI.screen='sports';sportDB.role='student';sportSend('change','spOn',{gfKey:'body'},{type:'checkbox',checked:true});assert.equal(sportCalls.length,0);
+console.log('PASS: sports settings callbacks; invalid roles, fields, catalog keys, base selections and inactive sports rejected');

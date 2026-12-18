@@ -1876,6 +1876,7 @@ gfInstallEnergyBindings($('#app'));
 gfInstallIntakeBindings($('#app'));
 gfInstallFinanceBindings($('#app'));
 gfInstallClassBindings($('#app'));
+gfInstallSportBindings($('#app'));
 $('#timerpill').addEventListener('click',e=>{if(e.target?.closest?.('[data-gf-stop-timer]'))stopTimer()});
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();

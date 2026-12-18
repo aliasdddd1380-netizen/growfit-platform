@@ -999,6 +999,65 @@ def main() -> int:
                         ctx.close()
                 record("71 group classes and sessions use explicit callbacks", class_session_callbacks)
 
+                def sports_settings_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block", accept_downloads=True)
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator("#side nav button").filter(has_text="لینک فرم").click()
+                        url = pg.locator('[data-gf-intake="form-config"][data-gf-field="url"]')
+                        url.fill(base + "/form.html")
+                        url.press("Tab")
+                        pg.locator("#side nav button").filter(has_text="رشته‌ها").click()
+                        assert pg.evaluate("UI.screen") == "sports"
+                        gym = pg.locator('[data-gf-sport="spGym"]')
+                        gym.fill("QA Sports Club")
+                        gym.press("Tab")
+                        assert pg.evaluate("spCfg().gym") == "QA Sports Club"
+                        only = pg.locator('[data-gf-sport="spOnly"]')
+                        if not only.is_checked():
+                            pg.locator('label.sw2:has([data-gf-sport="spOnly"])').click()
+                        assert pg.evaluate("spCfg().only") == 1
+                        toggle = pg.locator('[data-gf-sport="spOn"][data-gf-key="body"]')
+                        if not toggle.is_checked():
+                            pg.locator('label.sw:has([data-gf-sport="spOn"][data-gf-key="body"])').click()
+                        assert pg.evaluate("Object.hasOwn(spCfg().on,'body')")
+                        coach = pg.locator('[data-gf-sport="spf"][data-gf-key="body"][data-gf-field="coach"]')
+                        coach.fill("QA Sports Coach")
+                        coach.press("Tab")
+                        assert pg.evaluate("spCfg().on.body.coach") == "QA Sports Coach"
+                        time_field = pg.locator('[data-gf-sport="spf"][data-gf-key="body"][data-gf-field="time"]')
+                        time_field.fill("18:00")
+                        time_field.press("Tab")
+                        assert pg.evaluate("spCfg().on.body.time") == "18:00"
+                        before = pg.evaluate("spCfg().custom.length")
+                        pg.locator("#spcN").fill("QA Custom Sport")
+                        pg.locator("#spcB").select_option("body")
+                        pg.locator('[data-gf-sport="spAdd"]').click()
+                        assert pg.evaluate("spCfg().custom.length") == before + 1
+                        custom_key = pg.evaluate("spCfg().custom.at(-1).k")
+                        assert pg.evaluate("k => Object.hasOwn(SPORTS,k) && Object.hasOwn(spCfg().on,k)", custom_key)
+                        assert "#sc=" in pg.evaluate("formLink('sport.html')")
+                        with pg.expect_download(timeout=10000) as download_info:
+                            pg.locator('[data-gf-sport="spJson"]').click()
+                        download = download_info.value
+                        assert download.suggested_filename == "sports-config.json"
+                        config = json.loads(download.path().read_text(encoding="utf-8"))
+                        assert config["g"] == "QA Sports Club" and config["f"] == 1
+                        assert any(row[0] == "body" and row[1] == "QA Sports Coach" for row in config["o"])
+                        assert any(row[0] == custom_key and row[1] == "QA Custom Sport" and row[2] == "body" for row in config["x"])
+                        pg.locator('label.sw:has([data-gf-sport="spOn"][data-gf-key="body"])').click()
+                        assert pg.evaluate("!Object.hasOwn(spCfg().on,'body')")
+                        assert pg.locator('[data-gf-sport][onclick],[data-gf-sport][onchange],[data-gf-sport][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("72 sports catalog, custom sport and configuration export use explicit callbacks", sports_settings_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -1087,7 +1146,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 71 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 72 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

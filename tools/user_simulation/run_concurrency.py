@@ -1,5 +1,5 @@
 """Concurrent 100-identity API smoke test for an explicitly allowlisted Staging origin."""
-import argparse, asyncio, json, os, re, time
+import argparse, asyncio, html, json, os, re, time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -72,8 +72,20 @@ async def run(args):
     data = json.dumps(report, ensure_ascii=False, indent=2)
     (out/f"run-{stamp}.json").write_text(data,encoding="utf-8")
     (out/"latest.json").write_text(data,encoding="utf-8")
+    rows = []
+    for item in report["results"]:
+        cells = (item["email"], item["role"], str(item["http_status"]), str(item["duration_ms"]) + " ms", item["status"], item["error"])
+        rows.append("<tr>" + "".join("<td>" + html.escape(value) + "</td>" for value in cells) + "</tr>")
+    page = ("<!doctype html><html lang='en'><meta charset='utf-8'><title>GrowFit User Simulation</title>"
+            "<style>body{font:14px system-ui;margin:24px;background:#111;color:#eee}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #444;text-align:left}</style>"
+            "<h1>GrowFit User Simulation</h1><p>Staging · 70 students · 28 coaches · 2 admins · 100 concurrent identities</p>"
+            + "<h2>" + str(passed) + "/100 PASS · " + str(failed) + " FAIL · " + str(elapsed) + "s</h2>"
+            + "<table><tr><th>Email</th><th>Role</th><th>HTTP</th><th>Latency</th><th>Result</th><th>Error</th></tr>"
+            + "".join(rows) + "</table></html>")
+    (out/f"run-{stamp}.html").write_text(page,encoding="utf-8")
+    (out/"latest.html").write_text(page,encoding="utf-8")
     print(f"GUS: {passed}/100 PASS, {failed} FAIL; {elapsed}s")
-    print(f"Reports: {out/'latest.json'}")
+    print(f"Reports: {out/'latest.html'} and {out/'latest.json'}")
     print(f"Logout failures: {report['session_cleanup']['failed']}")
     return 0 if failed == 0 and report["session_cleanup"]["failed"] == 0 else 1
 

@@ -585,8 +585,8 @@ function nutritionEnergyCard(s,date,m){
   const stale=!!(p&&p.approved===true&&!approved);
   const amount=fmt(x.result&&x.result.netKcal);
   let action='';
-  if(approved)action=`<div class="rowb"><span class="chip">به‌صورت دستی اعمال شده: +${amount} kcal</span><button class="lnk" onclick="A.nutritionRemoveExerciseEnergy('${date}','${x.key}')">لغو</button></div>`;
-  else if(stale)action=`<p class="mut sm">اطلاعات جلسه تغییر کرده؛ تأیید قبلی معتبر نیست.</p>${b.allowed&&x.eligible?`<button class="btn sm pri" onclick="A.nutritionApplyExerciseEnergy('${date}','${x.key}')">تأیید مجدد +${amount} kcal</button>`:''}`;
+  if(approved)action=`<div class="rowb"><span class="chip">به‌صورت دستی اعمال شده: +${amount} kcal</span><button class="lnk" data-gf-diet="energy-remove" data-gf-date="${esc(date)}" data-gf-key="${esc(x.key)}">لغو</button></div>`;
+  else if(stale)action=`<p class="mut sm">اطلاعات جلسه تغییر کرده؛ تأیید قبلی معتبر نیست.</p>${b.allowed&&x.eligible?`<button class="btn sm pri" data-gf-diet="energy-apply" data-gf-date="${esc(date)}" data-gf-key="${esc(x.key)}">تأیید مجدد +${amount} kcal</button>`:''}`;
   else if(!b.allowed)action='<p class="mut sm">با توجه به مبنای TDEE و تنظیمات فعلی، قابل اعمال نیست.</p>';
   else if(x.result&&x.result.status==='partial')action=`<p class="mut sm">فقط ${fmt(x.result.netKcal)} kcal از بخش‌های پوشش‌داده‌شده؛ چون جمع جلسه ناقص است، قابل اعمال نیست.</p>`;
   else action='<p class="mut sm">این جلسه هنوز تخمین کامل و قابل تأیید ندارد.</p>';
@@ -1010,6 +1010,7 @@ function render(keep=true){
  $('#app').innerHTML=view();if(keep)scrollTo(0,y);
 }
 function view(){
+ if(UI.mb&&!gfDietBankMeal(gfDietCoach()))UI.mb=null;
  if(BUILD!=='student'&&(DB.role!=='coach'||!UI.unlocked)){location.href='login.html?role=coach';return ''}
  if(UI.screen==='settings')return settingsView();
  if(!DB.role){location.href='login.html';return ''}
@@ -1136,18 +1137,18 @@ function exCard(e,i){
 }
 function optCard(o,i,j,x){
  const b=`c.diet.meals.${i}.opts.${j}`;
- return `<div class="opt"><div class="rowb">${inp(b+'.name',o.name,{ph:'نام گزینه'})}${x.opts.length>1?`<button class="btn sm danger" onclick="A.delOpt(${i},${j})">حذف</button>`:''}</div><div style="margin:8px 0">${area(b+'.desc',o.desc,'محتویات')}</div><div class="g5" style="grid-template-columns:repeat(4,1fr)"><div><label>kcal</label>${inp(b+'.kcal',o.kcal,{n:1,r:1})}</div><div><label>پروتئین</label>${inp(b+'.p',o.p,{n:1,r:1})}</div><div><label>کربو</label>${inp(b+'.c',o.c,{n:1,r:1})}</div><div><label>چربی</label>${inp(b+'.f',o.f,{n:1,r:1})}</div></div></div>`;
+ return `<div class="opt"><div class="rowb">${inp(b+'.name',o.name,{ph:'نام گزینه'})}${x.opts.length>1?`<button class="btn sm danger" data-gf-diet="del-opt" data-gf-i="${i}" data-gf-j="${j}">حذف</button>`:''}</div><div style="margin:8px 0">${area(b+'.desc',o.desc,'محتویات')}</div><div class="g5" style="grid-template-columns:repeat(4,1fr)"><div><label>kcal</label>${inp(b+'.kcal',o.kcal,{n:1,r:1})}</div><div><label>پروتئین</label>${inp(b+'.p',o.p,{n:1,r:1})}</div><div><label>کربو</label>${inp(b+'.c',o.c,{n:1,r:1})}</div><div><label>چربی</label>${inp(b+'.f',o.f,{n:1,r:1})}</div></div></div>`;
 }
 function dietTab(c){
  normDietObj(c.diet);
  const d=c.diet,m=metrics(c),t=dietTotals(d);
  const cmp=(l,a,b)=>`<div><b>${fa(Math.round(a))}</b>${l}${b!=null?`<br><span style="color:${Math.abs(a-b)/b>.1?'var(--amb)':'var(--ok)'}">هدف ${fa(Math.round(b))}</span>`:''}</div>`;
  return `${coachEnergyAccountingCard(c)}<div class="card"><h3>جمع برنامه غذایی (میانگین گزینه‌ها)</h3><div class="macros" style="grid-template-columns:repeat(4,1fr)">${cmp('kcal',t.k,m&&m.kcal)}${cmp('پروتئین',t.p,m&&m.p)}${cmp('کربو',t.c,m&&m.c)}${cmp('چربی',t.f,m&&m.f)}</div>${d.meals.length?`<p class="mut sm" style="margin-top:8px">بازه کالری روزانه بسته به گزینه‌های انتخابی: ${fa(Math.round(t.lo))} تا ${fa(Math.round(t.hi))}</p>`:''}</div>
- ${d.meals.map((x,i)=>{const b='c.diet.meals.'+i;return `<div class="card"><div class="rowb">${inp(b+'.name',x.name,{cls:'nm',ph:'نام وعده'})}<button class="btn sm danger" onclick="A.delMeal(${i})">حذف</button></div>
+ ${d.meals.map((x,i)=>{const b='c.diet.meals.'+i;return `<div class="card"><div class="rowb">${inp(b+'.name',x.name,{cls:'nm',ph:'نام وعده'})}<button class="btn sm danger" data-gf-diet="del-meal" data-gf-i="${i}">حذف</button></div>
  <div class="f" style="margin-top:8px"><label>نوع وعده (برای بانک غذایی)</label>${sel(b+'.tp',x.tp,MT,1)}</div>
  ${x.opts.map((o,j)=>optCard(o,i,j,x)).join('')}
- <div class="g2"><button class="btn sm" style="width:100%" onclick="A.addOpt(${i})">+ گزینه دستی</button><button class="btn pri sm" style="width:100%" onclick="A.mbOpen(${i})">+ از بانک غذایی</button></div></div>`}).join('')||'<div class="empty sm">وعده‌ای اضافه نشده</div>'}
- <button class="btn pri" onclick="A.addMeal()">+ افزودن وعده</button>${d.meals.length?'':'<button class="btn" onclick="A.presetMeals()">ساخت ۵ وعده خالی</button>'}<button class="btn" data-gf-intake="pdf-diet">ساخت PDF برنامه غذایی</button>`;
+ <div class="g2"><button class="btn sm" style="width:100%" data-gf-diet="add-opt" data-gf-i="${i}">+ گزینه دستی</button><button class="btn pri sm" style="width:100%" data-gf-diet="mb-open" data-gf-i="${i}">+ از بانک غذایی</button></div></div>`}).join('')||'<div class="empty sm">وعده‌ای اضافه نشده</div>'}
+ <button class="btn pri" data-gf-diet="add-meal">+ افزودن وعده</button>${d.meals.length?'':'<button class="btn" data-gf-diet="preset-meals">ساخت ۵ وعده خالی</button>'}<button class="btn" data-gf-intake="pdf-diet">ساخت PDF برنامه غذایی</button>`;
 }
 function mbFilter(o){
  let L=mealBank().filter(x=>x.t===o.t);
@@ -1160,16 +1161,16 @@ function mbFilter(o){
 }
 function mbSheet(){
  const o=UI.mb,L=mbFilter(o),tot=mealBank().filter(x=>x.t===o.t).length,show=L.slice(0,o.n);
- const fi=(k,l)=>`<div><label>${l}</label><input data-n="1" inputmode="decimal" value="${esc(o[k])}" onchange="A.mbSet('${k}',this.value)"></div>`;
- return `<div class="sheet" onclick="if(event.target===this)A.mbClose()"><div><div class="rowb"><h3 style="margin:0">بانک غذایی</h3><button class="btn sm" onclick="A.mbClose()">بستن</button></div>
- <div class="strip" style="padding:10px 0 6px">${MT.map(([k,l])=>`<button class="tb ${o.t===k?'on':''}" onclick="A.mbType('${k}')">${l}</button>`).join('')}</div>
+ const fi=(k,l)=>`<div><label>${l}</label><input data-n="1" inputmode="decimal" value="${esc(o[k])}" data-gf-diet="mb-set" data-gf-field="${esc(k)}"></div>`;
+ return `<div class="sheet" data-gf-diet="mb-backdrop"><div><div class="rowb"><h3 style="margin:0">بانک غذایی</h3><button class="btn sm" data-gf-diet="mb-close">بستن</button></div>
+ <div class="strip" style="padding:10px 0 6px">${MT.map(([k,l])=>`<button class="tb ${o.t===k?'on':''}" data-gf-diet="mb-type" data-gf-value="${esc(k)}">${l}</button>`).join('')}</div>
  <div class="g2">${fi('kmin','کالری از')}${fi('kmax','کالری تا')}</div>
  <div class="g3" style="margin-top:8px">${fi('pmin','پروتئین حداقل')}${fi('cmax','کربو حداکثر')}${fi('fmax','چربی حداکثر')}</div>
- <div class="g2" style="margin-top:8px"><div><label>جستجو</label><input value="${esc(o.q)}" placeholder="مثلاً مرغ" onchange="A.mbSet('q',this.value)"></div><div><label>مرتب‌سازی</label><select onchange="A.mbSet('sort',this.value)"><option value="k"${o.sort==='k'?' selected':''}>کالری کم به زیاد</option><option value="kd"${o.sort==='kd'?' selected':''}>کالری زیاد به کم</option><option value="p"${o.sort==='p'?' selected':''}>پروتئین زیاد به کم</option></select></div></div>
- <div class="g2" style="margin:10px 0"><button class="btn sm" style="width:100%" onclick="A.mbAuto()">بازه پیشنهادی از هدف</button><button class="btn sm" style="width:100%" onclick="A.mbClear()">پاک کردن فیلترها</button></div>
+ <div class="g2" style="margin-top:8px"><div><label>جستجو</label><input value="${esc(o.q)}" placeholder="مثلاً مرغ" data-gf-diet="mb-set" data-gf-field="q"></div><div><label>مرتب‌سازی</label><select data-gf-diet="mb-set" data-gf-field="sort"><option value="k"${o.sort==='k'?' selected':''}>کالری کم به زیاد</option><option value="kd"${o.sort==='kd'?' selected':''}>کالری زیاد به کم</option><option value="p"${o.sort==='p'?' selected':''}>پروتئین زیاد به کم</option></select></div></div>
+ <div class="g2" style="margin:10px 0"><button class="btn sm" style="width:100%" data-gf-diet="mb-auto">بازه پیشنهادی از هدف</button><button class="btn sm" style="width:100%" data-gf-diet="mb-clear">پاک کردن فیلترها</button></div>
  <p class="mut sm">${fa(L.length)} مورد از ${fa(tot)} وعده «${MTN[o.t]}»</p>
- ${show.map(x=>`<div class="mbi"><div class="rowb"><b>${esc(x.n)}</b><button class="btn pri sm" onclick="A.mbAdd(${x.i})">افزودن</button></div><div class="wrap" style="margin:4px 0"><span class="chip or">${fa(x.k)} kcal</span><span class="chip">P ${fa(x.p)}</span><span class="chip">C ${fa(x.c)}</span><span class="chip">F ${fa(x.f)}</span></div><p class="mut sm">${esc(x.d)}</p></div>`).join('')||'<div class="empty sm">با این فیلترها موردی پیدا نشد.</div>'}
- ${L.length>o.n?`<button class="btn" style="margin-top:10px" onclick="A.mbMore()">نمایش بیشتر</button>`:''}</div></div>`;
+ ${show.map(x=>`<div class="mbi"><div class="rowb"><b>${esc(x.n)}</b><button class="btn pri sm" data-gf-diet="mb-add" data-gf-i="${x.i}">افزودن</button></div><div class="wrap" style="margin:4px 0"><span class="chip or">${fa(x.k)} kcal</span><span class="chip">P ${fa(x.p)}</span><span class="chip">C ${fa(x.c)}</span><span class="chip">F ${fa(x.f)}</span></div><p class="mut sm">${esc(x.d)}</p></div>`).join('')||'<div class="empty sm">با این فیلترها موردی پیدا نشد.</div>'}
+ ${L.length>o.n?`<button class="btn" style="margin-top:10px" data-gf-diet="mb-more">نمایش بیشتر</button>`:''}</div></div>`;
 }
 function corrTab(c){
  const it=c.corr.items;
@@ -1753,7 +1754,7 @@ A.addMeal=()=>{C().diet.meals.push({id:uid(),name:'',tp:'sn',opts:[emptyOpt()]})
 A.presetMeals=()=>{[['صبحانه','bf'],['میان‌وعده صبح','sn'],['ناهار','ln'],['میان‌وعده عصر','sn'],['شام','dn']].forEach(([n,t])=>C().diet.meals.push({id:uid(),name:n,tp:t,opts:[emptyOpt()]}));save();render()};
 A.addOpt=i=>{const o=C().diet.meals[i].opts;o.push(emptyOpt('گزینه '+fa(o.length+1)));save();render()};
 A.delOpt=(i,j)=>{const o=C().diet.meals[i].opts;if(o.length>1&&confirm('این گزینه حذف شود؟')){o.splice(j,1);save();render()}};
-A.mbOpen=i=>{UI.mb={slot:i,t:C().diet.meals[i].tp||'sn',q:'',kmin:'',kmax:'',pmin:'',cmax:'',fmax:'',sort:'k',n:30};render()};
+A.mbOpen=i=>{const c=gfDietCoach(),m=c?.diet?.meals?.[i];if(!m)return;UI.mb={slot:i,owner:c,meal:m,t:m.tp||'sn',q:'',kmin:'',kmax:'',pmin:'',cmax:'',fmax:'',sort:'k',n:30};render()};
 A.mbClose=()=>{UI.mb=null;render()};
 A.mbType=t=>{UI.mb.t=t;UI.mb.n=30;render()};
 A.mbSet=(k,v)=>{UI.mb[k]=v;UI.mb.n=30;render()};
@@ -1761,7 +1762,7 @@ A.mbMore=()=>{UI.mb.n+=30;render()};
 A.mbClear=()=>{Object.assign(UI.mb,{q:'',kmin:'',kmax:'',pmin:'',cmax:'',fmax:'',n:30});render()};
 A.mbAuto=()=>{const m=metrics(C());if(!m)return toast('برای بازه پیشنهادی، سن و قد و وزن شاگرد را وارد کن');const mid=m.kcal*(MSHARE[UI.mb.t]||.15);UI.mb.kmin=Math.round(mid*.85/10)*10;UI.mb.kmax=Math.round(mid*1.15/10)*10;UI.mb.n=30;render()};
 A.mbAdd=bi=>{
- const x=mealBank()[bi],slot=C().diet.meals[UI.mb.slot];if(!x||!slot)return;
+ const x=mealBank()[bi],slot=gfDietBankMeal(gfDietCoach());if(!x||!slot)return;
  const o={id:uid(),name:x.n,desc:x.d,kcal:x.k,p:x.p,c:x.c,f:x.f,bid:x.i};
  if(slot.opts.length===1&&!num(slot.opts[0].kcal)&&!slot.opts[0].desc)slot.opts[0]=o;else slot.opts.push(o);
  save();toast('به گزینه‌های «'+(slot.name||'وعده')+'» اضافه شد');
@@ -1877,6 +1878,7 @@ gfInstallIntakeBindings($('#app'));
 gfInstallFinanceBindings($('#app'));
 gfInstallClassBindings($('#app'));
 gfInstallSportBindings($('#app'));
+gfInstallDietBindings($('#app'));
 $('#timerpill').addEventListener('click',e=>{if(e.target?.closest?.('[data-gf-stop-timer]'))stopTimer()});
 $('#lib').innerHTML=LIB.map(l=>`<option value="${esc(l[0])}">`).join('');
 if(DB.role==='student')UI.w=firstOpenWeek();

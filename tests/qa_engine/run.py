@@ -1058,6 +1058,71 @@ def main() -> int:
                         ctx.close()
                 record("72 sports catalog, custom sport and configuration export use explicit callbacks", sports_settings_callbacks)
 
+                def nutrition_bank_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.on("dialog", lambda dialog: dialog.accept())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="تغذیه").click()
+                        assert pg.evaluate("UI.ctab") == "diet"
+                        assert pg.evaluate("C().diet.meals.length") == 0
+                        pg.locator('[data-gf-diet="preset-meals"]').click()
+                        assert pg.evaluate("C().diet.meals.length") == 5
+                        pg.locator('[data-gf-diet="add-meal"]').click()
+                        assert pg.evaluate("C().diet.meals.length") == 6
+                        pg.locator('[data-gf-diet="add-opt"][data-gf-i="5"]').click()
+                        assert pg.evaluate("C().diet.meals[5].opts.length") == 2
+                        pg.locator('[data-gf-diet="del-opt"][data-gf-i="5"][data-gf-j="1"]').click()
+                        assert pg.evaluate("C().diet.meals[5].opts.length") == 1
+                        pg.locator('[data-gf-diet="dsys"]').select_option("vegetarian")
+                        assert pg.evaluate("C().diet.sys") == "vegetarian"
+                        pg.locator('[data-gf-diet="mb-open"][data-gf-i="5"]').click()
+                        assert pg.evaluate("gfDietBankMeal(C()) === C().diet.meals[5]")
+                        pg.locator('[data-gf-diet="mb-sys"]').click()
+                        assert pg.evaluate("UI.mb.sysOff") is True
+                        pg.locator('[data-gf-diet="mb-type"][data-gf-value="bf"]').click()
+                        assert pg.evaluate("UI.mb.t") == "bf"
+                        query = pg.locator('[data-gf-diet="mb-set"][data-gf-field="q"]')
+                        query.fill("QA-no-matching-food")
+                        query.press("Tab")
+                        assert pg.locator('[data-gf-diet="mb-add"]').count() == 0
+                        pg.locator('[data-gf-diet="mb-clear"]').click()
+                        pg.locator('[data-gf-diet="mb-set"][data-gf-field="sort"]').select_option("p")
+                        entry = pg.locator('[data-gf-diet="mb-add"]').first
+                        bid = int(entry.get_attribute("data-gf-i"))
+                        entry.click()
+                        assert pg.evaluate("C().diet.meals[5].opts[0].bid") == bid
+                        pg.locator('[data-gf-diet="mb-close"]').click()
+                        assert pg.evaluate("UI.mb === null")
+                        pg.locator('[data-gf-diet="dsys"]').select_option("none")
+                        pg.locator('[data-gf-diet="fast-on"][data-gf-value="1"]').click()
+                        pg.locator('[data-gf-diet="fast-preset"][data-gf-value="free"]').click()
+                        assert pg.evaluate("C().diet.fast.days.every(r=>r.every(v=>v===1))")
+                        pg.locator('[data-gf-diet="fast-day"][data-gf-i="1"]').click()
+                        pg.locator('[data-gf-diet="fast-brush"][data-gf-value="1"]').click()
+                        pg.locator('[data-fh="1:12"]').click()
+                        pg.locator('[data-gf-diet="fast-range"]').click()
+                        pg.locator('[data-gf-diet="fast-copy"]').click()
+                        pg.locator('[data-gf-diet="fast-clear-day"]').click()
+                        assert pg.evaluate("C().diet.fast.days.every(r=>r.every(v=>v===1))")
+                        pg.locator('[data-gf-diet="meal-at"][data-gf-i="0"]').select_option("12")
+                        assert pg.evaluate("C().diet.meals[0].at") == 12
+                        pg.locator('[data-gf-diet="fast-on"][data-gf-value="0"]').click()
+                        assert pg.evaluate("C().diet.fast.on") is False
+                        pg.locator('[data-gf-diet="del-meal"][data-gf-i="5"]').click()
+                        assert pg.evaluate("C().diet.meals.length") == 5
+                        assert pg.locator('[data-gf-diet][onclick],[data-gf-diet][onchange],[data-gf-diet][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("73 nutrition meals, food bank and schedule designer use explicit callbacks", nutrition_bank_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -1146,7 +1211,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 72 and not csp_enforced_violations else 1
+    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 73 and not csp_enforced_violations else 1
 
 
 if __name__ == "__main__":

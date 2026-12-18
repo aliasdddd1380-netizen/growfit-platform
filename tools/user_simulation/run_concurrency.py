@@ -66,7 +66,7 @@ async def run(args):
               "summary":{"total":100,"passed":passed,"failed":failed,"duration_seconds":elapsed,
                          "requests_per_second":round(100/elapsed,2) if elapsed else None},
               "results":sorted(results,key=lambda x:x["email"]),
-              "session_cleanup":{"total":len(cleanup),"failed":sum(x["status"]=="FAIL" for x in cleanup),"results":cleanup}}
+              "session_cleanup":{"total":len(cleanup),"failed":sum(x["status"]!="PASS" for x in cleanup),"results":cleanup}}
     out = ROOT/"qa-reports"/"user-simulation"
     out.mkdir(parents=True, exist_ok=True)
     data = json.dumps(report, ensure_ascii=False, indent=2)
@@ -84,6 +84,7 @@ async def run(args):
             + "".join(rows) + "</table></html>")
     (out/f"run-{stamp}.html").write_text(page,encoding="utf-8")
     (out/"latest.html").write_text(page,encoding="utf-8")
+    session_file.unlink(missing_ok=True)
     print(f"GUS: {passed}/100 PASS, {failed} FAIL; {elapsed}s")
     print(f"Reports: {out/'latest.html'} and {out/'latest.json'}")
     print(f"Logout failures: {report['session_cleanup']['failed']}")

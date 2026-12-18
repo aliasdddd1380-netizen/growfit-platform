@@ -49,7 +49,7 @@ function heatCard(plan,logs,w,d,title,opt){
 /* day picker used under analytics: uses the already selected analytics week */
 function heatDayCard(plan,logs){
  UI.ad=Math.min(UI.ad||0,plan.days.length-1);if(UI.ad<0)UI.ad=0;
- const pick=`<div class="strip" style="padding:0 0 8px">${plan.days.map((n,i)=>`<button class="tb ${i===UI.ad?'on':''}" onclick="go({ad:${i}})">${esc(n)}</button>`).join('')}</div>`;
+ const pick=`<div class="strip" style="padding:0 0 8px">${plan.days.map((n,i)=>`<button class="tb ${i===UI.ad?'on':''}" ${gfNavAttr({ad:i})} >${esc(n)}</button>`).join('')}</div>`;
  const c=heatCard(plan,logs,UI.aw,UI.ad,`نقشهٔ تمرکز عضلات، هفته ${fa(UI.aw+1)}`);
  return c.replace('<div class="rowb" style="margin-bottom:6px">',pick+'<div class="rowb" style="margin-bottom:6px">');
 }

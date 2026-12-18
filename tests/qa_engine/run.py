@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Callable
 
 from playwright.sync_api import sync_playwright
@@ -72,8 +73,17 @@ def mutate(ctx, method: str, base: str, path: str, *, data=None, headers=None):
 def main() -> int:
     REPORTS.mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    strict_all = os.environ.get("GROWFIT_QA_ENFORCE_ALL_PAGES") == "1"
+    strict_dash = strict_all or os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1"
+    enforced_expected = ({"/" + name + ".html" for name in (
+        "index", "login", "coach", "student", "form", "sport", "privacy", "athletes", "migration"
+    )} if strict_all else ({"/coach.html", "/student.html"} if strict_dash else set()))
+    enforced_pages: set[str] = set()
+    enforcement_errors: list[str] = []
     result_rows: list[dict] = []
     console_errors: list[str] = []
+    csp_violations: list[str] = []
+    csp_enforced_violations: list[str] = []
     page_errors: list[str] = []
     request_failures: list[str] = []
     request_cancellations: list[str] = []
@@ -86,7 +96,10 @@ def main() -> int:
     browser_version = "unknown"
     server_log = REPORTS / f"server-{stamp}.log"
 
+    # Delivery-window counts: browser events can arrive after the action that caused them.
+    csp_scenario_windows: list[dict] = []
     def record(name: str, fn: Callable[[], str | None]):
+        before = len(csp_violations)
         started = time.perf_counter()
         try:
             detail = fn()
@@ -109,6 +122,7 @@ def main() -> int:
                 row["screenshots"] = screenshots
             result_rows.append(row)
         result_rows[-1]["duration_ms"] = round((time.perf_counter() - started) * 1000)
+        csp_scenario_windows.append({"scenario": name, "report_only_received": len(csp_violations)-before})
         icon = result_rows[-1]["status"]
         print(f"[{icon}] {name}" + (f" — {result_rows[-1]['detail']}" if result_rows[-1]["detail"] else ""), flush=True)
 
@@ -140,8 +154,57 @@ def main() -> int:
                     trace_contexts.append((trace_name, trace_ctx))
                 def monitor_page(pg):
                     tracked_pages.append(pg)
+                    # Promote the server's own candidate only inside this isolated QA.
+                    # Admin keeps its independent, already-enforced stricter policy.
+                    if enforced_expected:
+                        def enforce_page(route):
+                            response = route.fetch(max_redirects=0)
+                            headers = dict(response.headers)
+                            if response.status == 200:
+                                name = urlsplit(response.url).path
+                                candidate = headers.get("content-security-policy-report-only", "")
+                                if ("script-src-attr 'none'" not in candidate
+                                    or not re.search(r"script-src [^;]*'nonce-[^']+'", candidate)
+                                    or "'unsafe-eval'" in candidate):
+                                    enforcement_errors.append(name + ": missing or weakened candidate CSP")
+                                else:
+                                    headers["content-security-policy"] = candidate
+                                    headers.pop("content-security-policy-report-only", None)
+                                    enforced_pages.add(name)
+                            route.fulfill(response=response, headers=headers)
+                        pattern = "|".join(re.escape(name) for name in sorted(enforced_expected))
+                        pg.route(re.compile(re.escape(base) + "(?:" + pattern + r")(?:\?.*)?$"), enforce_page)
                     pg.on("pageerror", lambda exc: page_errors.append(str(exc)))
-                    pg.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+                    def on_console(msg):
+                        if msg.type == "error" and "content security policy" not in msg.text.lower():
+                            console_errors.append(msg.text)
+                    pg.on("console", on_console)
+                    def on_csp(source, payload):
+                        if not isinstance(payload, dict):
+                            return
+                        directive = payload.get("directive", "unknown")
+                        if not isinstance(directive, str) or not re.fullmatch(r"[a-z-]{1,48}", directive):
+                            directive = "unknown"
+                        page_name = payload.get("page", "other")
+                        if page_name not in ("/index.html", "/login.html", "/coach.html", "/student.html", "/form.html", "/sport.html", "/privacy.html", "/athletes.html", "/migration.html", "/admin.html"):
+                            page_name = "other"
+                        kind = payload.get("kind", "other")
+                        if kind not in ("inline", "eval", "wasm-eval", "self", "https", "http", "blob", "data", "other"):
+                            kind = "other"
+                        message = f"{page_name} | {directive} | {kind}"
+                        if payload.get("disposition") == "report":
+                            csp_violations.append(message)
+                        elif payload.get("disposition") == "enforce":
+                            csp_enforced_violations.append(message)
+                    pg.expose_binding("__gfQaCsp", on_csp)
+                    pg.add_init_script("""document.addEventListener('securitypolicyviolation', e => {
+                        let kind = e.blockedURI;
+                        if (!['inline','eval','wasm-eval'].includes(kind)) {
+                            try { const u = new URL(kind); kind = u.origin === location.origin ? 'self' : u.protocol.slice(0,-1); }
+                            catch { kind = 'other'; }
+                        }
+                        window.__gfQaCsp({directive:e.effectiveDirective, disposition:e.disposition, page:location.pathname, kind}).catch(()=>{});
+                    });""")
                     def on_request_failed(req):
                         detail = f"{req.method} {req.url}: {req.failure}"
                         # Navigation commonly cancels an in-flight request (ERR_ABORTED).
@@ -532,7 +595,7 @@ def main() -> int:
                     student_page.wait_for_selector("#chatPanel", state="visible", timeout=8000)
                     student_page.locator("#chatText").fill("پیام از رابط کاربری شاگرد")
                     student_page.get_by_role("button", name="ارسال پیام").click()
-                    student_page.wait_for_function("document.querySelector('#chatMessages').innerText.includes('پیام از رابط کاربری شاگرد')", timeout=8000)
+                    student_page.locator("#chatMessages").get_by_text("پیام از رابط کاربری شاگرد", exact=True).wait_for(state="visible", timeout=8000)
                     history = coach_ctx.request.get(base + f"/api/v1/messages/{student_id}")
                     assert history.status == 200
                     assert any(m.get("text") == "پیام از رابط کاربری شاگرد" for m in response_json(history).get("messages", []))
@@ -732,6 +795,607 @@ def main() -> int:
                     assert response.status == 422, (response.status, response.text())
                 record("66 registration requires name, mobile and gender", registration_requires_profile)
 
+                # Exercise real shell actions rather than merely checking that a dashboard loads.
+                def shell_callback_navigation():
+                    for role, email in (("coach", "coach.qa@example.test"), ("student", "student.qa@example.test")):
+                        ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                        try:
+                            r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": email, "password": PASSWORD, "role": role})
+                            assert r.status == 200, (role, r.status)
+                            pg = monitor_page(ctx.new_page())
+                            errors = []
+                            pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                            pg.goto(base + "/" + role + ".html", wait_until="domcontentloaded")
+                            pg.wait_for_selector("#side nav button", timeout=8000)
+                            assert pg.locator("#side nav button[onclick], #tbar [onclick], #tbar [oninput], #tbar [onfocus]").count() == 0
+                            pg.locator("#gs").fill("تنظیمات")
+                            pg.locator("#gsr button").first.click()
+                            assert pg.evaluate("UI.screen") == "settings", role + " search"
+                            pg.locator("#side nav button").first.click()
+                            assert pg.evaluate("UI.screen") is None, role + " sidebar"
+                            pg.set_viewport_size({"width": 390, "height": 844})
+                            pg.locator("#next-dock button").nth(2 if role == "coach" else 1).click()
+                            assert pg.evaluate("UI.screen === 'live'" if role == "coach" else "UI.sTab === 'train'"), role + " dock"
+                            if role == "coach" and strict_dash:
+                                pg.locator('[data-gf-live="quick"][data-gf-key="tab"]').click()
+                                assert pg.evaluate("LV.state") == "ready"
+                                pg.locator('[data-gf-player="mode"]').select_option('beep')
+                                assert pg.evaluate("lvSnd().mode") == 'beep'
+                                pg.locator('[data-gf-player="close"]').click()
+                                assert pg.evaluate("LV === null")
+                            assert not errors, errors
+                        finally:
+                            ctx.close()
+                record("67 shell search, sidebar and mobile navigation use callbacks", shell_callback_navigation)
+
+                def form_and_roster_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        name = pg.locator('input[data-p="c.name"][data-gf-bind="change"]')
+                        name.fill("QA Callback Athlete")
+                        name.press("Tab")
+                        assert pg.evaluate("C().name") == "QA Callback Athlete"
+                        phone = pg.locator('input[data-p="c.phone"][data-gf-bind="input"]')
+                        phone.fill("9123456789")
+                        assert str(pg.evaluate("C().phone")) == "9123456789"
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="تمرین").click()
+                        assert pg.evaluate("UI.ctab") == "plan"
+                        pg.locator("#side nav button").first.click()
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        name = pg.locator('input[data-p="c.name"][data-gf-bind="change"]')
+                        name.fill("Other QA Callback")
+                        name.press("Tab")
+                        pg.locator("#side nav button").first.click()
+                        pg.locator('input[data-gf-roster-search]').fill("QA Callback Athlete")
+                        card = pg.locator('[data-gf-open]')
+                        assert card.count() == 1
+                        assert card.get_attribute("onclick") is None
+                        card.press("Enter")
+                        assert pg.evaluate("C().name") == "QA Callback Athlete"
+                    finally:
+                        ctx.close()
+                record("68 dashboard form bindings, roster filtering and navigation use callbacks", form_and_roster_callbacks)
+
+                def plan_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="تمرین").click()
+                        pg.locator('#np-w').fill('2')
+                        pg.locator('#np-d').fill('1')
+                        pg.locator('[data-gf-plan="create"]').click()
+                        assert pg.evaluate('C().plan.weeks.length') == 2
+                        pg.locator('[data-gf-plan="week-add"]').click()
+                        assert pg.evaluate('C().plan.weeks.length') == 3
+                        pg.locator('[data-gf-plan="day-add"]').click()
+                        assert pg.evaluate('C().plan.days.length') == 2
+                        pg.locator('[data-gf-plan="day-type"]').select_option('cf')
+                        assert pg.evaluate('dayKey()') == 'cf'
+                        pg.locator('[data-gf-plan="wod-add"]').click()
+                        assert pg.evaluate('curEx().length') == 1
+                        old = pg.evaluate('curEx()[0].wod.mv.length')
+                        pg.locator('[data-gf-plan="wod-movement-add"]').click()
+                        assert pg.evaluate('curEx()[0].wod.mv.length') == old + 1
+                        pg.locator('[data-gf-plan="wod-delete"]').last.click()
+                        assert pg.evaluate('curEx()[0].wod.mv.length') == old
+                        assert pg.locator('[data-gf-plan][onclick], [data-gf-plan][onchange]').count() == 0
+                        if strict_dash:
+                            pg.locator('[data-gf-live="exercise"][data-gf-tv="false"]').first.click()
+                            assert pg.evaluate("LV.state") == "ready"
+                            pg.locator('[data-gf-player="close"]').click()
+                            assert pg.evaluate("LV === null")
+                    finally:
+                        ctx.close()
+                record("69 coach training plan and WOD use explicit callbacks", plan_callbacks)
+
+                def finance_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.on("dialog", lambda dialog: dialog.accept())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator("#side nav button").filter(has_text="مالی و قالب‌ها").click()
+                        assert pg.evaluate("UI.screen") == "biz"
+                        before = pg.evaluate("biz().pk.length")
+                        pg.locator('[data-gf-fin="pkAdd"]').click()
+                        assert pg.evaluate("biz().pk.length") == before + 1
+                        price = pg.locator('[data-gf-fin="pkSet"][data-gf-field="price"]').last
+                        price.fill("100000")
+                        price.press("Tab")
+                        assert pg.evaluate("biz().pk.at(-1).price") == 100000
+                        package_id = pg.evaluate("biz().pk.at(-1).id")
+                        pg.locator('[data-gf-fin="cdAdd"]').click()
+                        assert pg.evaluate("biz().codes.length") >= 1
+                        code = pg.locator('[data-gf-fin="cdSet"][data-gf-field="code"]').last
+                        code.fill("QA10")
+                        code.press("Tab")
+                        assert pg.evaluate("biz().codes.at(-1).code") == "QA10"
+                        pg.locator("#side nav button").first.click()
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="مالی").click()
+                        assert pg.evaluate("UI.ctab") == "fin"
+                        pg.locator('[data-gf-fin="fpkg"]').select_option(package_id)
+                        assert pg.evaluate("C().fin.base") == 100000
+                        pg.locator('[data-gf-fin="fdisc"][data-gf-value="20"]').click()
+                        assert pg.evaluate("finCalc(C()).final") == 80000
+                        pg.locator('#pamt').fill('30000')
+                        pg.locator('[data-gf-fin="fpay"]').click()
+                        assert pg.evaluate("finCalc(C()).due") == 50000
+                        pg.locator('[data-gf-fin="fpayAll"]').click()
+                        assert pg.locator("#pamt").input_value() == "50000"
+                        pg.locator('[data-gf-fin="fdelpay"]').click()
+                        assert pg.evaluate("finCalc(C()).paid") == 0
+                        pg.locator('[data-gf-fin="fset"][data-gf-field="share"]').select_option("none")
+                        assert pg.evaluate("finPub(C()) === null")
+                        pg.locator('[data-gf-fin="frenew"]').click()
+                        assert pg.evaluate("C().finHist.length") == 1
+                        assert pg.locator('[data-gf-fin][onclick], [data-gf-fin][onchange], [data-gf-fin][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("70 coach finance, discounts, payments and renewal use explicit callbacks", finance_callbacks)
+
+                def class_session_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.on("dialog", lambda dialog: dialog.accept())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator("#side nav button").filter(has_text="کلاس‌ها").click()
+                        assert pg.evaluate("UI.screen") == "classes"
+                        count = pg.evaluate("(DB.classes || []).length")
+                        pg.locator('[data-gf-class="clAdd"]').click()
+                        assert pg.evaluate("DB.classes.length") == count + 1
+                        class_id = pg.evaluate("UI.clid")
+                        name = pg.locator('[data-gf-class="clSet"][data-gf-field="name"]')
+                        name.fill("QA Group Class")
+                        name.press("Tab")
+                        assert pg.evaluate("curCls().name") == "QA Group Class"
+                        pg.locator('[data-gf-class="csAdd"]').click()
+                        assert pg.evaluate("curCls().sessions.length") == 1
+                        original_id = pg.evaluate("UI.csid")
+                        title = pg.locator('[data-gf-class="csSet"][data-gf-field="title"]')
+                        title.fill("QA Group Session")
+                        title.press("Tab")
+                        duration = pg.locator('[data-gf-class="csSet"][data-gf-field="dur"]')
+                        duration.fill("45")
+                        duration.press("Tab")
+                        assert pg.evaluate("curSes().title") == "QA Group Session"
+                        assert pg.evaluate("curSes().dur") == "45"
+                        pg.locator('[data-gf-plan="add-ex"]').click()
+                        assert pg.evaluate("curSes().ex.length") >= 1
+                        assert pg.evaluate("C().plan.weeks[0][0] === curSes()")
+                        original_ex_id = pg.evaluate("curSes().ex[0].id")
+                        assert "QA Group Session" in pg.evaluate("sesText(curCls(), curSes())")
+                        pg.locator('[data-gf-back="session"]').click()
+                        assert pg.evaluate("UI.csid === null")
+                        pg.locator('[data-gf-class="csDup"]').click()
+                        assert pg.evaluate("curCls().sessions.length") == 2
+                        clone_id = pg.evaluate("curCls().sessions[1].id")
+                        assert clone_id != original_id
+                        assert pg.evaluate("curCls().sessions[1].ex[0].id") != original_ex_id
+                        pg.locator('[data-gf-class="csMv"][data-gf-dir="-1"]').last.click()
+                        assert pg.evaluate("curCls().sessions[0].id") == clone_id
+                        pg.locator('[data-gf-class="csDel"]').first.click()
+                        assert pg.evaluate("curCls().sessions.length") == 1
+                        assert pg.evaluate("curCls().sessions[0].id") == original_id
+                        pg.locator('[data-gf-class="csOpen"]').last.click()
+                        assert pg.evaluate("curSes().title") == "QA Group Session"
+                        assert pg.evaluate("curSes().ex[0].id") == original_ex_id
+                        pg.locator('[data-gf-back="session"]').click()
+                        pg.locator('[data-gf-back="class"]').click()
+                        assert pg.evaluate("UI.clid === null")
+                        pg.locator('[data-gf-class="clOpen"]').filter(has_text="QA Group Class").click()
+                        assert pg.evaluate("UI.clid") == class_id
+                        assert pg.locator('[data-gf-class][onclick], [data-gf-class][onchange], [data-gf-class][oninput]').count() == 0
+                        pg.locator('[data-gf-class="clDel"]').click()
+                        assert pg.evaluate("DB.classes.length") == count
+                        assert pg.evaluate("UI.clid === null")
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("71 group classes and sessions use explicit callbacks", class_session_callbacks)
+
+                def sports_settings_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block", accept_downloads=True)
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator("#side nav button").filter(has_text="لینک فرم").click()
+                        url = pg.locator('[data-gf-intake="form-config"][data-gf-field="url"]')
+                        url.fill(base + "/form.html")
+                        url.press("Tab")
+                        pg.locator("#side nav button").filter(has_text="رشته‌ها").click()
+                        assert pg.evaluate("UI.screen") == "sports"
+                        gym = pg.locator('[data-gf-sport="spGym"]')
+                        gym.fill("QA Sports Club")
+                        gym.press("Tab")
+                        assert pg.evaluate("spCfg().gym") == "QA Sports Club"
+                        only = pg.locator('[data-gf-sport="spOnly"]')
+                        if not only.is_checked():
+                            pg.locator('label.sw2:has([data-gf-sport="spOnly"])').click()
+                        assert pg.evaluate("spCfg().only") == 1
+                        toggle = pg.locator('[data-gf-sport="spOn"][data-gf-key="body"]')
+                        if not toggle.is_checked():
+                            pg.locator('label.sw:has([data-gf-sport="spOn"][data-gf-key="body"])').click()
+                        assert pg.evaluate("Object.hasOwn(spCfg().on,'body')")
+                        coach = pg.locator('[data-gf-sport="spf"][data-gf-key="body"][data-gf-field="coach"]')
+                        coach.fill("QA Sports Coach")
+                        coach.press("Tab")
+                        assert pg.evaluate("spCfg().on.body.coach") == "QA Sports Coach"
+                        time_field = pg.locator('[data-gf-sport="spf"][data-gf-key="body"][data-gf-field="time"]')
+                        time_field.fill("18:00")
+                        time_field.press("Tab")
+                        assert pg.evaluate("spCfg().on.body.time") == "18:00"
+                        before = pg.evaluate("spCfg().custom.length")
+                        pg.locator("#spcN").fill("QA Custom Sport")
+                        pg.locator("#spcB").select_option("body")
+                        pg.locator('[data-gf-sport="spAdd"]').click()
+                        assert pg.evaluate("spCfg().custom.length") == before + 1
+                        custom_key = pg.evaluate("spCfg().custom.at(-1).k")
+                        assert pg.evaluate("k => Object.hasOwn(SPORTS,k) && Object.hasOwn(spCfg().on,k)", custom_key)
+                        assert "#sc=" in pg.evaluate("formLink('sport.html')")
+                        with pg.expect_download(timeout=10000) as download_info:
+                            pg.locator('[data-gf-sport="spJson"]').click()
+                        download = download_info.value
+                        assert download.suggested_filename == "sports-config.json"
+                        config = json.loads(download.path().read_text(encoding="utf-8"))
+                        assert config["g"] == "QA Sports Club" and config["f"] == 1
+                        assert any(row[0] == "body" and row[1] == "QA Sports Coach" for row in config["o"])
+                        assert any(row[0] == custom_key and row[1] == "QA Custom Sport" and row[2] == "body" for row in config["x"])
+                        pg.locator('label.sw:has([data-gf-sport="spOn"][data-gf-key="body"])').click()
+                        assert pg.evaluate("!Object.hasOwn(spCfg().on,'body')")
+                        assert pg.locator('[data-gf-sport][onclick],[data-gf-sport][onchange],[data-gf-sport][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("72 sports catalog, custom sport and configuration export use explicit callbacks", sports_settings_callbacks)
+
+                def nutrition_bank_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.on("dialog", lambda dialog: dialog.accept())
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="تغذیه").click()
+                        assert pg.evaluate("UI.ctab") == "diet"
+                        assert pg.evaluate("C().diet.meals.length") == 0
+                        pg.locator('[data-gf-diet="preset-meals"]').click()
+                        assert pg.evaluate("C().diet.meals.length") == 5
+                        pg.locator('[data-gf-diet="add-meal"]').click()
+                        assert pg.evaluate("C().diet.meals.length") == 6
+                        pg.locator('[data-gf-diet="add-opt"][data-gf-i="5"]').click()
+                        assert pg.evaluate("C().diet.meals[5].opts.length") == 2
+                        pg.locator('[data-gf-diet="del-opt"][data-gf-i="5"][data-gf-j="1"]').click()
+                        assert pg.evaluate("C().diet.meals[5].opts.length") == 1
+                        pg.locator('[data-gf-diet="dsys"]').select_option("vegetarian")
+                        assert pg.evaluate("C().diet.sys") == "vegetarian"
+                        pg.locator('[data-gf-diet="mb-open"][data-gf-i="5"]').click()
+                        assert pg.evaluate("gfDietBankMeal(C()) === C().diet.meals[5]")
+                        pg.locator('[data-gf-diet="mb-sys"]').click()
+                        assert pg.evaluate("UI.mb.sysOff") is True
+                        pg.locator('[data-gf-diet="mb-type"][data-gf-value="bf"]').click()
+                        assert pg.evaluate("UI.mb.t") == "bf"
+                        query = pg.locator('[data-gf-diet="mb-set"][data-gf-field="q"]')
+                        query.fill("QA-no-matching-food")
+                        query.press("Tab")
+                        assert pg.locator('[data-gf-diet="mb-add"]').count() == 0
+                        pg.locator('[data-gf-diet="mb-clear"]').click()
+                        pg.locator('[data-gf-diet="mb-set"][data-gf-field="sort"]').select_option("p")
+                        entry = pg.locator('[data-gf-diet="mb-add"]').first
+                        bid = int(entry.get_attribute("data-gf-i"))
+                        entry.click()
+                        assert pg.evaluate("C().diet.meals[5].opts[0].bid") == bid
+                        pg.locator('[data-gf-diet="mb-close"]').click()
+                        assert pg.evaluate("UI.mb === null")
+                        pg.locator('[data-gf-diet="dsys"]').select_option("none")
+                        pg.locator('[data-gf-diet="fast-on"][data-gf-value="1"]').click()
+                        pg.locator('[data-gf-diet="fast-preset"][data-gf-value="free"]').click()
+                        assert pg.evaluate("C().diet.fast.days.every(r=>r.every(v=>v===1))")
+                        pg.locator('[data-gf-diet="fast-day"][data-gf-i="1"]').click()
+                        pg.locator('[data-gf-diet="fast-brush"][data-gf-value="1"]').click()
+                        pg.locator('[data-fh="1:12"]').click()
+                        pg.locator('[data-gf-diet="fast-range"]').click()
+                        pg.locator('[data-gf-diet="fast-copy"]').click()
+                        pg.locator('[data-gf-diet="fast-clear-day"]').click()
+                        assert pg.evaluate("C().diet.fast.days.every(r=>r.every(v=>v===1))")
+                        pg.locator('[data-gf-diet="meal-at"][data-gf-i="0"]').select_option("12")
+                        assert pg.evaluate("C().diet.meals[0].at") == 12
+                        pg.locator('[data-gf-diet="fast-on"][data-gf-value="0"]').click()
+                        assert pg.evaluate("C().diet.fast.on") is False
+                        pg.locator('[data-gf-diet="del-meal"][data-gf-i="5"]').click()
+                        assert pg.evaluate("C().diet.meals.length") == 5
+                        assert pg.locator('[data-gf-diet][onclick],[data-gf-diet][onchange],[data-gf-diet][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("73 nutrition meals, food bank and schedule designer use explicit callbacks", nutrition_bank_callbacks)
+
+                def correction_report_pdf_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.goto(base + "/coach.html", wait_until="domcontentloaded")
+                        pg.locator('[data-gf-command="new-client"]').click()
+                        name = pg.locator('input[data-p="c.name"][data-gf-bind="change"]')
+                        name.fill("QA Report Athlete")
+                        name.press("Tab")
+                        pg.locator('[data-gf-common="anomaly"][data-gf-i="0"]').click()
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="اصلاحی").click()
+                        assert pg.evaluate("UI.ctab") == "corr"
+                        pg.locator('[data-gf-report="corr-suggest"][data-gf-i="0"]').click()
+                        count = pg.evaluate("C().corr.items.length")
+                        assert count > 0
+                        pg.locator('[data-gf-report="corr-suggest"][data-gf-i="0"]').click()
+                        assert pg.evaluate("C().corr.items.length") == count
+                        pg.locator('[data-gf-report="corr-add"]').click()
+                        field = pg.locator(f'input[data-p="c.corr.items.{count}.name"]')
+                        field.fill("QA Corrective Exercise")
+                        field.press("Tab")
+                        assert pg.evaluate("C().corr.items.at(-1).name") == "QA Corrective Exercise"
+                        pg.locator('[data-gf-report="corr-add"]').click()
+                        pg.locator(f'[data-gf-report="corr-delete"][data-gf-i="{count + 1}"]').click()
+                        assert pg.evaluate("C().corr.items.length") == count + 1
+                        # Synthetic local training data: isolate report selector and PDF week behavior.
+                        pg.evaluate("""() => {
+                            const c=C(), one=newEx('st',''), two=newEx('st','');
+                            one.name='QA Strength One'; two.name='QA Strength Two';
+                            one.weight=20; two.weight=30;
+                            c.plan={id:uid(),title:'QA Weekly Plan',prog:2.5,rir:2,dl:0,days:['Day 1'],
+                                    weeks:[[{ex:[one,two]}],[{ex:[clone(one),clone(two)]}]]};
+                            c.logs={at:Date.now(),start:iso(),logs:{},weights:[],dietLog:{}};
+                            UI.aw=0;render();
+                        }""")
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="گزارش").click()
+                        selector = pg.locator('[data-gf-report="analytics-ex"]')
+                        selector.select_option(label="QA Strength Two")
+                        assert pg.evaluate("UI.aex") == "QA Strength Two"
+                        pg.locator('.studio-client-tabs [data-gf-nav]').filter(has_text="اصلاحی").click()
+                        pg.locator('[data-gf-intake="pdf-corr"]').click()
+                        assert pg.evaluate("gfPdfContextValid()")
+                        pg.locator('[data-gf-report="pdf-backdrop"] h3').click()
+                        assert pg.evaluate("UI.pdf")
+                        pg.locator('[data-gf-report="pdf-close"]').click()
+                        assert not pg.evaluate("UI.pdf")
+                        pg.locator('[data-gf-intake="pdf-corr"]').click()
+                        pg.locator('[data-gf-report="pdf-backdrop"]').dispatch_event("click")
+                        assert not pg.evaluate("UI.pdf")
+                        pg.locator('[data-gf-intake="pdf-corr"]').click()
+                        pg.locator('[data-gf-report="pdf-option"][data-gf-key="plan"]').click()
+                        pg.locator('[data-gf-report="pdf-week"]').select_option("1")
+                        assert pg.evaluate("UI.po.week") == "1"
+                        # Intercept only the OS print dialog; actual PDF HTML is generated by the app.
+                        pg.evaluate("() => { window.__gfQaPrints=0; window.print=()=>{window.__gfQaPrints++}; }")
+                        pg.locator('[data-gf-report="pdf-make"]').click()
+                        deadline = time.monotonic() + 5
+                        while time.monotonic() < deadline:
+                            if pg.evaluate("() => window.__gfQaPrints") == 1:
+                                break
+                            time.sleep(0.05)
+                        assert pg.evaluate("() => window.__gfQaPrints") == 1
+                        content = pg.locator("#printroot").text_content()
+                        assert "QA Report Athlete" in content and "QA Corrective Exercise" in content
+                        assert "QA Weekly Plan" in content
+                        assert pg.locator("#printroot .pwk").count() == 1
+                        assert not pg.evaluate("UI.pdf") and pg.evaluate("UI.pdfContext === null")
+                        pg.locator('[data-gf-intake="pdf-corr"]').click()
+                        original = pg.evaluate("C().id")
+                        # Simulate an externally triggered record transition while the modal is open.
+                        pg.evaluate("A.newClient()")
+                        assert pg.evaluate("C().id") != original
+                        assert not pg.evaluate("UI.pdf") and pg.evaluate("UI.pdfContext === null")
+                        assert pg.locator('[data-gf-report="pdf-make"]').count() == 0
+                        assert pg.evaluate("window.__gfQaPrints") == 1
+                        assert pg.locator('[data-gf-report][onclick],[data-gf-report][onchange],[data-gf-report][oninput]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("74 corrective exercises, progress selector and PDF use record-scoped callbacks", correction_report_pdf_callbacks)
+
+                def athlete_execution_energy_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        r = ctx.request.post(base + "/api/v1/auth/browser-login", headers={"Origin": base}, data={"email": "student.qa@example.test", "password": PASSWORD, "role": "student"})
+                        assert r.status == 200
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+                        pg.goto(base + "/student.html", wait_until="domcontentloaded")
+                        # Synthetic plan and athlete data in this isolated browser only.
+                        pg.evaluate("""() => {
+                            const s=S(), strength=newEx('st',''), warm=newEx('cwu',''), interval=newEx('hiit','');
+                            Object.assign(strength,{id:'qa-strength',name:'QA Strength',sets:2,rest:90,weight:'',ds:'QA movement instruction'});
+                            Object.assign(warm,{id:'qa-warm',name:'QA Warmup',sets:1});
+                            Object.assign(interval,{id:'qa-interval',name:'QA Interval',sets:2,rest:30});
+                            s.profile={name:'QA Athlete',age:30,sex:'m',weight:70,height:175,sport:'body',activity:'2',goal:'keep'};
+                            s.plan={id:uid(),title:'QA Execution',prog:2.5,rir:2,dl:0,days:['QA First Day','QA Second Day'],
+                                weeks:[[{ex:[strength,warm,interval]},{ex:[clone(strength)]}]]};
+                            s.logs={};s.trial={};s.weights=[];s.start=iso();
+                            Object.assign(UI,{screen:null,sTab:'train',w:0,d:0,find:'',fx:'',hint:'',energyRestEdit:null});
+                            render(false);
+                        }""")
+                        def action(name, eid=None, index=None):
+                            css = f'[data-gf-execution="{name}"]'
+                            if eid is not None:
+                                css += f'[data-gf-id="{eid}"]'
+                            if index is not None:
+                                css += f'[data-gf-i="{index}"]'
+                            return pg.locator(css)
+
+                        def change_field(field, value):
+                            field.fill(value)
+                            field.press("Tab")
+
+                        assert pg.locator('[data-gf-execution="duration"]').count() == 0
+                        pg.locator('[data-gf-execution="energy-enable"][value="enabled"]').click()
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.enabled") is True
+                        duration = action("duration", "qa-strength", 0)
+                        change_field(duration, "00:35")
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.recordingMethod") == "user_estimated"
+                        change_field(duration, "00:99")
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        action("rest-confirm", "qa-strength").click()
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].averageRestSeconds") == 90
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].averageRestRecordingMethod") == "athlete_confirmed_coach_prescription"
+                        change_field(action("rest-average", "qa-strength"), "01:15")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].averageRestSeconds") == 75
+                        action("rest-toggle", "qa-strength").click()
+                        assert action("rest-override", "qa-strength", 1).count() == 0
+                        change_field(action("rest-override", "qa-strength", 0), "00:25")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-strength'].restOverrides['0'].durationSeconds") == 25
+                        action("rest-toggle", "qa-strength").click()
+                        assert action("rest-override", "qa-strength", 0).count() == 0
+                        action("segment-role", "qa-warm").select_option("warmup")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-warm'].segmentRole") == "warmup"
+                        action("recovery-type", "qa-interval").select_option("active_recovery")
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.exercises['qa-interval'].recoveryType") == "active_recovery"
+                        action("hint", "qa-strength").click()
+                        assert pg.get_by_text("QA movement instruction", exact=True).is_visible()
+                        action("hint", "qa-strength").click()
+                        action("trial-open", "qa-strength").click()
+                        action("trial-close", "qa-strength").click()
+                        assert pg.locator("#tw").count() == 0
+                        action("trial-open", "qa-strength").click()
+                        pg.locator("#tw").fill("20")
+                        pg.locator("#tr").fill("10")
+                        action("trial-save", "qa-strength").click()
+                        assert pg.evaluate("S().trial['QA Strength'].w") == 20
+                        assert pg.evaluate("S().trial['QA Strength'].r") == 10
+                        action("trial-formula", "qa-strength").click()
+                        assert pg.evaluate("UI.fx") == "qa-strength"
+                        pg.locator('[data-gf-execution="energy-enable"][value="disabled"]').click()
+                        assert pg.evaluate("S().logs['0-0'].energyTracking.enabled") is False
+                        assert action("duration", "qa-strength", 0).count() == 0
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        pg.locator('[data-gf-nav]').filter(has_text="QA Second Day").click()
+                        assert pg.evaluate("UI.d") == 1
+                        pg.locator('[data-gf-execution="energy-enable"][value="enabled"]').click()
+                        # Same movement ID on another day: reject a stale command from day zero.
+                        pg.evaluate("""() => {
+                            const input=document.createElement('input');
+                            Object.assign(input.dataset,{gfExecution:'duration',gfId:'qa-strength',gfI:'0',gfSession:'0-0'});
+                            input.value='99';document.querySelector('#app').appendChild(input);
+                            input.dispatchEvent(new Event('change',{bubbles:true}));input.remove();
+                        }""")
+                        assert pg.evaluate("!S().logs['0-1'].sets['qa-strength']?.[0]?.energyTiming")
+                        change_field(action("duration", "qa-strength", 0), "00:40")
+                        assert pg.evaluate("S().logs['0-1'].sets['qa-strength'][0].energyTiming.durationSeconds") == 40
+                        assert pg.evaluate("S().logs['0-0'].sets['qa-strength'][0].energyTiming.durationSeconds") == 35
+                        assert pg.locator('[data-gf-execution][onclick],[data-gf-execution][onchange],[data-gf-execution][oninput]').count() == 0
+                        # The integrated athlete schematic is an independent generated bundle.
+                        trigger = pg.locator('[data-gf-schematic-index="0"][data-gf-schematic-session="0-1"]')
+                        trigger.click()
+                        dialog = pg.locator(".gf-athlete-schematic-dialog")
+                        assert dialog.is_visible()
+                        assert dialog.locator("iframe").count() == 0  # Unmatched QA exercise: no guessed map.
+                        dialog.locator("button").click()
+                        assert dialog.count() == 0
+                        known_name = pg.evaluate("""() => {
+                            const records=GF_ATHLETE_PREVIEW_RECORDS;
+                            const r=records.find(x=>x.name&&records.filter(y=>y.name===x.name).length===1);
+                            const ex=newEx('st','');
+                            Object.assign(ex,{id:'qa-schematic',name:r.name,m:r.m||'',s:r.s||'',weight:10,sets:1});
+                            S().plan.weeks[0][1].ex.push(ex);render(false);return r.name;
+                        }""")
+                        pg.locator('[data-gf-schematic-index="1"][data-gf-schematic-session="0-1"]').click()
+                        assert dialog.locator("iframe").get_attribute("sandbox") == "allow-scripts"
+                        preview = pg.frame_locator(".gf-athlete-schematic-dialog iframe")
+                        preview.locator("#exerciseTitle").filter(has_text=known_name).wait_for(state="visible", timeout=15000)
+                        assert preview.locator("#exerciseTitle").text_content() == known_name
+                        preview.locator("#view").select_option("front")
+                        assert preview.locator("#view").input_value() == "front"
+                        dialog.locator("button").click()
+                        assert dialog.count() == 0
+                        assert pg.locator('[data-gf-schematic-index][onclick]').count() == 0
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("75 athlete execution energy, trial weight, help and read-only schematic use scoped callbacks", athlete_execution_energy_callbacks)
+
+                def auxiliary_page_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+
+                        def visit(name):
+                            response = pg.goto(base + "/" + name + ".html", wait_until="domcontentloaded")
+                            assert response and response.status == 200 and urlsplit(pg.url).path == "/" + name + ".html", name
+                            policy = response.headers.get("content-security-policy" if strict_all else "content-security-policy-report-only", "")
+                            assert "script-src-attr 'none'" in policy, name + " candidate policy"
+                            assert not pg.evaluate("""() => [...document.querySelectorAll('*')].some(
+                                el => [...el.attributes].some(a => /^on[a-z]+$/i.test(a.name)))"""), name + " inline attribute"
+
+                        visit("index")
+                        visit("login")
+                        pg.locator("#roleCoach").wait_for(state="visible")
+                        for name in ("form", "sport"):
+                            visit(name)
+                            if pg.locator("#gfPrivacyGate").count():
+                                pg.locator("#gfPrivacyAgree").check()
+                                pg.locator("#gfPrivacyAccept").click()
+                                pg.locator("#gfPrivacyGate").wait_for(state="detached")
+                            theme = pg.locator("#studio-public-theme")
+                            previous = theme.get_attribute("aria-pressed")
+                            theme.click()
+                            assert theme.get_attribute("aria-pressed") == ("false" if previous == "true" else "true"), name + " theme"
+                            pg.locator("#bNext").wait_for(state="visible")
+                            if name == "form":
+                                pg.locator("#name").fill("QA Release Audit")
+                                assert pg.locator("#name").input_value() == "QA Release Audit"
+
+                        login = ctx.request.post(base + "/api/v1/auth/browser-login",
+                            headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert login.status == 200
+                        visit("athletes")
+                        pg.locator("#refresh").wait_for(state="visible")
+                        pg.locator("#refresh").click()
+                        visit("migration")
+                        pg.locator("#back").wait_for(state="visible")
+                        assert pg.locator("#back").get_attribute("href") == "/coach.html"
+                        pg.locator("#refresh").click()
+                        visit("privacy")
+                        pg.locator("#exportBtn").wait_for(state="visible")
+                        # Read-only check: the separate privacy tests cover consent and data controls.
+                        assert pg.locator("#withdrawBtn").count() == 1
+                        pg.wait_for_timeout(250)
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("76 public form, sport, athlete, migration and privacy pages run with scoped CSP", auxiliary_page_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -754,7 +1418,10 @@ def main() -> int:
     passed = sum(x["status"] == "PASS" for x in result_rows)
     failed = sum(x["status"] == "FAIL" for x in result_rows)
     blocked = sum(x["status"] == "BLOCKED" for x in result_rows)
-    overall_status = "PASS" if failed == 0 and blocked == 0 else ("INCOMPLETE" if failed == 0 and blocked > 0 else "FAIL")
+    missing_enforced = sorted(enforced_expected - enforced_pages)
+    csp_gate_failed = bool(csp_violations or csp_enforced_violations or missing_enforced or enforcement_errors)
+    overall_status = ("FAIL" if failed or csp_gate_failed or len(result_rows) != 76 else
+                      "INCOMPLETE" if blocked else "PASS")
     report = {
         "product": "GrowFit QA Engine",
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -767,6 +1434,15 @@ def main() -> int:
         "viewport_sweep": viewport_rows,
         "browser_page_errors": page_errors,
         "browser_console_errors": console_errors,
+        "csp_report_only_violations": csp_violations,
+        "csp_delivery_windows": csp_scenario_windows,
+        "csp_outside_scenario_windows": len(csp_violations)-sum(x["report_only_received"] for x in csp_scenario_windows),
+        "csp_enforced_violations": csp_enforced_violations,
+        "csp_expected_enforced_pages": sorted(enforced_expected),
+        "csp_enforced_pages": sorted(enforced_pages),
+        "csp_missing_enforced_pages": missing_enforced,
+        "csp_enforcement_errors": enforcement_errors,
+        "csp_release_gate": "FAIL" if csp_gate_failed else "PASS",
         "failed_requests": request_failures,
         "cancelled_requests": request_cancellations,
     }
@@ -792,16 +1468,39 @@ def main() -> int:
     for trace in trace_paths:
         artifact_links.append(f"<li>فایل Trace: <a href='{html.escape(trace)}'>{html.escape(trace)}</a></li>")
     artifacts_html = "".join(artifact_links) or "<li>در این اجرا فایل خطا/Trace ثبت نشده است.</li>"
-    page_html = f"""<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>گزارش GrowFit QA</title><style>body{{font:14px/1.8 Tahoma,Arial;background:#101510;color:#edf3e8;margin:0;padding:24px}}main{{max-width:1100px;margin:auto}}h1,h2{{color:#d4fc79}}.summary{{display:flex;gap:12px;flex-wrap:wrap}}.box{{background:#1c261d;padding:14px 20px;border-radius:14px}}table{{width:100%;border-collapse:collapse;background:#182019;margin:16px 0}}td,th{{padding:9px;border-bottom:1px solid #39463a;text-align:right;vertical-align:top}}.pass{{color:#a9e67c;font-weight:bold}}.fail{{color:#ff9d91;font-weight:bold}}.blocked{{color:#ffd479;font-weight:bold}}pre{{white-space:pre-wrap;max-width:560px;overflow-wrap:anywhere;margin:0}}small{{color:#aebaaa}}a{{color:#c5ee83}}</style><main><h1>گزارش خودکار GrowFit QA</h1><small>{html.escape(report['created_at'])} · دیتابیس آزمایشی موقت · Chromium {html.escape(browser_version)}</small><div class='summary'><div class='box'>کل سناریوها: <b>{len(result_rows)}</b></div><div class='box pass'>موفق: <b>{passed}</b></div><div class='box fail'>ناموفق: <b>{failed}</b></div><div class='box blocked'>مسدود محیط اجرا: <b>{blocked}</b></div></div><h2>سناریوها</h2><table><thead><tr><th>سناریو</th><th>نتیجه</th><th>زمان</th><th>جزئیات</th></tr></thead><tbody>{rows}</tbody></table><h2>بررسی اندازه نمایشگر</h2><table><thead><tr><th>صفحه</th><th>عرض</th><th>عرض سند</th><th>عرض بدنه</th><th>نتیجه</th></tr></thead><tbody>{view_rows}</tbody></table><h2>فایل‌های بررسی خطا</h2><ul>{artifacts_html}</ul><h2>خطاهای واقعی مرورگر و شبکه</h2><pre>{html.escape(chr(10).join(page_errors + console_errors + request_failures) or 'موردی ثبت نشد')}</pre><h2>درخواست‌های لغوشده هنگام جابه‌جایی صفحه</h2><pre>{html.escape(chr(10).join(request_cancellations) or 'موردی ثبت نشد')}</pre></main></html>"""
+    page_html = f"""<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>گزارش GrowFit QA</title><style>body{{font:14px/1.8 Tahoma,Arial;background:#101510;color:#edf3e8;margin:0;padding:24px}}main{{max-width:1100px;margin:auto}}h1,h2{{color:#d4fc79}}.summary{{display:flex;gap:12px;flex-wrap:wrap}}.box{{background:#1c261d;padding:14px 20px;border-radius:14px}}table{{width:100%;border-collapse:collapse;background:#182019;margin:16px 0}}td,th{{padding:9px;border-bottom:1px solid #39463a;text-align:right;vertical-align:top}}.pass{{color:#a9e67c;font-weight:bold}}.fail{{color:#ff9d91;font-weight:bold}}.blocked{{color:#ffd479;font-weight:bold}}pre{{white-space:pre-wrap;max-width:560px;overflow-wrap:anywhere;margin:0}}small{{color:#aebaaa}}a{{color:#c5ee83}}</style><main><h1>گزارش خودکار GrowFit QA</h1><small>{html.escape(report['created_at'])} · دیتابیس آزمایشی موقت · Chromium {html.escape(browser_version)}</small><div class='summary'><div class='box'>کل سناریوها: <b>{len(result_rows)}</b></div><div class='box pass'>موفق: <b>{passed}</b></div><div class='box fail'>ناموفق: <b>{failed}</b></div><div class='box blocked'>مسدود محیط اجرا: <b>{blocked}</b></div></div><h2>سناریوها</h2><table><thead><tr><th>سناریو</th><th>نتیجه</th><th>زمان</th><th>جزئیات</th></tr></thead><tbody>{rows}</tbody></table><h2>بررسی اندازه نمایشگر</h2><table><thead><tr><th>صفحه</th><th>عرض</th><th>عرض سند</th><th>عرض بدنه</th><th>نتیجه</th></tr></thead><tbody>{view_rows}</tbody></table><h2>فایل‌های بررسی خطا</h2><ul>{artifacts_html}</ul><h2>نقض‌های CSP در حالت Report-Only</h2><pre>{html.escape(chr(10).join(csp_violations) or 'موردی ثبت نشد')}</pre><h2>خطاهای واقعی مرورگر و شبکه</h2><pre>{html.escape(chr(10).join(page_errors + console_errors + request_failures + csp_enforced_violations) or 'موردی ثبت نشد')}</pre><h2>درخواست‌های لغوشده هنگام جابه‌جایی صفحه</h2><pre>{html.escape(chr(10).join(request_cancellations) or 'موردی ثبت نشد')}</pre></main></html>"""
     html_path.write_text(page_html, encoding="utf-8")
     latest_html.write_text(page_html, encoding="utf-8")
 
     print("\n===== GROWFIT QA SUMMARY =====")
     print(f"Total: {len(result_rows)} | PASS: {passed} | FAIL: {failed} | BLOCKED: {blocked}")
+    csp_counts: dict[str, int] = {}
+    for violation in csp_violations:
+        normalized = violation
+        csp_counts[normalized] = csp_counts.get(normalized, 0) + 1
+    print(f"CSP Report-Only violations: {len(csp_violations)}")
+    print("CSP test mode:", "ALL NON-ADMIN PAGES ENFORCED (isolated)" if strict_all else "DASHBOARDS ENFORCED (isolated)" if strict_dash else "REPORT-ONLY")
+    print("CSP enforced page coverage:", f"{len(enforced_pages)}/{len(enforced_expected)}" if enforced_expected else "not requested")
+    if enforced_expected:
+        print("CSP pages enforced:", ", ".join(sorted(enforced_pages)))
+    if missing_enforced:
+        print("CSP missing enforced pages:", ", ".join(missing_enforced))
+    for error in enforcement_errors:
+        print("CSP header error:", error)
+    print("CSP release gate:", report["csp_release_gate"])
+    print(f"CSP Enforced violations: {len(csp_enforced_violations)}")
+    print("CSP Report-Only unique messages:")
+    for message, count in sorted(csp_counts.items(), key=lambda item: (-item[1], item[0]))[:80]:
+        print(f"  [{count}] {message}")
+    print("CSP report-only received by scenario (delivery window, not exact attribution):")
+    for row in csp_scenario_windows:
+        if row["report_only_received"]:
+            print(f"  [{row['report_only_received']}] {row['scenario']}")
+    print(f"Outside scenario windows: {report['csp_outside_scenario_windows']}")
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) >= 30 else 1
+    return 0 if overall_status == "PASS" else 1
 
 
 if __name__ == "__main__":

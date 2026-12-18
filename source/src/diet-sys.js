@@ -38,7 +38,7 @@ function sysBar(o){
  let d=null;try{d=C()&&C().diet}catch(e){}
  const k=d&&d.sys;if(!k||k==='none')return '';
  const s=DSYSK[k];
- return `<div class="rowb" style="margin:6px 0"><span class="chip or">سیستم: ${esc(s.n)}</span><button class="btn sm" style="margin:0" onclick="A.mbSys()">${o.sysOff?'روشن کردن فیلتر سیستم':'خاموش کردن فیلتر سیستم'}</button></div>`;
+ return `<div class="rowb" style="margin:6px 0"><span class="chip or">سیستم: ${esc(s.n)}</span><button class="btn sm" style="margin:0" data-gf-diet="mb-sys">${o.sysOff?'روشن کردن فیلتر سیستم':'خاموش کردن فیلتر سیستم'}</button></div>`;
 }
 A.mbSys=()=>{UI.mb.sysOff=!UI.mb.sysOff;UI.mb.n=30;render()};
 function sysAudit(c){
@@ -52,7 +52,7 @@ function sysAudit(c){
 function dietSysCard(c){
  normDietObj(c.diet);
  const d=c.diet,k=d.sys||'none',s=DSYSK[k],m=metrics(c),t=dietTotals(d);
- let h=`<div class="card"><h3>سیستم رژیمی</h3><select onchange="A.dsys(this.value)">${DSYS.map(x=>`<option value="${x.k}"${x.k===k?' selected':''}>${esc(x.n)}</option>`).join('')}</select><p class="mut sm" style="margin-top:8px">${esc(s.d)}</p>`;
+ let h=`<div class="card"><h3>سیستم رژیمی</h3><select data-gf-diet="dsys">${DSYS.map(x=>`<option value="${x.k}"${x.k===k?' selected':''}>${esc(x.n)}</option>`).join('')}</select><p class="mut sm" style="margin-top:8px">${esc(s.d)}</p>`;
  if(s.m){
   const kc=m?m.kcal:0;
   h+=`<div class="wrap" style="margin-top:6px"><span class="chip">کربو ${fa(s.m[0])}٪${kc?' ≈ '+fa(Math.round(kc*s.m[0]/400))+' g':''}</span><span class="chip">پروتئین ${fa(s.m[1])}٪${kc?' ≈ '+fa(Math.round(kc*s.m[1]/400))+' g':''}</span><span class="chip">چربی ${fa(s.m[2])}٪${kc?' ≈ '+fa(Math.round(kc*s.m[2]/900))+' g':''}</span></div>`;
@@ -71,13 +71,13 @@ function dietSysCard(c){
  }
  return h+'</div>';
 }
-A.dsys=k=>{const c=C();if(!DSYSK[k])return;c.diet.sys=k;save();render()};
+A.dsys=k=>{const c=C();if(!Object.hasOwn(DSYSK,k))return;c.diet.sys=k;save();render()};
 
 /* ---------- normalising what travels in the plan file ---------- */
 var DSYS_READY=false; /* normDietObj() is also called early during load, before this module's consts exist */
 function normDietX(d){
  if(!DSYS_READY||!d||typeof d!=='object')return;
- if(!DSYSK[d.sys])d.sys='none';
+ if(!Object.hasOwn(DSYSK,d.sys))d.sys='none';
  const f=d.fast;
  if(f&&typeof f==='object'){
   const ok=Array.isArray(f.days)&&f.days.length===7&&f.days.every(r=>Array.isArray(r)&&r.length===24);
@@ -132,26 +132,26 @@ function fastBoxHTML(c){
  const hrs=(id,val)=>`<select id="${id}">${Array.from({length:24},(_,h)=>`<option value="${h}"${h===val?' selected':''}>${FHH(h)}</option>`).join('')}</select>`;
  const warn=fastWarn(f,c.diet.meals);
  const ratio=st.uniform?`<span class="chip or">${fa(Math.round(st.avgFast))} ساعت روزه : ${fa(Math.round(st.avgEat+st.avgLow))} ساعت غذا</span>`:'<span class="chip or">برنامهٔ هفتگی متغیر</span>';
- return `<div class="wrap" style="margin-bottom:8px">${FPRE.map(p=>`<button class="tb ${f.proto===p.k?'on':''}" onclick="A.fpre('${p.k}')">${p.n}</button>`).join('')}${f.proto==='custom'?'<button class="tb on">سفارشی</button>':''}</div>
+ return `<div class="wrap" style="margin-bottom:8px">${FPRE.map(p=>`<button class="tb ${f.proto===p.k?'on':''}" data-gf-diet="fast-preset" data-gf-value="${esc(p.k)}">${p.n}</button>`).join('')}${f.proto==='custom'?'<button class="tb on">سفارشی</button>':''}</div>
  <div class="wrap" style="margin-bottom:10px">${ratio}<span class="chip">میانگین روزه: ${fa(st.avgFast.toFixed(1))} ساعت در روز</span><span class="chip">طولانی‌ترین روزه: ${fa(st.longest)} ساعت</span></div>
  ${warn.map(x=>`<p style="color:var(--amb);font-size:14px;margin:4px 0">⚠ ${esc(x)}</p>`).join('')}
  <h3 style="font-size:15px;margin:12px 0 6px">نمای هفته (روی هر روز بزن)</h3>
- ${f.days.map((r,i)=>`<div class="fwk ${i===dy?'on':''}" onclick="A.fday(${i})"><span>${FDAY[i]}</span>${strip(r)}</div>`).join('')}
+ ${f.days.map((r,i)=>`<div class="fwk ${i===dy?'on':''}" data-gf-diet="fast-day" data-gf-i="${i}"><span>${FDAY[i]}</span>${strip(r)}</div>`).join('')}
  <h3 style="font-size:15px;margin:14px 0 6px">ویرایش ${FDAY[dy]}</h3>
- <div class="wrap" style="margin-bottom:8px">${FST.map(([k,l,d])=>`<button class="tb fb${k} ${B.brush===k?'on':''}" onclick="A.fbrush('${k}')" title="${d}">${l}</button>`).join('')}</div>
+ <div class="wrap" style="margin-bottom:8px">${FST.map(([k,l,d])=>`<button class="tb fb${k} ${B.brush===k?'on':''}" data-gf-diet="fast-brush" data-gf-value="${esc(k)}" title="${d}">${l}</button>`).join('')}</div>
  <p class="mut sm" style="margin-bottom:8px">روی ساعت‌ها بزن یا انگشتت را روی چند ساعت بکش تا با قلم انتخابی رنگ شود.</p>
  <div class="fgrid">${row.map((v,h)=>`<div class="fh fh${v}" data-fh="${dy}:${h}">${fa(h)}</div>`).join('')}</div>
- <div class="g3" style="margin-top:12px;align-items:end"><div><label>از ساعت</label>${hrs('frA',12)}</div><div><label>تا ساعت</label>${hrs('frB',20)}</div><button class="btn sm" style="margin:0 0 4px" onclick="A.frange()">اعمال با قلم</button></div>
- <div class="g2" style="margin-top:10px"><button class="btn sm" style="width:100%;margin:0" onclick="A.fcopyAll()">کپی این روز به همهٔ روزها</button><button class="btn sm" style="width:100%;margin:0" onclick="A.fclearDay()">این روز: همه غذا</button></div>
+ <div class="g3" style="margin-top:12px;align-items:end"><div><label>از ساعت</label>${hrs('frA',12)}</div><div><label>تا ساعت</label>${hrs('frB',20)}</div><button class="btn sm" style="margin:0 0 4px" data-gf-diet="fast-range">اعمال با قلم</button></div>
+ <div class="g2" style="margin-top:10px"><button class="btn sm" style="width:100%;margin:0" data-gf-diet="fast-copy">کپی این روز به همهٔ روزها</button><button class="btn sm" style="width:100%;margin:0" data-gf-diet="fast-clear-day">این روز: همه غذا</button></div>
  <div style="margin-top:10px">${FST.map(([k,l])=>`<span class="chip" style="margin-inline-end:6px"><i class="fdot s${k}"></i> ${l}</span>`).join('')}</div>
  <h3 style="font-size:15px;margin:14px 0 6px">ساعت وعده‌ها</h3>
- ${c.diet.meals.length?c.diet.meals.map((m,i)=>`<div class="kv"><span>${esc(m.name||'وعده')}</span><b><select style="width:auto" onchange="A.mealAt(${i},this.value)"><option value="">بدون ساعت</option>${Array.from({length:24},(_,h)=>`<option value="${h}"${m.at===h?' selected':''}>${FHH(h)}</option>`).join('')}</select></b></div>`).join(''):'<p class="mut sm">اول در همین تب وعده‌ها را اضافه کن تا برایشان ساعت بگذاری.</p>'}
- <div class="f" style="margin-top:10px"><label>توضیح برای شاگرد (مثلاً چه نوشیدنی‌هایی در روزه مجاز است)</label><textarea rows="3" onchange="A.fnote(this.value)">${esc(f.note||'')}</textarea></div>`;
+ ${c.diet.meals.length?c.diet.meals.map((m,i)=>`<div class="kv"><span>${esc(m.name||'وعده')}</span><b><select style="width:auto" data-gf-diet="meal-at" data-gf-i="${i}"><option value="">بدون ساعت</option>${Array.from({length:24},(_,h)=>`<option value="${h}"${m.at===h?' selected':''}>${FHH(h)}</option>`).join('')}</select></b></div>`).join(''):'<p class="mut sm">اول در همین تب وعده‌ها را اضافه کن تا برایشان ساعت بگذاری.</p>'}
+ <div class="f" style="margin-top:10px"><label>توضیح برای شاگرد (مثلاً چه نوشیدنی‌هایی در روزه مجاز است)</label><textarea rows="3" data-gf-diet="fast-note">${esc(f.note||'')}</textarea></div>`;
 }
 function fastCard(c){
  const f=c.diet.fast;
- if(!f||!f.on)return `<div class="card"><div class="rowb"><div><h3 style="margin:0">فستینگ (روزه‌داری متناوب)</h3><p class="mut sm" style="margin-top:4px">طراحی دستی ساعت روزه و غذا با کلیک</p></div><button class="btn pri sm" style="margin:0" onclick="A.fon(1)">فعال‌سازی</button></div></div>`;
- return `<div class="card"><div class="rowb"><h3 style="margin:0">فستینگ (روزه‌داری متناوب)</h3><button class="btn danger sm" style="margin:0" onclick="A.fon(0)">غیرفعال</button></div>
+ if(!f||!f.on)return `<div class="card"><div class="rowb"><div><h3 style="margin:0">فستینگ (روزه‌داری متناوب)</h3><p class="mut sm" style="margin-top:4px">طراحی دستی ساعت روزه و غذا با کلیک</p></div><button class="btn pri sm" style="margin:0" data-gf-diet="fast-on" data-gf-value="1">فعال‌سازی</button></div></div>`;
+ return `<div class="card"><div class="rowb"><h3 style="margin:0">فستینگ (روزه‌داری متناوب)</h3><button class="btn danger sm" style="margin:0" data-gf-diet="fast-on" data-gf-value="0">غیرفعال</button></div>
  <p class="mut sm" style="margin:6px 0 8px">⚠ برای دیابت دارویی، بارداری و شیردهی، زیر ۱۸ سال، سابقهٔ اختلال خوردن یا بیماری زمینه‌ای فقط با نظر پزشک.</p><div id="fastBox">${fastBoxHTML(c)}</div></div>`;
 }
 function fastRefresh(){const c=C(),e=$('#fastBox');if(c&&c.diet.fast&&e)e.innerHTML=fastBoxHTML(c)}
@@ -169,17 +169,29 @@ A.fclearDay=()=>{const c=C(),f=c.diet.fast;f.days[UI.fb.day]=Array(24).fill(1);f
 A.mealAt=(i,v)=>{const c=C(),m=c.diet.meals[i];if(!m)return;const n=parseInt(v,10);m.at=isNaN(n)?'':n;save();fastRefresh()};
 A.fnote=v=>{const c=C();c.diet.fast.note=itStr(v,400);save()};
 /* drag-paint on the hour grid */
-let fPaint=false;
+let fPaint=null;
 function fPaintCell(t){
- const c=(typeof C==='function')&&C();if(!c||!c.diet||!c.diet.fast||!UI.fb)return;
- const p=String(t.getAttribute('data-fh')).split(':'),d=+p[0],h=+p[1],v=parseInt(UI.fb.brush,10);
- if(!(d>=0&&d<7&&h>=0&&h<24))return;
- if(c.diet.fast.days[d][h]===v)return;
- c.diet.fast.days[d][h]=v;c.diet.fast.proto='custom';t.className='fh fh'+v;
+ const c=gfDietCoach(),f=gfDietFast(c),B=UI.fb;
+ if(UI.mb||!f||!B||!t?.closest?.('#fastBox')||!['0','1','2'].includes(B.brush))return false;
+ const p=/^([0-6]):(0|[1-9]|1[0-9]|2[0-3])$/.exec(t.getAttribute('data-fh')||'');
+ if(!p||Number(p[1])!==B.day)return false;
+ const d=Number(p[1]),h=Number(p[2]),v=Number(B.brush);
+ if(f.days[d][h]!==v){f.days[d][h]=v;f.proto='custom';t.className='fh fh'+v}
+ return true;
 }
-document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-fh]');if(!t)return;fPaint=true;fPaintCell(t)},true);
-document.addEventListener('pointermove',e=>{if(!fPaint)return;const t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest&&t.closest('[data-fh]');if(c)fPaintCell(c)},true);
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{if(fPaint){fPaint=false;save();fastRefresh()}},true));
+document.addEventListener('pointerdown',e=>{
+ const t=e.target?.closest?.('[data-fh]'),c=gfDietCoach(),f=gfDietFast(c);
+ if(!t||!f||!fPaintCell(t))return;
+ fPaint={owner:c,fast:f,pointer:e.pointerId};
+},true);
+document.addEventListener('pointermove',e=>{
+ if(!fPaint||fPaint.pointer!==e.pointerId||fPaint.owner!==gfDietCoach()||fPaint.fast!==gfDietFast(fPaint.owner))return;
+ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-fh]');if(t)fPaintCell(t);
+},true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,e=>{
+ if(!fPaint||fPaint.pointer!==e.pointerId)return;
+ const p=fPaint;fPaint=null;save();if(p.owner===gfDietCoach()&&p.fast===gfDietFast(p.owner))fastRefresh();
+},true));
 
 /* ---------- student side ---------- */
 function dietStudentTop(){
@@ -212,4 +224,92 @@ function pdfDietExtra(d){
  }
  return h;
 }
+
+// Explicit nutrition commands. Data attributes are not executable code.
+const gfDietRoots=new WeakSet();
+const gfDietIndex=(raw,length)=>typeof raw==='string'&&/^(0|[1-9][0-9]*)$/.test(raw)&&Number.isSafeInteger(Number(raw))&&Number(raw)<length?Number(raw):-1;
+function gfDietCoach(){
+ if(DB.role!=='coach'||UI.screen||UI.ctab!=='diet')return null;
+ const c=C();return c&&c.diet&&Array.isArray(c.diet.meals)?c:null;
+}
+function gfDietBankMeal(c){
+ const b=UI.mb;if(!c||!b||b.owner!==c||!Number.isSafeInteger(b.slot)||b.slot<0)return null;
+ const m=c.diet.meals[b.slot];return m&&m===b.meal&&Array.isArray(m.opts)?m:null;
+}
+function gfDietFast(c){
+ const f=c?.diet?.fast;return f?.on===true&&Array.isArray(f.days)&&f.days.length===7&&f.days.every(r=>Array.isArray(r)&&r.length===24)?f:null;
+}
+function gfInstallDietBindings(root){
+ if(!root||gfDietRoots.has(root))return;
+ gfDietRoots.add(root);
+ function dispatch(event){
+  const el=event.target?.closest?.('[data-gf-diet]');
+  if(!el||!root.contains(el)||el.disabled||UI.screen)return;
+  const a=el.dataset.gfDiet,field=el.dataset.gfField,v=el.value,val=el.dataset.gfValue;
+  if(DB.role==='student'){
+   if(event.type!=='click'||UI.sTab!=='diet'||!['energy-apply','energy-remove'].includes(a))return;
+   const s=S(),date=el.dataset.gfDate,key=el.dataset.gfKey;
+   if(!s||date!==UI.date||!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!/^\d+-\d+$/.test(key||'')||!Object.hasOwn(s.logs||{},key))return;
+   const row=nutritionEnergySessions(s,date).find(x=>x.key===key);
+   if(!row)return;
+   if(a==='energy-apply'&&row.eligible)A.nutritionApplyExerciseEnergy(date,key);
+   if(a==='energy-remove'&&Object.hasOwn(s.dietLog?.[date]?.exerciseEnergyAdjustments||{},key))A.nutritionRemoveExerciseEnergy(date,key);
+   return;
+  }
+  const c=gfDietCoach();if(!c)return;
+  const meals=c.diet.meals,i=gfDietIndex(el.dataset.gfI,meals.length),m=meals[i],f=gfDietFast(c);
+  const b=UI.mb,bank=gfDietBankMeal(c);
+  if(a.startsWith('mb-')){
+   if(a==='mb-open'){if(event.type==='click'&&m&&Array.isArray(m.opts)&&!b)A.mbOpen(i);return}
+   if(!bank)return;
+   if(event.type==='change'&&a==='mb-set'&&typeof v==='string'){
+    if(['q','kmin','kmax','pmin','cmax','fmax'].includes(field)||(field==='sort'&&['k','kd','p'].includes(v)))A.mbSet(field,v);
+    return;
+   }
+   if(event.type!=='click')return;
+   switch(a){
+    case 'mb-close': A.mbClose();break;
+    case 'mb-backdrop': if(event.target===el)A.mbClose();break;
+    case 'mb-type': if(MT.some(([k])=>k===val))A.mbType(val);break;
+    case 'mb-auto': A.mbAuto();break;
+    case 'mb-clear': A.mbClear();break;
+    case 'mb-sys': if(c.diet.sys!=='none'&&Object.hasOwn(DSYSK,c.diet.sys))A.mbSys();break;
+    case 'mb-more': if(mbFilter(b).length>b.n)A.mbMore();break;
+    case 'mb-add': {
+     const n=gfDietIndex(el.dataset.gfI,mealBank().length);
+     if(n>=0&&mbFilter(b).slice(0,b.n).some(x=>x.i===n))A.mbAdd(n);break;
+    }
+   }
+   return;
+  }
+  if(b)return;
+  if(event.type==='change'){
+   if(a==='dsys'&&typeof v==='string'&&Object.hasOwn(DSYSK,v))A.dsys(v);
+   if(a==='meal-at'&&f&&m&&(v===''||gfDietIndex(v,24)>=0))A.mealAt(i,v);
+   if(a==='fast-note'&&f&&typeof v==='string')A.fnote(v);
+   return;
+  }
+  if(event.type!=='click')return;
+  switch(a){
+   case 'add-meal': A.addMeal();return;
+   case 'preset-meals': if(!meals.length)A.presetMeals();return;
+   case 'add-opt': if(m&&Array.isArray(m.opts))A.addOpt(i);return;
+   case 'del-meal': if(m)A.delMeal(i);return;
+   case 'del-opt': if(m&&Array.isArray(m.opts)&&m.opts.length>1){const j=gfDietIndex(el.dataset.gfJ,m.opts.length);if(j>=0)A.delOpt(i,j)}return;
+   case 'fast-on': if(val==='1'&&!f)A.fon(1);else if(val==='0'&&f)A.fon(0);return;
+  }
+  if(!f)return;
+  const B=UI.fb,dayOk=Number.isInteger(B?.day)&&B.day>=0&&B.day<7,brushOk=['0','1','2'].includes(B?.brush);
+  switch(a){
+   case 'fast-preset': if(FPRE.some(p=>p.k===val))A.fpre(val);break;
+   case 'fast-day': {const n=gfDietIndex(el.dataset.gfI,7);if(n>=0)A.fday(n);break}
+   case 'fast-brush': if(FST.some(x=>x[0]===val))A.fbrush(val);break;
+   case 'fast-range': if(dayOk&&brushOk&&gfDietIndex(($('#frA')||{}).value,24)>=0&&gfDietIndex(($('#frB')||{}).value,24)>=0)A.frange();break;
+   case 'fast-copy': if(dayOk)A.fcopyAll();break;
+   case 'fast-clear-day': if(dayOk)A.fclearDay();break;
+  }
+ }
+ for(const type of ['click','change'])root.addEventListener(type,dispatch);
+}
+
 DSYS_READY=true;

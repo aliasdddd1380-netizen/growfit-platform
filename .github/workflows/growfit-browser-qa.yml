@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   regression:
-    name: Build + engine + backend + Chromium (66 scenarios)
+    name: Build + engine + backend + Chromium (76 scenarios)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -64,6 +64,10 @@ jobs:
         run: |
           cd source
           python build.py
+      - name: Built distribution CSP release gate
+        run: |
+          python tests/test_csp_dist_audit.py
+          python tools/audit_csp_dist.py --dist source/dist
 
       - name: Python compile check
         run: python -m compileall -q backend tools tests run_local.py source/build.py
@@ -76,6 +80,7 @@ jobs:
           node tests/domain-smoke.js
           node tests/integrated-qa-72.js
           node tests/timer-bridge-runtime.js
+          node tests/security-shell-actions.js
 
       - name: Schematic and exercise workspace regression
         shell: bash
@@ -90,11 +95,19 @@ jobs:
       - name: Backend regression suite
         run: python -m pytest -q backend/tests
 
-      - name: Full Chromium browser QA (66 scenarios)
+      - name: Full Chromium browser QA (76 scenarios)
         env:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8
         run: python tests/qa_engine/run.py
+      - name: Isolated enforced all-page CSP QA (76 scenarios)
+        env:
+          GROWFIT_QA_ENFORCE_ALL_PAGES: '1'
+          GROWFIT_QA_REPORTS: qa-reports/strict-csp
+        run: python tests/qa_engine/run.py
+
+      - name: Admin console native enforced CSP smoke
+        run: python tests/admin-browser-smoke.py
 
       - name: Upload browser QA reports and traces
         if: always()
@@ -103,6 +116,8 @@ jobs:
           name: growfit-staging-qa-${{ github.run_number }}
           path: |
             qa-reports/latest.html
+            qa-reports/strict-csp/latest.json
+            qa-reports/strict-csp/latest.html
             qa-reports/latest.json
             qa-reports/report-*.html
             qa-reports/report-*.json

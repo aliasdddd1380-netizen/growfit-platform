@@ -32,9 +32,12 @@ ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = os.environ.get(
     "GROWFIT_BACKUP_REPOSITORY", "aliasdddd1380-netizen/growfit-platform"
 )
-BACKUP_BRANCH = os.environ.get("GROWFIT_BACKUP_BRANCH", "backup/automatic")
+BACKUP_BRANCH = os.environ.get("GROWFIT_BACKUP_BRANCH", "backup/staging-automatic" if os.environ.get("GROWFIT_ENV") == "staging" else "backup/automatic")
 FORMAT = "growfit-full-backup-v1"
 MAX_ENCRYPTED_BYTES = 90 * 1024 * 1024
+MAX_ARCHIVE_MEMBERS = 50_000
+MAX_ARCHIVE_MEMBER_BYTES = 128 * 1024 * 1024
+MAX_ARCHIVE_TOTAL_BYTES = 512 * 1024 * 1024
 DEFAULT_RETENTION = 7
 # Previously authorized owner environment; other Codespaces require explicit handover.
 PRIMARY_CODESPACE = os.environ.get("GROWFIT_PRIMARY_CODESPACE", "effective-space-parakeet-wvr4rv9gwq4pf9px5")
@@ -69,17 +72,36 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def validate_backup_scope() -> None:
+    """Keep Staging backups cryptographically and logically separate from Development."""
+    staging = os.environ.get("GROWFIT_ENV") == "staging"
+    db = database_path()
+    if staging:
+        if BACKUP_BRANCH != "backup/staging-automatic":
+            raise BackupError("Staging backup refused: only backup/staging-automatic is permitted.")
+        if db == ROOT or db.is_relative_to(ROOT) or not any(
+            part.lower().startswith(".growfit-staging") or part.lower() == "staging"
+            for part in db.parts
+        ):
+            raise BackupError("Staging backup refused: GROWFIT_DB_PATH is not an isolated Staging database.")
+    elif BACKUP_BRANCH == "backup/staging-automatic":
+        raise BackupError("Development backup refused: the Staging backup branch cannot be used here.")
+
+
 def get_key() -> Fernet:
-    value = os.environ.get("GROWFIT_BACKUP_KEY", "").strip()
+    staging = os.environ.get("GROWFIT_ENV") == "staging"
+    variable = "GROWFIT_STAGING_BACKUP_KEY" if staging else "GROWFIT_BACKUP_KEY"
+    value = os.environ.get(variable, "").strip()
     if not value:
         raise BackupError(
-            "GROWFIT_BACKUP_KEY is missing. Add it as a GitHub Codespaces secret; "
+            variable + " is missing. Configure it as a Codespaces secret; "
             "never commit or paste the key into the repository."
         )
+    validate_backup_scope()
     try:
         return Fernet(value.encode("ascii"))
     except (ValueError, UnicodeEncodeError) as exc:
-        raise BackupError("GROWFIT_BACKUP_KEY is not a valid Fernet key.") from exc
+        raise BackupError(variable + " is not a valid Fernet key.") from exc
 
 
 def run_git(args: list[str], cwd: Path = ROOT, *, binary: bool = False):
@@ -119,6 +141,7 @@ def database_path() -> Path:
 
 
 def writer_identity() -> dict:
+    validate_backup_scope()
     name = os.environ.get("CODESPACE_NAME", "").strip()
     if not name:
         raise BackupError("CODESPACE_NAME is required to authorize an automatic backup writer.")
@@ -345,6 +368,7 @@ def build_encrypted_archive(reason: str, db_path: Path, key: Fernet):
 
 
 def remote_url() -> str:
+    validate_backup_scope()
     return run_git(["remote", "get-url", "origin"])
 
 
@@ -550,6 +574,8 @@ def fetch_latest():
             raise BackupError("Remote backup manifest contains no snapshots.")
         latest = entries[0]
         data = git_bytes(["show", "FETCH_HEAD:" + latest["file"]], bare)
+        if len(data) > MAX_ENCRYPTED_BYTES:
+            raise BackupError("Encrypted backup exceeds the permitted download size.")
         if hashlib.sha256(data).hexdigest() != latest["sha256"]:
             raise BackupError("Encrypted backup checksum mismatch.")
         return manifest, latest, data
@@ -562,38 +588,162 @@ def decrypt_archive(data: bytes) -> bytes:
         raise BackupError("Backup decryption failed. Check GROWFIT_BACKUP_KEY; do not generate a new key.") from exc
 
 
+def _validate_archive_member(
+    member: tarfile.TarInfo, seen: set[str], total_bytes: int, member_count: int
+) -> int:
+    """Validate one TAR header and return the updated aggregate file size."""
+    if member_count > MAX_ARCHIVE_MEMBERS:
+        raise BackupError("Archive contains too many members.")
+
+    raw_name = member.name
+    # Tar directory names may end in one slash; normalize that conventional form.
+    normalized_name = raw_name[:-1] if member.isdir() and raw_name.endswith("/") else raw_name
+    if (not normalized_name or "\\" in normalized_name or "\x00" in normalized_name
+            or normalized_name.startswith("/")
+            or any(part in ("", ".", "..") for part in normalized_name.split("/"))):
+        raise BackupError("Archive contains an unsafe path.")
+    path = PurePosixPath(normalized_name)
+    if path.is_absolute() or ".." in path.parts or (path.parts and ":" in path.parts[0]):
+        raise BackupError("Archive contains an unsafe path.")
+
+    normalized = path.as_posix()
+    if normalized in seen:
+        raise BackupError("Archive contains duplicate paths.")
+    seen.add(normalized)
+
+    if not (member.isfile() or member.isdir()):
+        raise BackupError("Archive contains an unsupported link or device entry.")
+    if member.size < 0 or member.size > MAX_ARCHIVE_MEMBER_BYTES:
+        raise BackupError("Archive member exceeds the permitted size.")
+    if member.isdir() and member.size != 0:
+        raise BackupError("Archive directory entry has an invalid size.")
+
+    total_bytes += member.size
+    if total_bytes > MAX_ARCHIVE_TOTAL_BYTES:
+        raise BackupError("Archive exceeds the permitted total extracted size.")
+    return total_bytes
+
+
+def validate_archive_stream(archive_bytes: bytes) -> None:
+    """Preflight TAR headers in streaming mode, without caching an unbounded member list."""
+    seen: set[str] = set()
+    total_bytes = 0
+    member_count = 0
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r|gz") as archive:
+            for member in archive:
+                member_count += 1
+                total_bytes = _validate_archive_member(
+                    member, seen, total_bytes, member_count
+                )
+    except (tarfile.TarError, OSError, EOFError) as exc:
+        raise BackupError("Backup archive is malformed or truncated.") from exc
+
+
+def validated_archive_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
+    """Validate members after a bounded streaming preflight has completed."""
+    members = archive.getmembers()
+    seen: set[str] = set()
+    total_bytes = 0
+    for index, member in enumerate(members, start=1):
+        total_bytes = _validate_archive_member(member, seen, total_bytes, index)
+    return members
+
+
 def safe_extract(archive_bytes: bytes, destination: Path) -> None:
+    """Extract a verified backup while bounding paths, file types and disk use."""
+    validate_archive_stream(archive_bytes)
+    destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
+    if any(destination.iterdir()):
+        raise BackupError("Restore destination must be empty before extraction.")
+
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
-        members = archive.getmembers()
+        members = validated_archive_members(archive)
         for member in members:
-            path = PurePosixPath(member.name)
-            if path.is_absolute() or ".." in path.parts:
-                raise BackupError("Archive contains an unsafe path.")
-            if member.issym() or member.islnk() or member.isdev():
-                raise BackupError("Archive contains an unsupported link or device entry.")
+            raw_name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
+            target = (destination / Path(*PurePosixPath(raw_name).parts)).resolve()
+            if not target.is_relative_to(destination):
+                raise BackupError("Archive contains a path outside the restore destination.")
+
         archive.extractall(destination, members=members, filter="data")
 
 
 def verify_archive(archive_bytes: bytes) -> dict:
+    validate_archive_stream(archive_bytes)
     with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
-        try:
-            member = archive.getmember("backend/data/growfit.sqlite3")
-        except KeyError as exc:
-            raise BackupError("Database snapshot is missing from the archive.") from exc
+        members = validated_archive_members(archive)
+        database_members = [
+            member for member in members
+            if member.name.rstrip("/") == "backend/data/growfit.sqlite3"
+        ]
+        if len(database_members) != 1 or not database_members[0].isfile():
+            raise BackupError("Database snapshot is missing or invalid in the archive.")
+        member = database_members[0]
         stream = archive.extractfile(member)
         if stream is None:
             raise BackupError("Cannot read database snapshot from archive.")
         with tempfile.TemporaryDirectory(prefix="growfit-backup-verify-") as td:
             db = Path(td) / "verify.sqlite3"
-            db.write_bytes(stream.read())
+            data = stream.read(MAX_ARCHIVE_MEMBER_BYTES + 1)
+            if len(data) > MAX_ARCHIVE_MEMBER_BYTES:
+                raise BackupError("Database snapshot exceeds the permitted size.")
+            db.write_bytes(data)
             schema = validate_database(db)
             return {
-                "archive_members": len(archive.getmembers()),
+                "archive_members": len(members),
                 "database_integrity": "ok",
                 "database_schema_version": schema,
                 "database_sha256": sha256_file(db),
             }
+
+
+def revoke_restored_credentials(db_path: Path) -> dict[str, int]:
+    """Invalidate browser sessions and password-reset tokens after any restore.
+
+    The encrypted archive is verified before this function is called. Restored
+    bearer/cookie credentials must not become usable again in a recovered
+    Codespace or a manually restored deployment.
+    """
+    if not db_path.is_file():
+        raise BackupError("Cannot revoke restored credentials: database is missing.")
+
+    connection = sqlite3.connect(str(db_path), timeout=5)
+    try:
+        connection.execute("PRAGMA foreign_keys=ON")
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        required = {"sessions", "admin_sessions", "password_resets"}
+        missing = sorted(required - tables)
+        if missing:
+            raise BackupError(
+                "Cannot safely restore authentication state; required tables are missing: "
+                + ", ".join(missing)
+            )
+
+        connection.execute("BEGIN IMMEDIATE")
+        revoked = {}
+        for table in ("sessions", "admin_sessions", "password_resets"):
+            cursor = connection.execute("DELETE FROM " + table)
+            revoked[table] = max(cursor.rowcount, 0)
+
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()
+        foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
+        if not integrity or integrity[0] != "ok" or foreign_key_errors:
+            raise BackupError(
+                "Restored database failed integrity checks after credential revocation."
+            )
+        connection.commit()
+        return revoked
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def restore_backup(destination: Path) -> None:
@@ -606,6 +756,8 @@ def restore_backup(destination: Path) -> None:
     safe_extract(archive_bytes, destination)
     restored_db = destination / "backend" / "data" / "growfit.sqlite3"
     validate_database(restored_db)
+    revoked = revoke_restored_credentials(restored_db)
+    schema_version = validate_database(restored_db)
     print(json.dumps({
         "status": "restored",
         "destination": str(destination),
@@ -613,7 +765,10 @@ def restore_backup(destination: Path) -> None:
         "source_branch": latest.get("source_branch"),
         "source_commit": latest.get("source_commit"),
         "verification": verification,
-        "note": "Restored into a separate directory; the current project was not overwritten.",
+        "database_schema_version": schema_version,
+        "restored_database_sha256": sha256_file(restored_db),
+        "revoked_auth_state": revoked,
+        "note": "Restored into a separate directory; the current project was not overwritten. All restored user/admin sessions and password-reset tokens were invalidated.",
     }, ensure_ascii=False, indent=2))
 
 
@@ -699,19 +854,25 @@ def bootstrap_writer_from_backup() -> None:
         validate_database(db_path)
         outcome = "restored-from-verified-backup"
 
-    # Re-snapshot the installed database before creating the local writer marker.
+    # The backup hash was checked before changing authentication state. A fresh
+    # Codespace must not inherit live browser/admin sessions or reset tokens.
+    revoked = revoke_restored_credentials(db_path)
+    schema_version = validate_database(db_path)
+
+    # Re-snapshot the sanitized database before creating the local writer marker.
     with tempfile.TemporaryDirectory(prefix="growfit-bootstrap-final-check-") as td:
         snapshot = Path(td) / "final.sqlite3"
         final_hash, _ = make_database_snapshot(db_path, snapshot)
-    if final_hash != expected_hash:
-        raise BackupError("Installed database does not match the verified backup; writer authorization refused.")
 
     authorize_writer(identity["codespace"])
     print(json.dumps({
         "status": outcome,
         "codespace": identity["codespace"],
         "database": str(db_path),
-        "database_sha256": expected_hash,
+        "database_sha256": final_hash,
+        "backup_database_sha256": expected_hash,
+        "database_schema_version": schema_version,
+        "revoked_auth_state": revoked,
         "backup_created_at": latest.get("created_at"),
         "source_branch": latest.get("source_branch"),
         "source_commit": latest.get("source_commit"),

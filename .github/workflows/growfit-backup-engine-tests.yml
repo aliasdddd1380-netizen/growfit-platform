@@ -7,17 +7,25 @@ on:
     paths:
       - "tools/backup/**"
       - "tools/codespaces/**"
+      - "tools/staging/**"
+      - "backend/staging_safety.py"
+      - ".devcontainer/staging/**"
       - ".githooks/**"
       - ".devcontainer/devcontainer.json"
       - "backend/tests/test_growfit_backup.py"
+      - "tests/user_simulation/test_staging_runtime.py"
       - ".github/workflows/growfit-backup-engine-tests.yml"
   pull_request:
     paths:
       - "tools/backup/**"
       - "tools/codespaces/**"
+      - "tools/staging/**"
+      - "backend/staging_safety.py"
+      - ".devcontainer/staging/**"
       - ".githooks/**"
       - ".devcontainer/devcontainer.json"
       - "backend/tests/test_growfit_backup.py"
+      - "tests/user_simulation/test_staging_runtime.py"
       - ".github/workflows/growfit-backup-engine-tests.yml"
   workflow_dispatch:
 
@@ -46,6 +54,7 @@ jobs:
           python -m json.tool .devcontainer/devcontainer.json >/dev/null
           bash -n tools/backup/start-watcher.sh
           bash -n tools/codespaces/startup.sh
+          bash -n tools/staging/start-backup-watcher.sh
 
       - name: Test backup safety and SQLite snapshots
-        run: python -m pytest -q backend/tests/test_growfit_backup.py
+        run: python -m pytest -q backend/tests/test_growfit_backup.py tests/user_simulation/test_staging_runtime.py

@@ -54,39 +54,39 @@ function homeX(){
  const minWk=fin.filter(x=>x.L.date>=addDays(t,-6)).reduce((a,x)=>a+num(x.L.min),0);
  const lvl=h.score>=850?'عالی':h.score>=650?'خیلی خوب':h.score>=400?'خوب':h.score>=150?'در مسیر':'شروع کن';
  const q=h.ns?sessionSets(h.ns.w,h.ns.d):null;
- const go1=h.ns?`go({sTab:'train',w:${h.ns.w},d:${h.ns.d}})`:`go({sTab:'train'})`;
+ const go1=h.ns?{sTab:'train',w:h.ns.w,d:h.ns.d}:{sTab:'train'};
  const greet=`<div class="d-greet"><small>${jdate(t,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small><h1>سلام${nm?'، <em>'+esc(nm)+'</em>':''}! 👋</h1></div>`;
- const hero=`<section class="d-hero"><div class="tx"><span class="eyebrow">${h.ns?'برنامه امروزت آماده است':'همه جلسه‌ها انجام شد'}</span><h2>امروز برای یک قدم<span class="acc">نزدیک‌تر شدن آماده‌ای؟</span></h2><p>قوی‌تر. سالم‌تر. سرحال‌تر.</p><button class="d-cta" onclick="${go1}"><i>${ic('arrow')}</i><span>${h.ns?'مشاهده تمرین امروز':'تمرین‌ها'}</span></button>${h.ns?`<small>جلسهٔ بعدی: ${esc(p.days[h.ns.d])} · ${fa(q.n)} حرکت · ${fa(q.tot)} ست</small>`:'<small>همهٔ جلسه‌ها انجام شد؛ گزارشت را برای مربی بفرست</small>'}</div></section>`;
+ const hero=`<section class="d-hero"><div class="tx"><span class="eyebrow">${h.ns?'برنامه امروزت آماده است':'همه جلسه‌ها انجام شد'}</span><h2>امروز برای یک قدم<span class="acc">نزدیک‌تر شدن آماده‌ای؟</span></h2><p>قوی‌تر. سالم‌تر. سرحال‌تر.</p><button class="d-cta" ${gfNavAttr(go1)}><i>${ic('arrow')}</i><span>${h.ns?'مشاهده تمرین امروز':'تمرین‌ها'}</span></button>${h.ns?`<small>جلسهٔ بعدی: ${esc(p.days[h.ns.d])} · ${fa(q.n)} حرکت · ${fa(q.tot)} ست</small>`:'<small>همهٔ جلسه‌ها انجام شد؛ گزارشت را برای مربی بفرست</small>'}</div></section>`;
  const kt=m?Math.round(m.kcal):0,pt=m?Math.round(m.p):0;
- const prog=`<section class="dcard d-prog"><div style="grid-column:1/-1" class="dh"><h3>پیشرفت تو</h3><button class="dlink" onclick="go({sTab:'ana'})">جزئیات</button></div>${dRing(h.score/1000,fa(Math.round(h.score/10))+'٪',lvl,'p')}<div class="pstats"><div class="ps"><div class="pi fl">${ic('flame')}</div><div><b>${fa(Math.round(h.k))}</b><span>کالری امروز${kt?' از '+fa(kt):''}</span></div></div><div class="ps"><div class="pi">${ic('timer')}</div><div><b>${fa(Math.round(minWk))} دقیقه</b><span>تمرین ۷ روز اخیر</span></div></div><div class="ps"><div class="pi tr">${ic('trophy')}</div><div><b>${fa(h.wd)} از ${fa(h.wt)}</b><span>ست‌های این هفته</span></div></div></div></section>`;
+ const prog=`<section class="dcard d-prog"><div style="grid-column:1/-1" class="dh"><h3>پیشرفت تو</h3><button class="dlink" ${gfNavAttr({sTab:'ana'})} >جزئیات</button></div>${dRing(h.score/1000,fa(Math.round(h.score/10))+'٪',lvl,'p')}<div class="pstats"><div class="ps"><div class="pi fl">${ic('flame')}</div><div><b>${fa(Math.round(h.k))}</b><span>کالری امروز${kt?' از '+fa(kt):''}</span></div></div><div class="ps"><div class="pi">${ic('timer')}</div><div><b>${fa(Math.round(minWk))} دقیقه</b><span>تمرین ۷ روز اخیر</span></div></div><div class="ps"><div class="pi tr">${ic('trophy')}</div><div><b>${fa(h.wd)} از ${fa(h.wt)}</b><span>ست‌های این هفته</span></div></div></div></section>`;
  const lw=W.length?W[W.length-1].w:null,pw=W.length>1?W[W.length-2].w:null,dw=(lw!=null&&pw!=null)?lw-pw:null;
  const dl=(a,b)=>{if(b==null||!isFinite(a)||!isFinite(b))return '';const d=a-b;return `<em class="${d<0?'dn':''}">${d>=0?'▲':'▼'} ${fa(Math.abs(Math.round(d*10)/10))}</em>`};
- const tiles=`<div class="d-tiles"><div class="dt" onclick="go({sTab:'train'})"><div class="ti">${ic('dumb')}</div><span>جلسه‌های انجام‌شده</span><b>${fa(fin.length)}</b>${dl(wk[5],wk[4])}${spark(cum,'#C6F432',1)}</div>
- <div class="dt t2" onclick="go({sTab:'ana'})"><div class="ti">${ic('cal')}</div><span>روز فعال (۳۰ روز)</span><b>${fa(act30)}</b>${dl(actWk[5],actWk[4])}${spark(actWk,'#C6F432',2)}</div>
- <div class="dt t3" onclick="go({sTab:'me',meSub:'body'})"><div class="ti">${ic('scale')}</div><span>وزن (kg)</span><b>${lw!=null?fnum(lw):'—'}</b>${dw!=null?dl(lw,pw):''}${spark(W.map(x=>x.w),'#C6F432',3)}</div>
- <div class="dt t4" onclick="go({sTab:'train',w:${h.w}})"><div class="ti">${ic('target')}</div><span>ست هفته</span><b>${fa(h.wd)}<small style="font-size:14px;color:var(--mut)"> / ${fa(h.wt)}</small></b>${spark(sets7,'#C6F432',4)}</div></div>`;
+ const tiles=`<div class="d-tiles"><div class="dt" ${gfNavAttr({sTab:'train'})} ><div class="ti">${ic('dumb')}</div><span>جلسه‌های انجام‌شده</span><b>${fa(fin.length)}</b>${dl(wk[5],wk[4])}${spark(cum,'#C6F432',1)}</div>
+ <div class="dt t2" ${gfNavAttr({sTab:'ana'})} ><div class="ti">${ic('cal')}</div><span>روز فعال (۳۰ روز)</span><b>${fa(act30)}</b>${dl(actWk[5],actWk[4])}${spark(actWk,'#C6F432',2)}</div>
+ <div class="dt t3" ${gfNavAttr({sTab:'me',meSub:'body'})} ><div class="ti">${ic('scale')}</div><span>وزن (kg)</span><b>${lw!=null?fnum(lw):'—'}</b>${dw!=null?dl(lw,pw):''}${spark(W.map(x=>x.w),'#C6F432',3)}</div>
+ <div class="dt t4" ${gfNavAttr({sTab:'train',w:h.w})} ><div class="ti">${ic('target')}</div><span>ست هفته</span><b>${fa(h.wd)}<small style="font-size:14px;color:var(--mut)"> / ${fa(h.wt)}</small></b>${spark(sets7,'#C6F432',4)}</div></div>`;
  let rec=fin.slice(0,3).map(x=>({w:x.w,d:x.d,done:true,min:x.L.min,L:x.L}));
  if(rec.length<3){for(let w=h.w;w<p.weeks.length&&rec.length<3;w++)for(let d=0;d<p.days.length&&rec.length<3;d++){if(!rec.some(r=>r.w===w&&r.d===d)&&!((s.logs[w+'-'+d]||{}).fin))rec.push({w,d,done:false})}}
- const rcards=rec.map(r=>{const z=sessionSets(r.w,r.d);return `<div class="rw${r.done?' dn':''}" onclick="go({sTab:'train',w:${r.w},d:${r.d}})"><div class="th">${ic('dumb')}<span class="pl">${ic('play')}</span></div><div class="in"><div><b>${esc(p.days[r.d])}</b><small>${r.done&&r.min?fa(Math.round(num(r.min)))+' دقیقه · ':''}${fa(z.tot)} ست · هفته ${fa(r.w+1)}</small></div><span class="ok ${r.done?'':'off'}">${ic('check')}</span></div></div>`}).join('');
- const recent=`<section class="dcard d-rec-c"><div class="dh"><h3>تمرین‌های اخیر و بعدی</h3><button class="dlink" onclick="go({sTab:'train',w:${h.w}})">همه ←</button></div><div class="d-rec">${rcards||'<div class="empty sm">هنوز تمرینی ثبت نشده</div>'}</div></section>`;
+ const rcards=rec.map(r=>{const z=sessionSets(r.w,r.d);return `<div class="rw${r.done?' dn':''}" ${gfNavAttr({sTab:'train',w:r.w,d:r.d})} ><div class="th">${ic('dumb')}<span class="pl">${ic('play')}</span></div><div class="in"><div><b>${esc(p.days[r.d])}</b><small>${r.done&&r.min?fa(Math.round(num(r.min)))+' دقیقه · ':''}${fa(z.tot)} ست · هفته ${fa(r.w+1)}</small></div><span class="ok ${r.done?'':'off'}">${ic('check')}</span></div></div>`}).join('');
+ const recent=`<section class="dcard d-rec-c"><div class="dh"><h3>تمرین‌های اخیر و بعدی</h3><button class="dlink" ${gfNavAttr({sTab:'train',w:h.w})} >همه ←</button></div><div class="d-rec">${rcards||'<div class="empty sm">هنوز تمرینی ثبت نشده</div>'}</div></section>`;
  const dm=(s.diet&&s.diet.meals)||[],rec2=s.dietLog[t]||{m:{},o:{}};let cc=0,ff=0;
  dm.forEach((x,i)=>{if(rec2.m&&rec2.m[i]){const o=(x.opts||[])[(rec2.o&&rec2.o[i])||0]||(x.opts||[])[0]||{};cc+=num(o.c);ff+=num(o.f)}});
  const mr=(col,l,a,b)=>`<div><i style="background:${col}"></i>${l}<b>${fa(Math.round(a))}${b?' / '+fa(Math.round(b))+'g':'g'}</b></div>`;
- const nut=`<section class="dcard d-nut-c"><div class="dh"><h3>خلاصهٔ تغذیه</h3><button class="dlink" onclick="go({sTab:'diet'})">جزئیات</button></div><div class="d-nut">${dRing(h.dietP,fa(Math.round(h.dietP*100))+'٪','پایبندی','n','#C6F432','#C6F432')}<div class="mac">${mr('#C6F432','پروتئین',h.pr,pt)}${mr('#FFFFFF','کربوهیدرات',cc,m?m.c:0)}${mr('#6B6B6B','چربی',ff,m?m.f:0)}</div><div class="tipbox">${ic('bolt').replace('<svg','<svg width="20" height="20" style="flex:none;color:#C6F432"')}<span>${dm.length?(h.dietP>=.8?'عالی پیش می‌روی؛ همین مسیر را ادامه بده.':'وعده‌های امروز را تیک بزن تا پایبندی بالا برود.'):'مربی هنوز برنامهٔ غذایی نفرستاده است.'}</span></div></div></section>`;
+ const nut=`<section class="dcard d-nut-c"><div class="dh"><h3>خلاصهٔ تغذیه</h3><button class="dlink" ${gfNavAttr({sTab:'diet'})} >جزئیات</button></div><div class="d-nut">${dRing(h.dietP,fa(Math.round(h.dietP*100))+'٪','پایبندی','n','#C6F432','#C6F432')}<div class="mac">${mr('#C6F432','پروتئین',h.pr,pt)}${mr('#FFFFFF','کربوهیدرات',cc,m?m.c:0)}${mr('#6B6B6B','چربی',ff,m?m.f:0)}</div><div class="tipbox">${ic('bolt').replace('<svg','<svg width="20" height="20" style="flex:none;color:#C6F432"')}<span>${dm.length?(h.dietP>=.8?'عالی پیش می‌روی؛ همین مسیر را ادامه بده.':'وعده‌های امروز را تیک بزن تا پایبندی بالا برود.'):'مربی هنوز برنامهٔ غذایی نفرستاده است.'}</span></div></div></section>`;
  const wd=days7.map((d,i)=>{const n=sets7[i],mx=Math.max.apply(null,sets7.concat([1]));return `<div class="bc ${n?'':'z'} ${d===t?'td':''}"><i style="height:${n?Math.max(14,n/mx*100):8}%" title="${fa(n)} ست"></i><span>${jdate(d,{weekday:'short'})}</span></div>`}).join('');
  const week=`<section class="dcard d-week"><div class="dh"><h3>فعالیت هفتگی</h3><span class="d-leg">ست انجام‌شده</span></div><div class="bars">${wd}</div></section>`;
  const sub=s.sub&&s.sub.e?(()=>{const dl2=Math.ceil((new Date(s.sub.e+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);return dl2<0?'اشتراک تمام شده؛ برای تمدید با مربی هماهنگ کن':fa(dl2)+' روز تا پایان اشتراک'})():'';
  const live=(s.live||[]).length;
- const ban=`<section class="d-ban d-ban-c" ><div class="bi">${ic('bolt')}</div><div><h3>از مرزهایت عبور کن</h3><p>${live?'تمرین زنده با تایمر آماده است؛ تاباتا، سیرکوئیت و ...':'قوی‌تر شدن فقط یک تمرین فاصله دارد.'}</p><button class="go2" onclick="${live?"go({screen:'live'})":go1}">${live?'تمرین زنده':'همین حالا شروع کن'} ←</button>${sub?`<p style="margin:8px 0 0;font-size:12px">${sub}</p>`:''}</div></section>`;
+ const ban=`<section class="d-ban d-ban-c" ><div class="bi">${ic('bolt')}</div><div><h3>از مرزهایت عبور کن</h3><p>${live?'تمرین زنده با تایمر آماده است؛ تاباتا، سیرکوئیت و ...':'قوی‌تر شدن فقط یک تمرین فاصله دارد.'}</p><button class="go2" ${gfNavAttr(live?{screen:'live'}:go1)}>${live?'تمرین زنده':'همین حالا شروع کن'} ←</button>${sub?`<p style="margin:8px 0 0;font-size:12px">${sub}</p>`:''}</div></section>`;
  return subNudge()+`<main class="dsh nx-athlete">${greet}${hero}${prog}${tiles}${recent}${nut}${week}${waterCard()}${msgCard()}${ban}</main>`;
 }
 /* ---------- coach dashboard ---------- */
 function clientsViewX(){
  const n=DB.clients.length,np=DB.clients.filter(c=>c.plan).length,nr=DB.clients.filter(c=>c.logs).length,pe=(DB.pending||[]).length,lv=(DB.live||[]).length;
- const kpi=(label,value,icon,action)=>`<button class="nx-kpi" onclick="${action}"><span>${ic(icon)} ${label}</span><strong>${fa(value)}</strong><small>مشاهده ←</small></button>`;
+ const kpi=(label,value,icon,action)=>`<button class="nx-kpi" ${action}><span>${ic(icon)} ${label}</span><strong>${fa(value)}</strong><small>مشاهده ←</small></button>`;
  const row=(label,v)=>`<div class="nx-meter"><span>${label}</span><b>${fa(v)} / ${fa(n)}</b><progress max="${n||1}" value="${v}" aria-label="${label}"></progress></div>`;
- const q=(label,icon,action)=>`<button class="nx-action" onclick="${action}">${ic(icon)}<span>${label}</span><span>←</span></button>`;
- return shell('فضای مربی','مرکز مدیریت عملکرد',`<main class="nx-board"><div class="nx-heading"><div><small>GROWFIT / COACH STUDIO</small><h2>مرکز فرمان مربی</h2><p>${jdate(iso(),{weekday:'long',day:'numeric',month:'long'})}</p></div><button class="btn pri" onclick="A.newClient()">+ ورزشکار جدید</button></div><section class="nx-feature"><div><small>PERFORMANCE WORKSPACE</small><h2>از برنامه تا<br>پیشرفت واقعی.</h2><p>تمرین، تغذیه و مدیریت ورزشکاران در یک فضای کاری.</p><button class="d-cta" onclick="go({screen:'live'})">${ic('play')} تمرین زنده</button></div><div class="nx-orbit" aria-hidden="true"><i></i><i></i><i></i><strong>GF<span>.</span></strong></div></section><section class="nx-overview"><small>وضعیت ورزشکاران</small><h3>پوشش برنامه‌ها</h3>${dRing(n?np/n:0,n?fa(Math.round(np/n*100))+'٪':'—','دارای برنامه','nxcoach','#D4FC79','#A9BDFB')}${row('دارای برنامه',np)}${row('دارای گزارش',nr)}</section><div class="nx-kpis">${kpi('ورزشکاران',n,'users',"nextClients('all')")}${kpi('بدون برنامه',n-np,'dumb',"nextClients('noplan')")}${kpi('دارای گزارش',nr,'chart',"nextClients('new')")}${kpi('تمرین زنده',lv,'timer',"go({screen:'live'})")}</div><section class="nx-roster card"><div class="dh"><h3>ورزشکاران</h3><span class="chip">${fa(n)} نفر</span></div>${clientBar()}<div id="clist" class="cl-list">${clientListHTML()}</div><button class="btn" onclick="pickFile()">دریافت گزارش شاگرد</button></section><section class="nx-work card"><h3>ابزارهای کاری</h3>${q('کلاس‌های گروهی','cal',"go({screen:'classes',clid:null,csid:null})")}${q('ارزیابی و انتخاب رشته','target',"go({screen:'sports'})")}${q('مالی و قالب‌ها','cash',"go({screen:'biz'})")}${q('پشتیبان‌گیری','link','A.backup()')}</section><section class="nx-pending card"><h3>فرم‌های دریافتی · ${fa(pe)}</h3>${pendingBlock()}</section><section class="nx-alert">${bizAlerts()}</section></main>`,'','','big');
+ const q=(label,icon,action)=>`<button class="nx-action" ${action}>${ic(icon)}<span>${label}</span><span>←</span></button>`;
+ return shell('فضای مربی','مرکز مدیریت عملکرد',`<main class="nx-board"><div class="nx-heading"><div><small>GROWFIT / COACH STUDIO</small><h2>مرکز فرمان مربی</h2><p>${jdate(iso(),{weekday:'long',day:'numeric',month:'long'})}</p></div><button class="btn pri" data-gf-command="new-client">+ ورزشکار جدید</button></div><section class="nx-feature"><div><small>PERFORMANCE WORKSPACE</small><h2>از برنامه تا<br>پیشرفت واقعی.</h2><p>تمرین، تغذیه و مدیریت ورزشکاران در یک فضای کاری.</p><button class="d-cta" ${gfNavAttr({screen:'live'})} >${ic('play')} تمرین زنده</button></div><div class="nx-orbit" aria-hidden="true"><i></i><i></i><i></i><strong>GF<span>.</span></strong></div></section><section class="nx-overview"><small>وضعیت ورزشکاران</small><h3>پوشش برنامه‌ها</h3>${dRing(n?np/n:0,n?fa(Math.round(np/n*100))+'٪':'—','دارای برنامه','nxcoach','#D4FC79','#A9BDFB')}${row('دارای برنامه',np)}${row('دارای گزارش',nr)}</section><div class="nx-kpis">${kpi('ورزشکاران',n,'users','data-gf-command="filter-all"')}${kpi('بدون برنامه',n-np,'dumb','data-gf-command="filter-noplan"')}${kpi('دارای گزارش',nr,'chart','data-gf-command="filter-new"')}${kpi('تمرین زنده',lv,'timer',gfNavAttr({screen:'live'}))}</div><section class="nx-roster card"><div class="dh"><h3>ورزشکاران</h3><span class="chip">${fa(n)} نفر</span></div>${clientBar()}<div id="clist" class="cl-list">${clientListHTML()}</div><button class="btn" data-gf-command="pick-file">دریافت گزارش شاگرد</button></section><section class="nx-work card"><h3>ابزارهای کاری</h3>${q('کلاس‌های گروهی','cal',gfNavAttr({screen:'classes',clid:null,csid:null}))}${q('ارزیابی و انتخاب رشته','target',gfNavAttr({screen:'sports'}))}${q('مالی و قالب‌ها','cash',gfNavAttr({screen:'biz'}))}${q('پشتیبان‌گیری','link','data-gf-command="backup"')}</section><section class="nx-pending card"><h3>فرم‌های دریافتی · ${fa(pe)}</h3>${pendingBlock()}</section><section class="nx-alert">${bizAlerts()}</section></main>`,'','','big');
 }
 window.nextClients=k=>{UI.q='';A.fst(k);document.querySelector('.nx-roster')?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
 /* ---------- sidebar + topbar ---------- */
@@ -95,25 +95,25 @@ function shItems(){
  if(DB.role==='coach'){
   const sc=UI.screen,cl=!!UI.cid;
   return [
-   ['home','داشبورد',"go({screen:null,cid:null})",!sc&&!cl],
-   ['users','شاگردان',"go({screen:null,cid:null,fst:'all'})",false],
-   ['timer','تمرین زنده',"go({screen:'live'})",sc==='live'||sc==='livee'],
-   ['cal','کلاس‌ها',"go({screen:'classes',clid:null,csid:null})",sc==='classes'],
-   ['target','رشته‌ها',"go({screen:'sports'})",sc==='sports'],
-   ['cash','مالی و قالب‌ها',"go({screen:'biz'})",sc==='biz'],
-   ['link','لینک فرم',"go({screen:'formlink'})",sc==='formlink'],
-   ['gear','تنظیمات',"go({screen:'settings'})",sc==='settings']
-  ].map((x,i)=>i===1?['users','شاگردان',"go({screen:null,cid:null});nextClients('all')",cl]:x);
+   ['home','داشبورد',()=>{go({screen:null,cid:null})},!sc&&!cl],
+   ['users','شاگردان',()=>{go({screen:null,cid:null,fst:'all'})},false],
+   ['timer','تمرین زنده',()=>{go({screen:'live'})},sc==='live'||sc==='livee'],
+   ['cal','کلاس‌ها',()=>{go({screen:'classes',clid:null,csid:null})},sc==='classes'],
+   ['target','رشته‌ها',()=>{go({screen:'sports'})},sc==='sports'],
+   ['cash','مالی و قالب‌ها',()=>{go({screen:'biz'})},sc==='biz'],
+   ['link','لینک فرم',()=>{go({screen:'formlink'})},sc==='formlink'],
+   ['gear','تنظیمات',()=>{go({screen:'settings'})},sc==='settings']
+  ].map((x,i)=>i===1?['users','شاگردان',()=>{go({screen:null,cid:null});nextClients('all')},cl]:x);
  }
  const t=UI.sTab||'home',sc=UI.screen;
  const a=[
-  ['home','داشبورد',"go({screen:null,sTab:'home'})",!sc&&t==='home'],
-  ['dumb','تمرین‌ها',"go({screen:null,sTab:'train'})",!sc&&t==='train'],
-  ['food','تغذیه',"go({screen:null,sTab:'diet'})",!sc&&t==='diet'],
-  ['chart','آنالیز',"go({screen:null,sTab:'ana'})",!sc&&t==='ana'],
-  ['user','من و پروفایل',"go({screen:null,sTab:'me'})",!sc&&t==='me'],
-  ['timer','تمرین زنده',"go({screen:'live'})",sc==='live'],
-  ['gear','تنظیمات',"go({screen:'settings'})",sc==='settings']
+  ['home','داشبورد',()=>{go({screen:null,sTab:'home'})},!sc&&t==='home'],
+  ['dumb','تمرین‌ها',()=>{go({screen:null,sTab:'train'})},!sc&&t==='train'],
+  ['food','تغذیه',()=>{go({screen:null,sTab:'diet'})},!sc&&t==='diet'],
+  ['chart','آنالیز',()=>{go({screen:null,sTab:'ana'})},!sc&&t==='ana'],
+  ['user','من و پروفایل',()=>{go({screen:null,sTab:'me'})},!sc&&t==='me'],
+  ['timer','تمرین زنده',()=>{go({screen:'live'})},sc==='live'],
+  ['gear','تنظیمات',()=>{go({screen:'settings'})},sc==='settings']
  ];
  return a;
 }
@@ -130,52 +130,62 @@ function shellX(){
  if(!tb){tb=document.createElement('div');tb.id='tbar';document.body.appendChild(tb)}
  const co=DB.role==='coach',accountName=globalThis.GF_SERVER?[globalThis.GF_SERVER.first_name,globalThis.GF_SERVER.last_name].filter(Boolean).join(' '):'',nm=co?((DB.formCfg&&DB.formCfg.n)||accountName||'مربی'):((S().profile&&S().profile.name)||accountName||'شاگرد');
  const sl=sportPageLink();
- let items=shItems().map(x=>`<button class="${x[3]?'on':''}" onclick="${x[2]}">${ic(x[0])}<span>${x[1]}</span></button>`).join('');
- if(!co&&sl)items+=`<button onclick="window.open('${esc(sl)}','_blank','noopener')">${ic('target')}<span>تست انتخاب رشته</span></button>`;
+ const navItems=shItems();
+ let items=navItems.map(x=>`<button type="button" class="${x[3]?'on':''}">${ic(x[0])}<span>${x[1]}</span></button>`).join('');
+ if(!co&&sl)items+=`<button type="button" data-sh-sport>${ic('target')}<span>تست انتخاب رشته</span></button>`;
  let box='';
- if(co){box=`<div class="upg">${ic('cash')}<b>پشتیبان‌گیری</b><small>${(typeof biz==='function'&&biz().lastBackup)?'آخرین: '+jdate(iso(new Date(biz().lastBackup)),{month:'long',day:'numeric'}):'هنوز پشتیبان نگرفته‌ای'}</small><button onclick="A.backup()">دانلود پشتیبان</button></div>`}
- else{const u=S().sub;const dl=u&&u.e?Math.ceil((new Date(u.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5):null;box=`<div class="upg">${ic('crown')}<b>${dl==null?'اشتراک شما':dl<0?'اشتراک تمام شده':fa(dl)+' روز اشتراک'}</b><small>${dl==null?'با مربی خودت در ارتباط باش':'برای تمدید با مربی هماهنگ کن'}</small><button onclick="go({screen:null,sTab:'me',meSub:'more'})">پروفایل من</button></div>`}
- sd.innerHTML=`<div class="lg">${LOGO}<span><span style="font-weight:300">Grow</span><b>Fit</b></span></div><nav>${items}</nav><div class="sp1"></div>${box}<div class="usr" onclick="go({screen:'settings'})"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(nm)}</b><small>${co?'حساب مربی':'شاگرد'}</small></div></div>`;
+ if(co){box=`<div class="upg">${ic('cash')}<b>پشتیبان‌گیری</b><small>${(typeof biz==='function'&&biz().lastBackup)?'آخرین: '+jdate(iso(new Date(biz().lastBackup)),{month:'long',day:'numeric'}):'هنوز پشتیبان نگرفته‌ای'}</small><button type="button" data-sh-backup>دانلود پشتیبان</button></div>`}
+ else{const u=S().sub;const dl=u&&u.e?Math.ceil((new Date(u.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5):null;box=`<div class="upg">${ic('crown')}<b>${dl==null?'اشتراک شما':dl<0?'اشتراک تمام شده':fa(dl)+' روز اشتراک'}</b><small>${dl==null?'با مربی خودت در ارتباط باش':'برای تمدید با مربی هماهنگ کن'}</small><button type="button" data-sh-profile>پروفایل من</button></div>`}
+ sd.innerHTML=`<div class="lg">${LOGO}<span><span style="font-weight:300">Grow</span><b>Fit</b></span></div><nav>${items}</nav><div class="sp1"></div>${box}<div class="usr"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div><div><b>${esc(nm)}</b><small>${co?'حساب مربی':'شاگرد'}</small></div></div>`;
  const bc=shBell();
  const keep=document.getElementById('gs');const qv=keep?keep.value:'';const foc=keep&&document.activeElement===keep;
- tb.innerHTML=`<div class="sr">${ic('search')}<input id="gs" type="search" autocomplete="off" placeholder="${co?'جستجوی شاگرد، کلاس، برنامهٔ زنده...':'جستجوی حرکت، روز تمرین، بخش‌ها...'}" oninput="shSearch(this.value)" onfocus="shSearch(this.value)" value="${esc(qv)}"><div class="res" id="gsr"></div></div><div class="sp2"></div><div style="position:relative"><button class="bl" onclick="shBellTog()" aria-label="اعلان‌ها">${ic('bell')}${bc.length?`<i>${fa(bc.length)}</i>`:''}</button><div class="bp ${SH.bell?'on':''}" id="bp">${bc.length?bc.map((b,i)=>`<button onclick="shBellGo(${i})">${esc(b[0])}</button>`).join(''):'<p>اعلان تازه‌ای نیست</p>'}</div></div><button class="av" onclick="go({screen:'settings'})" aria-label="حساب"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div></button>`;
+ tb.innerHTML=`<div class="sr">${ic('search')}<input id="gs" type="search" autocomplete="off" placeholder="${co?'جستجوی شاگرد، کلاس، برنامهٔ زنده...':'جستجوی حرکت، روز تمرین، بخش‌ها...'}" value="${esc(qv)}"><div class="res" id="gsr"></div></div><div class="sp2"></div><div style="position:relative"><button class="bl" type="button" aria-label="اعلان‌ها">${ic('bell')}${bc.length?`<i>${fa(bc.length)}</i>`:''}</button><div class="bp ${SH.bell?'on':''}" id="bp">${bc.length?bc.map((b,i)=>`<button type="button">${esc(b[0])}</button>`).join(''):'<p>اعلان تازه‌ای نیست</p>'}</div></div><button class="av" type="button" aria-label="حساب"><div class="avatar">${esc((nm||'؟').trim().charAt(0)||'؟')}</div></button>`;
  SH.bl=bc;
+ sd.querySelectorAll('nav button').forEach((button,i)=>{if(i<navItems.length)button.addEventListener('click',navItems[i][2]);else if(button.hasAttribute('data-sh-sport'))button.addEventListener('click',()=>{const u=new URL(sl);if(['http:','https:'].includes(u.protocol))window.open(u.href,'_blank','noopener')})});
+ sd.querySelector('[data-sh-backup]')?.addEventListener('click',()=>A.backup());
+ sd.querySelector('[data-sh-profile]')?.addEventListener('click',()=>go({screen:null,sTab:'me',meSub:'more'}));
+ sd.querySelector('.usr')?.addEventListener('click',()=>go({screen:'settings'}));
+ const search=tb.querySelector('#gs');
+ search.addEventListener('input',()=>shSearch(search.value));search.addEventListener('focus',()=>shSearch(search.value));
+ tb.querySelector('.bl').addEventListener('click',shBellTog);
+ tb.querySelectorAll('#bp button').forEach((button,i)=>button.addEventListener('click',()=>shBellGo(i)));
+ tb.querySelector('.av').addEventListener('click',()=>go({screen:'settings'}));
  if(foc){const g=document.getElementById('gs');g.focus();try{g.setSelectionRange(qv.length,qv.length)}catch(e){}}
 }
 function shBell(){
  const o=[];
  if(DB.role==='coach'){
-  const P=(DB.pending||[]).length;if(P)o.push([fa(P)+' فرم شاگرد در انتظار',"go({screen:null,cid:null})"]);
-  const nr=DB.clients.filter(c=>c.logs).length;if(nr)o.push([fa(nr)+' گزارش شاگرد',"go({screen:null,cid:null,fst:'new'})"]);
-  if(DB.clients.length&&typeof biz==='function'&&(!biz().lastBackup||Date.now()-biz().lastBackup>7*864e5))o.push(['پشتیبان‌گیری را فراموش نکن',"A.backup()"]);
+  const P=(DB.pending||[]).length;if(P)o.push([fa(P)+' فرم شاگرد در انتظار',()=>{go({screen:null,cid:null})}]);
+  const nr=DB.clients.filter(c=>c.logs).length;if(nr)o.push([fa(nr)+' گزارش شاگرد',()=>{go({screen:null,cid:null,fst:'new'})}]);
+  if(DB.clients.length&&typeof biz==='function'&&(!biz().lastBackup||Date.now()-biz().lastBackup>7*864e5))o.push(['پشتیبان‌گیری را فراموش نکن',()=>{A.backup()}]);
  }else{
-  const s=S();if(s.plan){const ns=nextSession();if(ns)o.push(['جلسهٔ بعدی: '+s.plan.days[ns.d],`go({screen:null,sTab:'train',w:${ns.w},d:${ns.d}})`]);}
-  if(s.sub&&s.sub.e){const dl=Math.ceil((new Date(s.sub.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5);if(dl<=14)o.push([dl<0?'اشتراکت تمام شده':'اشتراکت '+fa(dl)+' روز دیگر تمام می‌شود',"go({screen:null,sTab:'me',meSub:'more'})"])}
-  if((s.live||[]).length)o.push([fa(s.live.length)+' برنامهٔ تمرین زنده',"go({screen:'live'})"]);
+  const s=S();if(s.plan){const ns=nextSession();if(ns)o.push(['جلسهٔ بعدی: '+s.plan.days[ns.d],()=>go({screen:null,sTab:'train',w:ns.w,d:ns.d})]);}
+  if(s.sub&&s.sub.e){const dl=Math.ceil((new Date(s.sub.e+'T12:00:00')-new Date(iso()+'T12:00:00'))/864e5);if(dl<=14)o.push([dl<0?'اشتراکت تمام شده':'اشتراکت '+fa(dl)+' روز دیگر تمام می‌شود',()=>{go({screen:null,sTab:'me',meSub:'more'})}])}
+  if((s.live||[]).length)o.push([fa(s.live.length)+' برنامهٔ تمرین زنده',()=>{go({screen:'live'})}]);
  }
  return o;
 }
 window.shBellTog=()=>{SH.bell=!SH.bell;const b=document.getElementById('bp');if(b)b.classList.toggle('on',SH.bell)};
-window.shBellGo=i=>{SH.bell=false;const b=(SH.bl||[])[i];if(b)(new Function(b[1]))();render(false)};
+window.shBellGo=i=>{SH.bell=false;const b=(SH.bl||[])[i];if(b)b[1]();render(false)};
 window.shSearch=v=>{
  const q=String(v||'').trim().toLowerCase(),box=document.getElementById('gsr');if(!box)return;
- if(!q){box.classList.remove('on');box.innerHTML='';return}
+ if(!q){SH.res=[];box.classList.remove('on');box.innerHTML='';return}
  const R=[],add=(t,sub,fn)=>{if(R.length<12)R.push([t,sub,fn])},has=x=>String(x||'').toLowerCase().indexOf(q)>=0;
  if(DB.role==='coach'){
-  DB.clients.forEach(c=>{if(has(c.name)||has(c.phone))add(c.name||'بدون نام','شاگرد',`A.open('${c.id}')`)});
-  (DB.classes||[]).forEach(c=>{if(has(c.name))add(c.name,'کلاس',`go({screen:'classes',clid:'${c.id}',csid:null})`)});
-  (DB.live||[]).forEach(p=>{if(has(p.name)||has(p.cls))add(p.name,'برنامهٔ زنده',`A.lvEdit('${p.id}')`)});
-  [['مالی و قالب‌ها',"go({screen:'biz'})"],['رشته‌ها و تست',"go({screen:'sports'})"],['لینک فرم',"go({screen:'formlink'})"],['تمرین زنده',"go({screen:'live'})"],['کلاس‌ها',"go({screen:'classes',clid:null,csid:null})"],['تنظیمات',"go({screen:'settings'})"]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
-  (typeof SPORTS==='object'?Object.keys(SPORTS):[]).forEach(k=>{if(has(SPORTS[k].n))add(SPORTS[k].n,'رشته',"go({screen:'sports'})")});
+  DB.clients.forEach(c=>{if(has(c.name)||has(c.phone))add(c.name||'بدون نام','شاگرد',()=>A.open(c.id))});
+  (DB.classes||[]).forEach(c=>{if(has(c.name))add(c.name,'کلاس',()=>go({screen:'classes',clid:c.id,csid:null}))});
+  (DB.live||[]).forEach(p=>{if(has(p.name)||has(p.cls))add(p.name,'برنامهٔ زنده',()=>A.lvEdit(p.id))});
+  [['مالی و قالب‌ها',()=>{go({screen:'biz'})}],['رشته‌ها و تست',()=>{go({screen:'sports'})}],['لینک فرم',()=>{go({screen:'formlink'})}],['تمرین زنده',()=>{go({screen:'live'})}],['کلاس‌ها',()=>{go({screen:'classes',clid:null,csid:null})}],['تنظیمات',()=>{go({screen:'settings'})}]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
+  (typeof SPORTS==='object'?Object.keys(SPORTS):[]).forEach(k=>{if(has(SPORTS[k].n))add(SPORTS[k].n,'رشته',()=>go({screen:'sports'}))});
  }else{
   const p=S().plan;
-  if(p){p.days.forEach((n,d)=>{if(has(n))add(n,'روز تمرین',`go({screen:null,sTab:'train',w:${firstOpenWeek()},d:${d}})`)});
-   const seen={};p.weeks.forEach((w,wi)=>w.forEach((dy,di)=>dy.ex.forEach(e=>{if(has(e.name)&&!seen[e.name]){seen[e.name]=1;add(e.name,'حرکت · '+p.days[di],`go({screen:null,sTab:'train',w:${wi},d:${di}})`)}})))}
-  (S().live||[]).forEach(x=>{if(has(x.name))add(x.name,'تمرین زنده',"go({screen:'live'})")});
-  [['تغذیه',"go({screen:null,sTab:'diet'})"],['آنالیز',"go({screen:null,sTab:'ana'})"],['وزن',"go({screen:null,sTab:'me',meSub:'body'})"],['پروفایل',"go({screen:null,sTab:'me',meSub:'more'})"],['تمرین زنده',"go({screen:'live'})"],['تنظیمات',"go({screen:'settings'})"]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
+  if(p){p.days.forEach((n,d)=>{if(has(n))add(n,'روز تمرین',()=>go({screen:null,sTab:'train',w:firstOpenWeek(),d}))});
+   const seen={};p.weeks.forEach((w,wi)=>w.forEach((dy,di)=>dy.ex.forEach(e=>{if(has(e.name)&&!seen[e.name]){seen[e.name]=1;add(e.name,'حرکت · '+p.days[di],()=>go({screen:null,sTab:'train',w:wi,d:di}))}})))}
+  (S().live||[]).forEach(x=>{if(has(x.name))add(x.name,'تمرین زنده',()=>go({screen:'live'}))});
+  [['تغذیه',()=>{go({screen:null,sTab:'diet'})}],['آنالیز',()=>{go({screen:null,sTab:'ana'})}],['وزن',()=>{go({screen:null,sTab:'me',meSub:'body'})}],['پروفایل',()=>{go({screen:null,sTab:'me',meSub:'more'})}],['تمرین زنده',()=>{go({screen:'live'})}],['تنظیمات',()=>{go({screen:'settings'})}]].forEach(x=>{if(has(x[0]))add(x[0],'بخش',x[1])});
  }
- SH.res=R;box.innerHTML=R.length?R.map((r,i)=>`<button onmousedown="event.preventDefault();shGo(${i})">${esc(r[0])}<small>${esc(r[1])}</small></button>`).join(''):'<p>نتیجه‌ای پیدا نشد</p>';box.classList.add('on');
+ SH.res=R;box.innerHTML=R.length?R.map((r,i)=>`<button type="button">${esc(r[0])}<small>${esc(r[1])}</small></button>`).join(''):'<p>نتیجه‌ای پیدا نشد</p>';box.querySelectorAll('button').forEach((button,i)=>{button.addEventListener('mousedown',event=>event.preventDefault());button.addEventListener('click',()=>shGo(i))});box.classList.add('on');
 };
-window.shGo=i=>{const r=SH.res[i];if(!r)return;const g=document.getElementById('gs');if(g){g.value='';g.blur()}const b=document.getElementById('gsr');if(b)b.classList.remove('on');(new Function(r[2]))();render(false)};
+window.shGo=i=>{const r=SH.res[i];if(!r)return;const g=document.getElementById('gs');if(g){g.value='';g.blur()}const b=document.getElementById('gsr');if(b)b.classList.remove('on');r[2]();render(false)};
 document.addEventListener('click',e=>{const b=document.getElementById('gsr');if(b&&!e.target.closest('.sr'))b.classList.remove('on');if(SH.bell&&!e.target.closest('#tbar .bl,#tbar .bp')){SH.bell=false;const p=document.getElementById('bp');if(p)p.classList.remove('on')}});
 window.addEventListener('resize',()=>{});

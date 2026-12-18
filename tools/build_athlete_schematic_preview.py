@@ -15,7 +15,7 @@ html=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>'+(dev/m[
 def inline(m):
  content=(dev/m[1]).read_text(encoding='utf-8')
  assert not re.search(r'</script',content,re.I)
- return '<script>\n'+content+'\n</script>'
+ return '<script data-gf-athlete-code>\n'+content+'\n</script>'
 html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
 cat=json.loads((root/'source/src/exercise-intelligence/exercise-catalog.v1.json').read_text(encoding='utf-8'))
 records=[{'id':r['exerciseId'],'name':r['names']['fa'],'m':r['legacy']['legacyPrimaryCategory'],'s':r['legacy']['legacySecondaryCategory']} for r in cat['records']]

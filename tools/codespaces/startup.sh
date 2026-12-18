@@ -18,6 +18,15 @@ if [[ "${GROWFIT_ENV:-development}" == "staging" ]]; then
     echo "GrowFit Staging server not started: preflight failed." | tee -a "$LOG"
     exit 1
   fi
+  # Staging has its own encryption key, remote branch and writer authorization.
+  # Never bootstrap it from the Development backup or authorize a writer silently.
+  if [[ -n "${GROWFIT_STAGING_BACKUP_KEY:-}" ]]; then
+    if ! bash tools/staging/start-backup-watcher.sh 2>&1 | tee -a "$LOG"; then
+      echo "Staging backup watcher is not active; complete the one-time writer authorization in tools/staging/README.fa.md." | tee -a "$LOG"
+    fi
+  else
+    echo "Staging backup is not configured: GROWFIT_STAGING_BACKUP_KEY is missing." | tee -a "$LOG"
+  fi
 else
   # Restore/verify the existing Development database and start its backup watcher.
   if [[ -f tools/backup/start-watcher.sh ]]; then

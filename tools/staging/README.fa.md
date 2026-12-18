@@ -55,3 +55,58 @@ bash tools/codespaces/startup.sh
 ## معیار پایان P0
 
 کد و Preflight به‌تنهایی به معنی Staging فعال نیستند. P0 عملیاتی زمانی کامل است که Codespace مستقل ساخته شود، دیتابیس مستقل initialize شود، Preflight و `/api/v1/ready` هر دو PASS شوند و هیچ Backup/DB مشترکی با محیط دیگر نداشته باشد.
+
+
+## ۶) پشتیبان‌گیری مستقل Staging
+
+Staging از همان موتور رمزگذاری‌شده GrowFit استفاده می‌کند، اما با **کلید جداگانه** و شاخه مستقل `backup/staging-automatic`. در محیط Staging موتور اجازه استفاده از کلید Development یا شاخه `backup/automatic` را نمی‌دهد. دیتابیس Staging از مسیر اختصاصی خودش snapshot می‌شود؛ دیتابیس فعال هرگز مقصد Restore مستقیم نیست.
+
+### راه‌اندازی یک‌باره (فقط مالک Codespace)
+
+۱. در GitHub به مسیر `Settings → Secrets and variables → Codespaces` برو و یک Repository Secret با نام دقیق `GROWFIT_STAGING_BACKUP_KEY` بساز. مقدار آن باید یک کلید Fernet جدید و مستقل باشد. برای ساخت کلید، در Codespace اجرا کن:
+
+```bash
+python tools/backup/growfit_backup.py keygen
+```
+
+خروجی را فقط در فرم Secret وارد کن؛ آن را در چت، فایل، Git یا لاگ قرار نده. پس از افزودن Secret، Codespace را restart کن.
+
+۲. در ترمینال Codespace Staging اجرا کن تا متغیرهای مقصد و کلید در همان نشست تنظیم شوند و Writer فقط برای همین Codespace و دیتابیس مجاز شود:
+
+```bash
+export GROWFIT_BACKUP_KEY="$GROWFIT_STAGING_BACKUP_KEY"
+export GROWFIT_BACKUP_BRANCH="backup/staging-automatic"
+python tools/staging/preflight.py
+python tools/backup/growfit_backup.py authorize-writer --codespace "$CODESPACE_NAME"
+```
+
+این فرمان هیچ Restore یا overwrite انجام نمی‌دهد. اگر شاخه از قبل Backup داشته باشد، آن را با کلید Staging بررسی می‌کند و در صورت عدم تطابق متوقف می‌شود.
+
+۳. اولین نسخه رمزگذاری‌شده را بساز و از راه دور رمزگشایی/اعتبارسنجی کن:
+
+```bash
+python tools/backup/growfit_backup.py backup --reason staging-initial --force
+python tools/backup/growfit_backup.py verify
+python tools/backup/growfit_backup.py status
+```
+
+۴. Watcher مستقل را راه‌اندازی کن:
+
+```bash
+bash tools/staging/start-backup-watcher.sh
+```
+
+از این پس startup Codespace نیز فقط در صورت وجود Secret و Writer marker معتبر، همین Watcher را بالا می‌آورد. در غیر این صورت سرور Staging بالا می‌آید اما هشدار صریح ثبت می‌شود؛ هیچ مجوزی خودکار صادر نمی‌شود.
+
+### بازیابی آزمایشی بدون تغییر دیتابیس فعال
+
+برای آزمایش Restore، مقصدی تازه و خارج از مخزن انتخاب کن:
+
+```bash
+python tools/backup/growfit_backup.py verify
+python tools/backup/growfit_backup.py restore --destination /workspaces/growfit-staging-restore-drill
+```
+
+Restore در مقصد غیرخالی متوقف می‌شود، مسیرهای ناامن را رد می‌کند، صحت SQLite را بررسی و Sessionها و Reset Tokenهای بازیابی‌شده را باطل می‌کند. این دستور دیتابیس فعال Staging را جایگزین نمی‌کند. پس از تست، دیتابیس بازیابی‌شده را فقط به‌عنوان snapshot بررسی کن؛ آن را به مسیر فعال منتقل نکن.
+
+**محدودیت:** تا زمانی که Secret جداگانه اضافه نشده، اولین Backup آپلود و Verify نشده و Watcher در لاگ فعال دیده نشده، Backup مستقل Staging عملیاتی محسوب نمی‌شود. این تنظیم دستی عمداً به مالک Codespace واگذار شده است.

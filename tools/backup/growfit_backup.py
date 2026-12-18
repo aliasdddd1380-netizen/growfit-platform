@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = os.environ.get(
     "GROWFIT_BACKUP_REPOSITORY", "aliasdddd1380-netizen/growfit-platform"
 )
-BACKUP_BRANCH = os.environ.get("GROWFIT_BACKUP_BRANCH", "backup/automatic")
+BACKUP_BRANCH = os.environ.get("GROWFIT_BACKUP_BRANCH", "backup/staging-automatic" if os.environ.get("GROWFIT_ENV") == "staging" else "backup/automatic")
 FORMAT = "growfit-full-backup-v1"
 MAX_ENCRYPTED_BYTES = 90 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 50_000
@@ -72,17 +72,36 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def validate_backup_scope() -> None:
+    """Keep Staging backups cryptographically and logically separate from Development."""
+    staging = os.environ.get("GROWFIT_ENV") == "staging"
+    db = database_path()
+    if staging:
+        if BACKUP_BRANCH != "backup/staging-automatic":
+            raise BackupError("Staging backup refused: only backup/staging-automatic is permitted.")
+        if db == ROOT or db.is_relative_to(ROOT) or not any(
+            part.lower().startswith(".growfit-staging") or part.lower() == "staging"
+            for part in db.parts
+        ):
+            raise BackupError("Staging backup refused: GROWFIT_DB_PATH is not an isolated Staging database.")
+    elif BACKUP_BRANCH == "backup/staging-automatic":
+        raise BackupError("Development backup refused: the Staging backup branch cannot be used here.")
+
+
 def get_key() -> Fernet:
-    value = os.environ.get("GROWFIT_BACKUP_KEY", "").strip()
+    staging = os.environ.get("GROWFIT_ENV") == "staging"
+    variable = "GROWFIT_STAGING_BACKUP_KEY" if staging else "GROWFIT_BACKUP_KEY"
+    value = os.environ.get(variable, "").strip()
     if not value:
         raise BackupError(
-            "GROWFIT_BACKUP_KEY is missing. Add it as a GitHub Codespaces secret; "
+            variable + " is missing. Configure it as a Codespaces secret; "
             "never commit or paste the key into the repository."
         )
+    validate_backup_scope()
     try:
         return Fernet(value.encode("ascii"))
     except (ValueError, UnicodeEncodeError) as exc:
-        raise BackupError("GROWFIT_BACKUP_KEY is not a valid Fernet key.") from exc
+        raise BackupError(variable + " is not a valid Fernet key.") from exc
 
 
 def run_git(args: list[str], cwd: Path = ROOT, *, binary: bool = False):
@@ -122,6 +141,7 @@ def database_path() -> Path:
 
 
 def writer_identity() -> dict:
+    validate_backup_scope()
     name = os.environ.get("CODESPACE_NAME", "").strip()
     if not name:
         raise BackupError("CODESPACE_NAME is required to authorize an automatic backup writer.")
@@ -348,6 +368,7 @@ def build_encrypted_archive(reason: str, db_path: Path, key: Fernet):
 
 
 def remote_url() -> str:
+    validate_backup_scope()
     return run_git(["remote", "get-url", "origin"])
 
 

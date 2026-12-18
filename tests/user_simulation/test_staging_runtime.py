@@ -1,8 +1,7 @@
-import os
 import sqlite3
 import pytest
 
-from backend.db import migrate, SCHEMA_VERSION
+from backend.db import migrate
 from backend.staging_safety import validate_staging_database
 
 
@@ -27,14 +26,16 @@ def test_staging_accepts_initialized_isolated_database(tmp_path, monkeypatch):
 
 
 def test_staging_requires_explicit_environment(tmp_path, monkeypatch):
-    db, marker = setup_staging(tmp_path, monkeypatch)
+    db, marker, repo = setup_staging(tmp_path, monkeypatch)
     monkeypatch.setenv("GROWFIT_ENV", "development")
     with pytest.raises(RuntimeError, match="GROWFIT_ENV"):
         validate_staging_database(db, marker, repo_root=repo)
 
 
 def test_staging_refuses_missing_database_without_creating_it(tmp_path, monkeypatch):
-    db_dir = tmp_path / "staging" / "data"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    db_dir = tmp_path / "isolated-staging" / "data"
     db_dir.mkdir(parents=True)
     db = db_dir / "growfit.sqlite3"
     marker = db_dir / ".growfit-staging-marker"
@@ -43,7 +44,7 @@ def test_staging_refuses_missing_database_without_creating_it(tmp_path, monkeypa
     monkeypatch.setenv("GROWFIT_DB_PATH", str(db))
     monkeypatch.setenv("GROWFIT_STAGING_MARKER", str(marker))
     with pytest.raises(RuntimeError, match="missing or empty"):
-        validate_staging_database(repo_root=tmp_path)
+        validate_staging_database(repo_root=repo)
     assert not db.exists()
 
 
@@ -67,7 +68,7 @@ def test_staging_rejects_database_outside_staging_directory(tmp_path, monkeypatc
     monkeypatch.setenv("GROWFIT_DB_PATH", str(db))
     monkeypatch.setenv("GROWFIT_STAGING_MARKER", str(marker))
     with pytest.raises(RuntimeError, match="dedicated 'staging'"):
-        validate_staging_database(db, marker, repo_root=tmp_path)
+        validate_staging_database(db, marker, repo_root=repo)
 
 
 def test_staging_rejects_repository_local_database(tmp_path, monkeypatch):
@@ -97,4 +98,4 @@ def test_staging_rejects_schema_mismatch(tmp_path, monkeypatch):
     with sqlite3.connect(db) as con:
         con.execute("PRAGMA user_version=1")
     with pytest.raises(RuntimeError, match="schema mismatch"):
-        validate_staging_database(db, marker, repo_root=tmp_path)
+        validate_staging_database(db, marker, repo_root=repo)

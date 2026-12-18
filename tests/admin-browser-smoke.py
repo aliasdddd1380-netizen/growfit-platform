@@ -24,11 +24,17 @@ with tempfile.TemporaryDirectory() as tmp:
    browser=p.chromium.launch(**({"executable_path":system_chromium} if system_chromium else {}))
    page=browser.new_page()
    errors=[]
+   csp_events=[]
+   page.expose_binding("__gfQaAdminCsp", lambda source, event: csp_events.append(event))
+   page.add_init_script("""document.addEventListener('securitypolicyviolation', e => {
+     window.__gfQaAdminCsp({directive:e.effectiveDirective,disposition:e.disposition}).catch(()=>{});
+   });""")
    page.on("pageerror",lambda e:errors.append(str(e)+" | "+str(e.stack)))
    page.on("request",lambda q:print("ADMIN_REQUEST_AUTH",bool(q.headers.get("authorization"))) if "/api/v1/admin/accounts" in q.url else None)
    page.on("response",lambda q:print("ADMIN_RESPONSE",q.status,q.url) if "/api/v1/admin/accounts" in q.url else None)
    response=page.goto(base+"/admin.html",wait_until="networkidle")
    assert response and "default-src 'none'" in response.headers["content-security-policy"]
+   assert "script-src-attr 'none'" in response.headers["content-security-policy-report-only"]
    page.locator("#app").wait_for(state="hidden")
    page.locator("#login").wait_for(state="visible")
    page.locator('#loginForm [name=email]').fill(env["GROWFIT_ADMIN_EMAIL"])
@@ -58,9 +64,17 @@ with tempfile.TemporaryDirectory() as tmp:
    account_id=found["items"][0]["id"]
    disabled=page.evaluate("""async(id)=>{const r=await fetch('/api/v1/admin/accounts/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({disabled:true})});return r.status}""",account_id)
    assert disabled==200
-   # Ensure reload keeps the cookie session and strict CSP actually blocks inline JS.
+   # Reload and logout are part of normal functionality, with zero CSP violations.
    page.reload(wait_until="networkidle")
    page.locator("#app").wait_for(state="visible")
+   page.locator("#logout").click()
+   page.locator("#login").wait_for(state="visible")
+   assert page.evaluate("async()=> (await fetch('/api/v1/admin/me')).status") == 401
+   page.wait_for_timeout(250)
+   print("ADMIN_FUNCTIONAL_CSP_VIOLATIONS",csp_events)
+   assert not csp_events,csp_events
+   # Deliberately trigger one inline script only AFTER zero-violation functional QA.
+   # The intentional negative probe is not a functional regression.
    blocked=page.evaluate("""() => new Promise(resolve => {
       const timeout=setTimeout(()=>resolve(false),2000);
       document.addEventListener('securitypolicyviolation', e=>{
@@ -71,9 +85,10 @@ with tempfile.TemporaryDirectory() as tmp:
       const script=document.createElement('script');script.textContent='window.__gfUnexpectedInline=true';document.body.append(script);
    })""")
    assert blocked, "Admin inline script was not demonstrably blocked"
-   page.locator("#logout").click()
-   page.locator("#login").wait_for(state="visible")
-   assert page.evaluate("async()=> (await fetch('/api/v1/admin/me')).status") == 401
+   page.wait_for_timeout(250)
+   assert any(e.get("disposition")=="enforce" for e in csp_events),csp_events
+   assert all(e.get("directive")=="script-src-elem" and e.get("disposition") in ("enforce","report") for e in csp_events),csp_events
+   print("ADMIN_EXPECTED_NEGATIVE_CSP_PROBE",csp_events)
    print("BROWSER_PAGE_ERRORS",errors)
    assert not errors,errors
    browser.close()

@@ -38,6 +38,10 @@ jobs:
         run: |
           cd source
           python build.py
+      - name: Built distribution CSP release gate
+        run: |
+          python tests/test_csp_dist_audit.py
+          python tools/audit_csp_dist.py --dist source/dist
       - name: Compile Python
         run: python -m compileall -q backend
       - name: Admin API tests
@@ -61,11 +65,11 @@ jobs:
             node "$test_file"
             echo "::endgroup::"
           done
-      - name: Full GrowFit Chromium regression (75 scenarios; baseline comparison)
+      - name: Full GrowFit Chromium regression (76 scenarios; baseline comparison)
         run: python tests/qa_engine/run.py
-      - name: Isolated enforced dashboard CSP QA (75 scenarios)
+      - name: Isolated enforced all-page CSP QA (76 scenarios)
         env:
-          GROWFIT_QA_ENFORCE_DASHBOARDS: '1'
+          GROWFIT_QA_ENFORCE_ALL_PAGES: '1'
           GROWFIT_QA_REPORTS: qa-reports/strict-csp
         run: python tests/qa_engine/run.py
       - name: Admin console Chromium smoke test

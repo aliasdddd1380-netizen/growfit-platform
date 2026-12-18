@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Callable
 
 from playwright.sync_api import sync_playwright
@@ -72,6 +73,13 @@ def mutate(ctx, method: str, base: str, path: str, *, data=None, headers=None):
 def main() -> int:
     REPORTS.mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    strict_all = os.environ.get("GROWFIT_QA_ENFORCE_ALL_PAGES") == "1"
+    strict_dash = strict_all or os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1"
+    enforced_expected = ({"/" + name + ".html" for name in (
+        "index", "login", "coach", "student", "form", "sport", "privacy", "athletes", "migration"
+    )} if strict_all else ({"/coach.html", "/student.html"} if strict_dash else set()))
+    enforced_pages: set[str] = set()
+    enforcement_errors: list[str] = []
     result_rows: list[dict] = []
     console_errors: list[str] = []
     csp_violations: list[str] = []
@@ -146,20 +154,26 @@ def main() -> int:
                     trace_contexts.append((trace_name, trace_ctx))
                 def monitor_page(pg):
                     tracked_pages.append(pg)
-                    # Test-only promotion of the server's candidate CSP on isolated dashboard responses.
-                    # No production header or backend configuration is changed.
-                    if os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1":
-                        def enforce_dashboard(route):
+                    # Promote the server's own candidate only inside this isolated QA.
+                    # Admin keeps its independent, already-enforced stricter policy.
+                    if enforced_expected:
+                        def enforce_page(route):
                             response = route.fetch(max_redirects=0)
                             headers = dict(response.headers)
                             if response.status == 200:
-                                candidate = headers.get("content-security-policy-report-only")
-                                if not candidate:
-                                    raise RuntimeError("Missing dashboard candidate CSP")
-                                headers["content-security-policy"] = candidate
-                                headers.pop("content-security-policy-report-only", None)
+                                name = urlsplit(response.url).path
+                                candidate = headers.get("content-security-policy-report-only", "")
+                                if ("script-src-attr 'none'" not in candidate
+                                    or not re.search(r"script-src [^;]*'nonce-[^']+'", candidate)
+                                    or "'unsafe-eval'" in candidate):
+                                    enforcement_errors.append(name + ": missing or weakened candidate CSP")
+                                else:
+                                    headers["content-security-policy"] = candidate
+                                    headers.pop("content-security-policy-report-only", None)
+                                    enforced_pages.add(name)
                             route.fulfill(response=response, headers=headers)
-                        pg.route(re.compile(re.escape(base) + r"/(?:coach|student)\.html(?:\?.*)?$"), enforce_dashboard)
+                        pattern = "|".join(re.escape(name) for name in sorted(enforced_expected))
+                        pg.route(re.compile(re.escape(base) + "(?:" + pattern + r")(?:\?.*)?$"), enforce_page)
                     pg.on("pageerror", lambda exc: page_errors.append(str(exc)))
                     def on_console(msg):
                         if msg.type == "error" and "content security policy" not in msg.text.lower():
@@ -802,7 +816,7 @@ def main() -> int:
                             pg.set_viewport_size({"width": 390, "height": 844})
                             pg.locator("#next-dock button").nth(2 if role == "coach" else 1).click()
                             assert pg.evaluate("UI.screen === 'live'" if role == "coach" else "UI.sTab === 'train'"), role + " dock"
-                            if role == "coach" and os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1":
+                            if role == "coach" and strict_dash:
                                 pg.locator('[data-gf-live="quick"][data-gf-key="tab"]').click()
                                 assert pg.evaluate("LV.state") == "ready"
                                 pg.locator('[data-gf-player="mode"]').select_option('beep')
@@ -874,7 +888,7 @@ def main() -> int:
                         pg.locator('[data-gf-plan="wod-delete"]').last.click()
                         assert pg.evaluate('curEx()[0].wod.mv.length') == old
                         assert pg.locator('[data-gf-plan][onclick], [data-gf-plan][onchange]').count() == 0
-                        if os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1":
+                        if strict_dash:
                             pg.locator('[data-gf-live="exercise"][data-gf-tv="false"]').first.click()
                             assert pg.evaluate("LV.state") == "ready"
                             pg.locator('[data-gf-player="close"]').click()
@@ -1329,6 +1343,59 @@ def main() -> int:
                         ctx.close()
                 record("75 athlete execution energy, trial weight, help and read-only schematic use scoped callbacks", athlete_execution_energy_callbacks)
 
+                def auxiliary_page_callbacks():
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    try:
+                        pg = monitor_page(ctx.new_page())
+                        errors = []
+                        pg.on("pageerror", lambda exc: errors.append(str(exc)))
+
+                        def visit(name):
+                            response = pg.goto(base + "/" + name + ".html", wait_until="domcontentloaded")
+                            assert response and response.status == 200 and urlsplit(pg.url).path == "/" + name + ".html", name
+                            policy = response.headers.get("content-security-policy" if strict_all else "content-security-policy-report-only", "")
+                            assert "script-src-attr 'none'" in policy, name + " candidate policy"
+                            assert not pg.evaluate("""() => [...document.querySelectorAll('*')].some(
+                                el => [...el.attributes].some(a => /^on[a-z]+$/i.test(a.name)))"""), name + " inline attribute"
+
+                        visit("index")
+                        visit("login")
+                        pg.locator("#roleCoach").wait_for(state="visible")
+                        for name in ("form", "sport"):
+                            visit(name)
+                            if pg.locator("#gfPrivacyGate").count():
+                                pg.locator("#gfPrivacyAgree").check()
+                                pg.locator("#gfPrivacyAccept").click()
+                                pg.locator("#gfPrivacyGate").wait_for(state="detached")
+                            theme = pg.locator("#studio-public-theme")
+                            previous = theme.get_attribute("aria-pressed")
+                            theme.click()
+                            assert theme.get_attribute("aria-pressed") == ("false" if previous == "true" else "true"), name + " theme"
+                            pg.locator("#bNext").wait_for(state="visible")
+                            if name == "form":
+                                pg.locator("#name").fill("QA Release Audit")
+                                assert pg.locator("#name").input_value() == "QA Release Audit"
+
+                        login = ctx.request.post(base + "/api/v1/auth/browser-login",
+                            headers={"Origin": base}, data={"email": "coach.qa@example.test", "password": PASSWORD, "role": "coach"})
+                        assert login.status == 200
+                        visit("athletes")
+                        pg.locator("#refresh").wait_for(state="visible")
+                        pg.locator("#refresh").click()
+                        visit("migration")
+                        pg.locator("#back").wait_for(state="visible")
+                        assert pg.locator("#back").get_attribute("href") == "/coach.html"
+                        pg.locator("#refresh").click()
+                        visit("privacy")
+                        pg.locator("#exportBtn").wait_for(state="visible")
+                        # Read-only check: the separate privacy tests cover consent and data controls.
+                        assert pg.locator("#withdrawBtn").count() == 1
+                        pg.wait_for_timeout(250)
+                        assert not errors, errors
+                    finally:
+                        ctx.close()
+                record("76 public form, sport, athlete, migration and privacy pages run with scoped CSP", auxiliary_page_callbacks)
+
                 for trace_name, trace_ctx in trace_contexts:
                     try:
                         trace_path = artifact_dir / f"{trace_name}-trace.zip"
@@ -1351,7 +1418,10 @@ def main() -> int:
     passed = sum(x["status"] == "PASS" for x in result_rows)
     failed = sum(x["status"] == "FAIL" for x in result_rows)
     blocked = sum(x["status"] == "BLOCKED" for x in result_rows)
-    overall_status = "PASS" if failed == 0 and blocked == 0 else ("INCOMPLETE" if failed == 0 and blocked > 0 else "FAIL")
+    missing_enforced = sorted(enforced_expected - enforced_pages)
+    csp_gate_failed = bool(csp_violations or csp_enforced_violations or missing_enforced or enforcement_errors)
+    overall_status = ("FAIL" if failed or csp_gate_failed or len(result_rows) != 76 else
+                      "INCOMPLETE" if blocked else "PASS")
     report = {
         "product": "GrowFit QA Engine",
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -1368,6 +1438,11 @@ def main() -> int:
         "csp_delivery_windows": csp_scenario_windows,
         "csp_outside_scenario_windows": len(csp_violations)-sum(x["report_only_received"] for x in csp_scenario_windows),
         "csp_enforced_violations": csp_enforced_violations,
+        "csp_expected_enforced_pages": sorted(enforced_expected),
+        "csp_enforced_pages": sorted(enforced_pages),
+        "csp_missing_enforced_pages": missing_enforced,
+        "csp_enforcement_errors": enforcement_errors,
+        "csp_release_gate": "FAIL" if csp_gate_failed else "PASS",
         "failed_requests": request_failures,
         "cancelled_requests": request_cancellations,
     }
@@ -1404,7 +1479,15 @@ def main() -> int:
         normalized = violation
         csp_counts[normalized] = csp_counts.get(normalized, 0) + 1
     print(f"CSP Report-Only violations: {len(csp_violations)}")
-    print("Dashboard CSP test mode:", "ENFORCED (isolated)" if os.environ.get("GROWFIT_QA_ENFORCE_DASHBOARDS") == "1" else "REPORT-ONLY")
+    print("CSP test mode:", "ALL NON-ADMIN PAGES ENFORCED (isolated)" if strict_all else "DASHBOARDS ENFORCED (isolated)" if strict_dash else "REPORT-ONLY")
+    print("CSP enforced page coverage:", f"{len(enforced_pages)}/{len(enforced_expected)}" if enforced_expected else "not requested")
+    if enforced_expected:
+        print("CSP pages enforced:", ", ".join(sorted(enforced_pages)))
+    if missing_enforced:
+        print("CSP missing enforced pages:", ", ".join(missing_enforced))
+    for error in enforcement_errors:
+        print("CSP header error:", error)
+    print("CSP release gate:", report["csp_release_gate"])
     print(f"CSP Enforced violations: {len(csp_enforced_violations)}")
     print("CSP Report-Only unique messages:")
     for message, count in sorted(csp_counts.items(), key=lambda item: (-item[1], item[0]))[:80]:
@@ -1417,7 +1500,7 @@ def main() -> int:
     print(f"HTML report: {latest_html}")
     print(f"JSON report: {latest_json}")
     print("Production database: NOT TOUCHED")
-    return 0 if failed == 0 and blocked == 0 and len(result_rows) == 75 and not csp_enforced_violations else 1
+    return 0 if overall_status == "PASS" else 1
 
 
 if __name__ == "__main__":

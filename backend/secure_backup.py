@@ -24,10 +24,17 @@ def restore(source, destination, key):
     with tempfile.TemporaryDirectory() as td:
         p = Path(td)/'snapshot.db'
         exclusive_write(p, data)
-        with sqlite3.connect(p) as c:
-            if c.execute('PRAGMA integrity_check').fetchall() != [('ok',)]: raise ValueError('Invalid database')
-            if c.execute('PRAGMA foreign_key_check').fetchone(): raise ValueError('Invalid foreign keys')
-            c.execute('DELETE FROM sessions'); c.execute('DELETE FROM password_resets'); c.commit()
+        c = sqlite3.connect(p)
+        try:
+            if c.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+                raise ValueError('Invalid database')
+            if c.execute('PRAGMA foreign_key_check').fetchone():
+                raise ValueError('Invalid foreign keys')
+            c.execute('DELETE FROM sessions')
+            c.execute('DELETE FROM password_resets')
+            c.commit()
+        finally:
+            c.close()
         copy_database(p, destination)
 
 if __name__ == '__main__':
